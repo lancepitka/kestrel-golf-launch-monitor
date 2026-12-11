@@ -1,0 +1,60 @@
+# KiCad .gitignore
+
+# Backups and autosave
+*.bak
+*.bck
+*.kicad_pcb-bak
+*.kicad_sch-bak
+*-backups/
+*~
+_autosave-*
+\#auto_saved_files#
+~*.lck
+*.lck
+
+# Per-user local project settings (open layers, window state, etc.)
+*.kicad_prl
+*.kicad_pro-bak
+
+# Caches
+fp-info-cache
+*-cache.lib
+*.cache
+
+# Netlists and generated reports
+*.net
+*.dsn
+*.ses
+*.rpt
+*.xml
+*.csv
+*.erc
+*.drc
+
+# Fabrication outputs (regenerate from the board, or keep in a release archive)
+*.gbr
+*.gbl
+*.gtl
+*.gbs
+*.gts
+*.gbo
+*.gto
+*.gbp
+*.gtp
+*.gm1
+*.gko
+*.g[0-9]*
+*.drl
+*.gbrjob
+*.zip
+gerbers/
+fabrication/
+production/
+
+# Python bytecode from KiCad plugins
+__pycache__/
+
+# OS cruft
+.DS_Store
+Thumbs.db
+desktop.ini
