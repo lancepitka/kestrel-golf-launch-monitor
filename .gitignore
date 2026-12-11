@@ -1,0 +1,26 @@
+# Vendor material that must not be redistributed (manuals, datasheets, SDKs, STEP models)
+vendor/
+
+# OS and editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+.idea/
+
+# Python (pi/ and pc/)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# Secrets and local config
+.env
+*.local
+.claude/settings.local.json
+
+# Captured frames and shot recordings
+captures/
+*.raw
