@@ -1,6 +1,6 @@
 # kestrel — DIY overhead golf launch monitor: project notes
 
-Last updated: 2026-12-11.
+Last updated: 2026-12-12.
 Purpose of this file: a single, current summary of the design so a person or an AI agent can pick up the work. It states what is **decided**, what is **open**, and what still needs **verifying**. Where this file and an older note disagree, this file wins.
 
 Companion sources (claude.ai project "Golf Sim Launch Monitor"):
@@ -38,7 +38,7 @@ Ceiling unit ("kestrel")                                  Floor
 - **Frame rate:** frame period = (rows + 42) x 3.925 µs. At a 1440 x 480 strip: about **488 fps**, about 337 MB/s per camera; the limit is sensor readout, not USB. Width doesn't change fps. The 249U3M-HS is only about 10% faster and needs about 370 MB/s, so stay with the 227.
 - **Exposure:** standard mode, minimum 20 µs. Trigger-to-exposure delay 12.85 µs plus up to 3.9 µs jitter (one row).
 - **Lens:** VA-LCM-5MP-16MM-F1.4-015 (16 mm, 2/3", 5 MP, C-mount, M30.5 filter thread, under 0.1% distortion), $162 CAD each. Run at f/2 (sharp from about 2.35 to 3.15 m). Focus under the 850 nm strobe with the filter on, then lock the screws. Low ceiling (lens-to-ball under about 2.6 m): use VA-LCM-5MP-12MM-F1.4-015 instead.
-- **Filter (OPEN):** BOM still lists an 850 nm bandpass (MidOpt BP850, M30.5). Cheaper option discussed: Edmund Optics acrylic **760 nm longpass**, M30.5 (not their 850 nm version, which cuts into the LED light). Use the longpass in a room with LED lighting and no daylight; the bandpass if there's a window or halogen light. Test: room lights on, strobe off, filtered frame should be near black.
+- **Filter (decided 2026-12-12):** VA Imaging **BP830** bandpass (VA-LFT-BP830), 780–880 nm, about 80% transmission across the band, **M30.5 x 0.5 front thread**, $53 CAD each. Passes the 850 nm LED light and blocks visible light and IR above 880 nm (daylight, halogen). Rejected: VA's dual-bandpass DB850 (also passes 400–651 nm visible light); MidOpt BP850 and Edmund 760 nm longpass were earlier candidates. Test: room lights on, strobe off, filtered frame should be near black.
 - **Cables:** right-angle locking USB3 (VA-CABLE-USB3-xxm-90D, 0.5 m) and right-angle Hirose HR25 8-pin I/O, open end (VA-CABLE-IO-HR25-8p-OE-xm-90D, 0.5 m). **Verify** with VA: the 90° exit direction (cables should head to the bar centre) and plug height (assumed 15–20 mm above the camera back).
 - **SDK:** Galaxy Linux ARM SDK 2.4.2507 (ARMv8, includes Python gxipy). Fallbacks: VA's Docker/Ubuntu container, or Aravis. Not yet confirmed on a Pi 5 by VA; a third party measured about 190 fps single / 130 fps each dual on a weaker ARM board.
 
@@ -93,12 +93,123 @@ Full netlist and layout rules: project doc `pcb-schematic-connections.md`. Summa
 - **Steps:** (1) lens calibration full-frame, about 20 captures per camera, board tilted 20–40° and raised 20–40 cm, target reprojection error under 0.3 px; (2) stereo calibration, about 15 simultaneous captures; (3) room frame: board flat on the mat on the laser line, subtract board thickness; (4) shift the principal point by each camera's strip offset in strip mode; (5) static check: ball centre reads 21.35 mm above the mat. Redo step 3 if the unit is bumped; redo 1–2 only if a lens or camera is touched.
 - **Dynamic checks:** spin rig (brushless motor + laser tachometer), launch ramp with angle gauge, marked balls.
 
-## 10. Software and firmware plan
-- **STM32 firmware:** TIM1 frame clock + triggers (PA8/PA9); TIM1 TRGO starts TIM8 double flash (PB6); TIM2 slaved to TIM1 captures each camera's exposure start (PB10/PB11) to prove flashes land inside the exposure; COMP1 + DAC3 → TIM8 break; ADC logging of strobe current and rails; USB command link to the Pi (start/stop, frame rate, flash width and spacing, laser, status).
-- **Camera settings:** Line2 input, TriggerMode On, TriggerSource Line2, RisingEdge; Line3 output, LineSource ExposureActive; Mono8, 1440 x 480 strip (offset per camera); exposure about 1.3 ms for the double flash.
-- **Pi:** Galaxy SDK (gxipy) capture of both cameras into a 1–2 s RAM ring buffer; impact detection; crop and send to the PC. Raise `usbfs_memory_mb` (e.g. 1000) to avoid false frame drops. Frames stay in RAM; replays are stored on the PC.
-- **GSPro PC service:** analysis (section 2) + GSPro Open Connect. GSPro sends the selected club (player information message), which switches modes.
-- **Putting mode:** no hardware change. Require more than about 10–20 mm of sustained ball movement to count a shot (address nudges just reset the rest position); measure speed over the first 5–10 cm; spin ignored; optionally drop to 120–200 fps and process every 5th–10th frame. Re-check the floor reference if a putting turf strip changes ball height.
+## 10. Software specification (for agents building the software)
+
+Status as of 2026-12-12: no software written yet and no hardware reported built; the first hardware milestone is the single-camera test (section 11). Until hardware exists, build against synthetic data and recorded sessions. Numbers marked **(verify)** are calculated or assumed and must be confirmed on hardware.
+
+### 10.1 Agent working rules
+- This file is the source of truth. If code needs a hardware fact that isn't here, mark it as an assumption in code and in the PR, don't invent it.
+- Never commit Daheng/VA material (SDK, manuals, datasheets, STEP model). Install the Galaxy SDK from VA's downloads; reference it, don't vendor it.
+- Keep every tunable (timings, thresholds, ROIs, offsets) in config files, not constants.
+- Language split: Python + OpenCV/NumPy/SciPy for vision and calibration; C (STM32 HAL/LL) for firmware; Go and/or Next.js are a good fit for a later settings/replay UI.
+- Every component must run against recorded or synthetic data without hardware, so tests run in CI.
+
+### 10.2 Repository layout (proposed)
+```
+kestrel/
+  firmware/        STM32G431CB (dev: NUCLEO-G491RE), STM32CubeIDE/CMake, HAL+LL, C
+  capture/         Raspberry Pi 5 capture daemon (Python 3 + gxipy first; C/C++ or Rust only if Python can't hold 2 x 488 fps)
+  analysis/        GSPro-PC service (Windows): shot analysis + GSPro Open Connect client (Python)
+  calibration/     ChArUco capture and solve tools, calibration file schema
+  protocol/        Versioned message schemas shared by all components (Pi<->STM32, Pi<->PC)
+  sim/             Synthetic frame generator (ball, markers, club, double-flash composites)
+  tools/           Replay viewer, shot-bundle inspector, log tools
+  hardware/  docs/ PCB, drawings, these notes
+```
+
+### 10.3 Coordinate frames and units
+- **Room frame:** origin at the ball's rest point on the mat (the laser cross). +X downrange along the target line, +Y to the left when facing the target, +Z up. Right-handed. Millimetres, seconds, degrees internally.
+- **Unit frame:** origin midway between the cameras on the bar; +X downrange, +Y across (along the bar). Bar pitched about 6° (downrange edge up). The calibration solves the real transform; don't hard-code the nominal geometry except as an initial guess.
+- **Image frame:** each camera's full sensor is 1440 x 1080. The capture strip is 1440 x 480. Image columns (u) run along the target line; rows (v) run across it. The 300 mm stereo baseline is along the rows, so after rectification the epipolar lines are along v (vertical), not horizontal. Store all pixel coordinates in **full-sensor coordinates** (add the strip OffsetY) so the calibration applies directly.
+- **Nominal scale (verify):** 16 mm lens at about 2.7 m: about 0.58 mm/px. Strip covers about 838 mm along the line x 280 mm across. A ball (42.67 mm) is about 73 px across. Nominal strip OffsetY: about 42 for one camera and about 558 for the other (strip centres at sensor rows about 282 and 798, i.e. ±258 rows from centre); which camera gets which depends on mounting, so it comes from calibration. OffsetY must respect the camera's increment step (check the node's Inc).
+
+### 10.4 Timing model (STM32 is the master clock)
+- Frame period: **2.050 ms (about 488 fps)** at 480 rows. Must never be shorter than the camera's minimum for the strip height: (rows + 42) x 3.925 µs = 2.049 ms at 480 rows.
+- Camera exposure: **1300 µs** (ExposureTime), triggered on the rising edge of Line2. Exposure starts 12.85 µs after the edge plus up to 3.9 µs jitter.
+- Flashes, relative to the trigger edge: flash 1 at **+20 µs**, flash 2 at **+1220 µs**, each **20 µs** wide (both inside the 16.75–1312 µs exposure window). Gaps alternate 1.200 / 0.850 ms.
+- Modes (tunable; verify with real shots):
+  - **Double flash** (driver, woods, irons): as above.
+  - **Single flash** (wedges, chips): one 20 µs flash per frame. Below about 36 m/s (80 mph) ball speed the two images in one frame overlap (43 mm in 1.2 ms), so single flash is cleaner; frame-to-frame motion is still more than a ball diameter above about 21 m/s.
+  - **Putting:** single flash, optionally 120–200 fps, process every 5th–10th frame.
+  - The mode is chosen from the club GSPro reports (message 201, `Club`), with a manual override.
+- Firmware safety limits (never exceed, whatever the Pi asks): flash width ≤ 50 µs, ≤ 2 flashes per frame, frame period ≥ 2.0 ms at 480 rows, flashes only inside the exposure window. Hardware also limits (RC pulse limiter about 70 µs; COMP1 at 6.5 A trips TIM8 break).
+- Frame matching: frame N on both cameras = trigger N. The STM32 counts triggers; each camera reports FrameID and a nanosecond timestamp. Start the trigger train only after both cameras are armed in trigger mode; detect drops from FrameID gaps and from the STM32's exposure-feedback captures.
+
+### 10.5 STM32 firmware (firmware/)
+- Target STM32G431CBT6 (LQFP-48); develop on NUCLEO-G491RE with the same pin functions (Nucleo-64 Arduino header: PA8 = D7, PA9 = D8, PB10 = D6, PB6 = D10, PA1 = A1 — verify against the Nucleo user manual). Clock: 8 MHz HSE → PLL → 170 MHz SYSCLK; USB 48 MHz from PLLQ (or HSI48 + CRS).
+- **TIM1** (frame clock): 10 MHz tick (PSC = 16), ARR = 20 500 − 1 for 2.050 ms. CH1 → PA8 (camera 1 trigger), CH2 → PA9 (camera 2 trigger), PWM pulse about 10 µs, rising edge at the period start. TRGO = update event.
+- **TIM8** (strobe): slave reset/trigger mode from TIM1 TRGO (ITR), one-pulse mode, RCR = 1 for two pulses (or a single pulse in single-flash mode). CH1 → PB6. Break input from COMP1 (BKCMP1E); output goes low on break; latch a fault and report it.
+- **COMP1 + DAC3:** INP = PA1 (shunt via RC), INM = DAC3_CH1 at about 0.33 V (6.5 A on 0.05 Ω). Optional blanking from TIM8 if the turn-on edge false-trips.
+- **TIM2** (32-bit, 170 MHz): reset by TIM1 TRGO; input capture CH3 = PB10 (camera 1 Line3 ExposureActive), CH4 = PB11 (camera 2). Gives each camera's trigger-to-exposure delay every frame.
+- **ADC1:** PA1 strobe current (sample during the flash, triggered from TIM8), PB0 24 V (100k/10k divider), PB12 5 V (10k/10k). PB13 = buck power-good input.
+- **GPIO:** PB4 laser enable, PB5 status LED, PB9 fault LED.
+- **Host link:** USB CDC-ACM on PA11/PA12 (native USB; DFU bootloader via BOOT0 for updates). OPEN: BOM row 8 lists a CH340C UART bridge instead; if that is chosen, use a USART on free pins (not PA9, which is a trigger). Build the command layer so the transport is swappable.
+- **Protocol (Pi ↔ STM32):** binary frames, COBS-encoded, 0x00 delimiter, CRC-16 per frame, 1-byte message type, little-endian fields, protocol version in PING reply. Commands: PING, GET_STATUS, SET_TIMING {period_us, flash1_us, flash2_us, width_us, mode}, ARM/START/STOP triggers (with start frame counter = 0), LASER {on/off}, CLEAR_FAULT. Telemetry: per-frame or batched records {frame_counter, cam1_exposure_delay_ticks, cam2_exposure_delay_ticks, strobe_peak_adc}, periodic STATUS {vin_mV, v5_mV, pg, fault_flags, temperature}. Faults: COMP trip, undervoltage, exposure feedback missing, timing request rejected.
+
+### 10.6 Camera configuration (Daheng gxipy / GenICam node names — verify exact names in the SDK)
+- PixelFormat Mono8; Width 1440; Height 480; OffsetX 0; OffsetY per camera (from calibration); ExposureAuto Off; ExposureTime 1300; GainAuto Off, Gain tuned once; BlackLevel fixed; AcquisitionFrameRateMode Off (frame rate comes from the triggers).
+- TriggerMode On; TriggerSource Line2; TriggerActivation RisingEdge; LineSelector Line2 → LineMode Input; LineSelector Line3 → LineMode Output, LineSource ExposureActive.
+- DeviceLinkThroughputLimit: leave at max unless both cameras drop frames on the Pi (range 35–400 MB/s).
+- Calibration capture uses full frame 1440 x 1080 at low rate (free-run or slow triggers).
+
+### 10.7 Pi capture daemon (capture/)
+- OS: 64-bit Raspberry Pi OS. Boot settings: `usb_max_current_enable=1` (config.txt), `PSU_MAX_CURRENT=5000` (EEPROM), `usbcore.usbfs_memory_mb=1000` (cmdline.txt), CPU governor performance. Cameras on the two USB 3.0 ports (separate controllers); STM32 on a USB 2.0 port.
+- One acquisition thread per camera; zero-copy into a preallocated RAM ring buffer per camera: about 1–2 s (each frame 1440 x 480 = 691 kB; 2 s at 488 fps ≈ 675 MB per camera). Record FrameID, camera timestamp, host receive time.
+- **Ready state:** a ball sits at rest in the ball ROI (around the laser cross, position from calibration). Report LaunchMonitorBallDetected/IsReady to the PC.
+- **Impact detection:** watch a small ROI around the resting ball on one camera at full rate (cheap differencing against a reference). On departure, keep frames from about 30 ms before to about 60 ms after (tunable), both cameras.
+- **Shot bundle:** for each kept frame and camera, crop patches around the ball and club (start with 128 x 128 px; ball about 73 px). Track the ball roughly to place crops. Also send a short downsampled clip for the impact replay. About 1.3 MB per shot for patches.
+- Send to the PC over TCP; keep a copy of the last N raw shots on the Pi only in RAM (SD card wear).
+- Putting: lower rate, larger time window, every 5th–10th frame.
+- Performance gate: zero dropped frames on both cameras at 488 fps for 10 minutes while idle-detecting; fall back to C/C++ or Rust for the acquisition loop if Python can't hold it.
+
+### 10.8 Pi ↔ PC protocol (protocol/)
+- TCP, Pi is the client (connects to the PC service; discover by hostname/mDNS or configured IP). Each message: 4-byte little-endian length, then a header (JSON or MessagePack) with `type` and `version`, then optional binary payloads referenced by offset/length.
+- Messages: HELLO {versions, camera serials, calibration id}, STATUS {ready, ball_detected, fps, drops, stm32 faults}, SHOT {shot_id, mode, timing (period, flash offsets, widths), per-camera list of frames {frame_index, FrameID, timestamp_ns, exposure_delay_us, crops [{kind: ball|club, x, y, w, h in full-sensor coords}]}} + patch payloads (Mono8), REPLAY clip, and PC → Pi SET_MODE {club, mode} and CONFIG.
+- Schema files live in protocol/ with a version number; both ends reject unknown major versions.
+
+### 10.9 Analysis service on the GSPro PC (analysis/)
+1. Undistort patch coordinates with each camera's intrinsics; work in full-sensor pixel coordinates.
+2. **Ball detection:** in each patch find the ball image(s) (two per frame in double-flash mode, ordered by X since the ball always moves downrange); sub-pixel circle fit (edge-based least squares). Overlapping double images: fit two circles jointly or use single-flash mode.
+3. Assign a time to each ball image: trigger time of its frame + its flash offset (plus the measured exposure delay only matters for validating that the flash was inside the exposure).
+4. **Stereo:** match ball images between cameras by frame and flash order; triangulate with the stereo calibration; transform to the room frame. Add the ball-size cue (apparent diameter vs. distance) as a consistency check on height.
+5. **Ball launch:** fit position vs. time (quadratic for drag-free short span, or a ballistic model) over the first N images; speed, VLA (elevation), HLA (azimuth from +X). Use only images clear of the club.
+6. **Spin:** detect the drawn ball markers in each image, lift to 3D points on the sphere (known ball radius and 3D centre), estimate the rotation between consecutive images (the alternating 1.2/0.85 ms gaps resolve aliasing), fit a constant angular velocity → TotalSpin (rpm) and SpinAxis (degrees, tilt). Rotation is about 72° per ms at 12 000 rpm (about 86° over a 1.2 ms gap).
+7. **Club:** track club fiducial stickers on the crown/top line in frames before impact: club speed, path (direction of head travel in the XY plane), attack angle (from Z), face angle from the sticker line orientation at impact (approximate from overhead; mark as lower confidence).
+8. Quality checks: residuals, ball count, stereo consistency; reject or flag shots that fail.
+9. Save every shot bundle + results to disk for regression tests and replay.
+
+### 10.10 GSPro Open Connect client
+- Connect to **127.0.0.1:921** (GSPro Connect running on the same PC). Send one JSON object per shot.
+- Shot fields: `DeviceID` (e.g. "kestrel"), `Units` ("Yards"), `ShotNumber` (increments), `APIversion` ("1"), `BallData` {`Speed`, `SpinAxis`, `TotalSpin`, `HLA`, `VLA`, optional `BackSpin`, `SideSpin`, `CarryDistance`}, `ClubData` {`Speed`, `AngleOfAttack`, `FaceToTarget`, `Lie`, `Loft`, `Path`, `SpeedAtImpact`, `VerticalFaceImpact`, `HorizontalFaceImpact`, `ClosureRate`}, `ShotDataOptions` {`ContainsBallData`, `ContainsClubData`, `LaunchMonitorIsReady`, `LaunchMonitorBallDetected`, `IsHeartBeat`}.
+- Required: `BallData` Speed, SpinAxis, TotalSpin, HLA, VLA (or BackSpin/SideSpin instead of TotalSpin); `ContainsBallData`, `ContainsClubData`.
+- Units and signs are not stated in GSPro's page: community convention is speed in mph, spin in rpm, angles in degrees, HLA positive = right of target, SpinAxis positive = tilted right (fade/slice for a right-hander). **Verify** with test shots in GSPro before trusting.
+- Send heartbeat messages (`IsHeartBeat` true, ready/ball-detected flags) periodically when idle.
+- Responses: `Code` 200 = shot received; 201 = player information {`Player`: {`Handed`, `Club`}} → switch putting/full-swing mode and left/right-handed handling (club "PT" = putter, "DR" = driver; confirm codes); 5xx = error, log and surface.
+- Milestone that can be done now: a fake-shot sender to confirm the connection, units and signs with GSPro.
+
+### 10.11 Calibration software (calibration/)
+- Board: OpenCV CharucoBoard 16 x 8, square 40 mm (use the measured value), marker 30 mm, DICT_5X5_100, OpenCV default layout.
+- Steps: per-camera intrinsics at full frame (about 20 views, tilted and raised; target RMS < 0.3 px); stereo extrinsics (about 15 synchronized views); room frame from the board flat on the mat aligned to the laser line (subtract backer + board thickness); ball-on-laser-cross origin; strip offsets.
+- Output a versioned calibration file (JSON/YAML): image size, K, distortion, R/T camera-to-camera, unit-to-room transform, per-camera strip OffsetY, measured square size, date, camera serials, calibration id.
+- Static check tool: ball centre should read 21.35 mm above the mat; distance between two placed balls.
+
+### 10.12 Synthetic data and testing (sim/)
+- Generator: render Mono8 strips for both cameras from the calibration geometry: ball (sphere with drawn markers) on a ballistic path with known spin, club head with fiducials, double- or single-flash composites, noise and blur; output exactly the shot-bundle format.
+- Unit tests compare recovered speed, VLA, HLA, spin and axis against ground truth; regression tests replay saved real shots.
+- Target accuracy to aim for (to be validated with the spin rig, launch ramp and tachometer): ball speed ±0.5 mph, VLA/HLA ±0.5°, spin ±5% (initial targets, not commitments).
+
+### 10.13 Latency budget (targets)
+- Impact detection on the Pi: ≤ 100 ms after the ball leaves the view; transfer about 10 ms; analysis ≤ 100 ms; GSPro send ≤ 10 ms. Impact to ball flying in GSPro: under 0.5 s.
+
+### 10.14 Suggested milestones
+1. Repo skeleton, protocol schemas, synthetic generator.
+2. GSPro Open Connect client with fake shots (needs only GSPro).
+3. STM32 timing firmware on the NUCLEO-G491RE (TIM1/TIM8/TIM2, COMP break, USB CDC), verified with a scope.
+4. Single-camera capture on the PC, then the Pi (trigger mode, strip, fps and drop counters).
+5. Calibration tools; calibrate with the ChArUco board.
+6. Ball detection, stereo and launch (speed, VLA, HLA) end to end into GSPro.
+7. Spin from markers; validate on the spin rig.
+8. Club data; putting mode; impact replay viewer.
 
 ## 11. Test and build sequence
 1. Single camera on the HP Z4 G4 (rear USB 3.0 port, short cable): Galaxy Viewer, disable USB selective suspend, confirm 488 fps at 1440 x 480 without drops.
@@ -121,15 +232,17 @@ Full netlist and layout rules: project doc `pcb-schematic-connections.md`. Summa
 
 ## 15. Open items and decisions to make
 - [ ] **USB link on the PCB:** the schematic uses the STM32's native USB (DFU reflash from the Pi), but BOM row 8 still lists a CH340C USB-serial bridge with DTR/RTS auto-reset (stm32flash). Pick one and update the other.
-- [ ] Filter: 760 nm acrylic longpass vs 850 nm bandpass (section 3); update BOM row 12.
+- [x] Filter: VA BP830 in M30.5 (decided 2026-12-12; BOM row 12 updated).
 - [ ] Reverse polarity: P-MOSFET or 5 A 60 V Schottky (section 6).
-- [ ] VA Imaging: quote for 2 cameras, lenses, filters and both right-angle cables; 90° exit direction and plug heights; whether the 227 has been tested on a Pi 5.
+- [ ] VA Imaging: quote for 2 cameras, lenses, 2 x BP830 filters (M30.5) and both right-angle cables; 90° exit direction and plug heights; whether the 227 has been tested on a Pi 5.
 - [ ] Verify the MER2 side M3 hole positions on the STEP model before drilling the brackets.
 - [ ] Measure the actual lens-to-ball height; choose 16 mm or 12 mm lens.
 - [ ] Laser cutting/engraving quote for the acrylic panels.
 - [ ] Confirm LM61460 pin numbers and FB reference on the exact part number; RT value for 400 kHz from the datasheet.
 - [ ] Check TSHG6200 Fig. 3 pulse rating before raising LED current above about 1 A.
 - [ ] Trademark search for "kestrel".
+- [ ] Software: confirm GSPro Open Connect units and sign conventions (HLA, SpinAxis, club codes) with fake shots.
+- [ ] Software: confirm Daheng gxipy node names and OffsetY increment on the real camera; confirm 2 x 488 fps with zero drops on the Pi 5.
 - [ ] Choose CAD tool; model the assembly and check clearances (cables, 8 mm top-side gap, lenses through the bottom panel) before ordering acrylic.
 - [ ] Optional later: OPS243-A radar for cross-checks; second Pi with a Pi camera for slow-motion replay.
 
