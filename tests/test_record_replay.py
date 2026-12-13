@@ -108,6 +108,31 @@ async def play(recording: record.Recording, **settings):
     return rig.events, stats, hardware.player
 
 
+def board_figures_played_back(again: ShotCaptured, recording: record.Recording, player) -> int:
+    """Check each frame's exposure delay in a replayed shot against the recording.
+
+    A frame has the delay the board reported when it was recorded. A frame the recording
+    holds no report for is played back as 0. A frame may also carry no delay at all: the
+    board reports in batches, and the shot can be sent before the last of them arrive.
+    Returns how many frames had a report.
+    """
+    info = recording.info
+    rows = {row.index: row.delays_us for row in info.telemetry}
+    reported = 0
+    for cam, camera in enumerate(again.bundle.shot.cameras):
+        for frame in camera.frames:
+            if frame.exposure_delay_us is None:
+                continue
+            row = rows.get(info.first_index + frame.frame_index - player.lead)
+            if row is None:
+                assert frame.exposure_delay_us == 0.0
+            else:
+                assert frame.exposure_delay_us == pytest.approx(row[cam], abs=0.01)
+                assert 12.8 < frame.exposure_delay_us < 16.8
+                reported += 1
+    return reported
+
+
 @pytest.fixture(scope="module")
 def recorded(sim, tmp_path_factory):
     """One driver shot, captured once: (the shot as captured, its recording's folder, the truth)."""
@@ -175,8 +200,31 @@ async def test_a_recording_played_back_gives_the_same_shot(sim, recorded):
     # The crops of the flight are the recorded pixels.
     for mine, theirs in zip(again.bundle.shot.cameras, shot.bundle.shot.cameras, strict=True):
         assert len(mine.frames) == len(theirs.frames)
-        delays = [f.exposure_delay_us for f in mine.frames if f.exposure_delay_us is not None]
-        assert delays and all(12.8 < d < 16.8 for d in delays[-3:])
+    assert board_figures_played_back(again, recording, player) > 0
+
+
+@scenario
+async def test_a_recording_written_before_the_boards_figures_arrived_still_plays(recorded):
+    shot, folder, _ = recorded
+    recording = record.load(folder)
+    # The board reports in batches, so a recording can be written before the figures for its
+    # last frames arrive. Take them away from every frame after impact.
+    info = recording.info
+    info.telemetry = [row for row in info.telemetry if row.index <= info.impact_index]
+    events, stats, player = await play(recording)
+
+    (again,) = [e for e in events if isinstance(e, ShotCaptured)]
+    assert again.impact_index == player.impact_trigger()
+    assert again.closed_index - again.impact_index == shot.closed_index - shot.impact_index
+    assert stats["dropped"] == [0, 0] and stats["missed_triggers"] == [0, 0]
+    assert board_figures_played_back(again, recording, player) > 0
+    after = [
+        frame.exposure_delay_us
+        for camera in again.bundle.shot.cameras
+        for frame in camera.frames
+        if frame.frame_index > again.impact_index
+    ]
+    assert after and all(delay in (0.0, None) for delay in after)
 
 
 @scenario
