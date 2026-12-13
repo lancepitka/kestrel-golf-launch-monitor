@@ -12,8 +12,10 @@ JSON object on one line.
                  "club": {...}, "shot": {...}, "sessionId"}}
 
 Docs: https://help.opengolfsim.com/desktop/apis/ . The API takes ball data only, so
-club data is not sent. The API is described as early-stage, so incoming messages are
-read tolerantly: unknown types and missing fields are ignored.
+club data is not sent (checked again 2026-12-13: OpenGolfSim's own plugins say its
+shot type has no club fields). The club in its messages is the one the golfer has
+selected, which comes from the app to us. The API is described as early-stage, so
+incoming messages are read tolerantly: unknown types and missing fields are ignored.
 
 Seen with the app itself on 2026-12-13, and not in its documentation:
 

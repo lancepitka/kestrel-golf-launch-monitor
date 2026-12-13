@@ -50,7 +50,7 @@ The films need the capture daemon (`kestrel-capture`, on the Pi or on simulated 
 There are no stickers on the club. With a full shot the capture unit sends reduced pictures of the ground behind the ball for the last frames before impact, and of the same ground before the swing. `club.py` subtracts the one from the other, keeps the head (the shaft is thin and is dropped), and follows it from frame to frame in both cameras.
 
 - **Measured:** club speed and path, and with them the smash factor.
-- **Measured when the head is seen in three or more frames:** attack angle. A head faster than about 40 m/s (90 mph) is in view for two frames only, and the height change between two frames is too uncertain to report (`attack_min_steps` under `[club]` in `config/analysis.toml`).
+- **Measured roughly, when the head is seen in three or more frames:** attack angle, to a few degrees on a bare head (the page shows it as "≈"). A head faster than about 40 m/s (90 mph) is in view for two frames only, and the height change between two frames is too uncertain to report (`attack_min_steps` under `[club]` in `config/analysis.toml`).
 - **Estimated:** the face angle, from the path and the direction the ball started in (`face_share`: the ball is taken to start 80 % of the way from the path to the face). The result says so (`face_estimated`).
 - **Not measured:** anything for a putt; loft, lie, where on the face the ball was struck.
 
