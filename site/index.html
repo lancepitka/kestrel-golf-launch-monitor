@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>kestrel: a DIY overhead golf launch monitor</title>
+  <meta name="description" content="kestrel is a ceiling-mounted stereo camera launch monitor for a home golf simulator. Two high-speed cameras and an infrared strobe measure the ball and club from above.">
+  <meta name="color-scheme" content="light dark">
+  <meta property="og:title" content="kestrel: a DIY overhead golf launch monitor">
+  <meta property="og:description" content="Two high-speed cameras and an infrared strobe measure the ball and club from the ceiling. In development: the software runs end to end on a simulated rig.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="./" aria-label="kestrel, home">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="img/kestrel-logo-white.svg">
+        <img src="img/kestrel-logo-black.svg" alt="kestrel" width="150" height="56">
+      </picture>
+    </a>
+    <nav aria-label="Sections">
+      <a href="#measures">What it measures</a>
+      <a href="#how">How it works</a>
+      <a href="#hardware">Hardware</a>
+      <a href="#software">Software</a>
+      <a href="#status">Status</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+  <section class="hero wrap">
+    <div class="hero-text">
+      <p class="eyebrow">DIY launch monitor · in development</p>
+      <h1>A launch monitor that watches from the ceiling.</h1>
+      <p class="lead">kestrel is a stereo camera launch monitor you can build for a home golf simulator. Two high-speed cameras and an infrared strobe look down at the ball, so it measures right- and left-handed golfers from the same spot, with nothing beside the ball.</p>
+      <div class="notice" role="note">
+        <strong>Where it stands.</strong> The software runs end to end on a simulated rig, and simulated shots have been played into OpenGolfSim. No hardware has been built yet, so no figure on this page comes from a real camera.
+      </div>
+    </div>
+
+    <figure class="hero-figure">
+      <svg viewBox="0 0 600 440" role="img" aria-labelledby="hero-title hero-desc">
+        <title id="hero-title">How kestrel sees a shot</title>
+        <desc id="hero-desc">A unit on the ceiling, about 2.7 metres above the mat and a little downrange of the ball, looks back and down at a strip of mat 0.85 metres long. The club arrives from the left and the ball leaves to the right, caught twice in every frame.</desc>
+
+        <!-- ceiling -->
+        <g class="d-line">
+          <line x1="20" y1="36" x2="580" y2="36"/>
+          <g class="d-hatch">
+            <line x1="40" y1="36" x2="52" y2="24"/><line x1="80" y1="36" x2="92" y2="24"/>
+            <line x1="120" y1="36" x2="132" y2="24"/><line x1="160" y1="36" x2="172" y2="24"/>
+            <line x1="200" y1="36" x2="212" y2="24"/><line x1="240" y1="36" x2="252" y2="24"/>
+            <line x1="280" y1="36" x2="292" y2="24"/><line x1="320" y1="36" x2="332" y2="24"/>
+            <line x1="360" y1="36" x2="372" y2="24"/><line x1="400" y1="36" x2="412" y2="24"/>
+            <line x1="440" y1="36" x2="452" y2="24"/><line x1="480" y1="36" x2="492" y2="24"/>
+            <line x1="520" y1="36" x2="532" y2="24"/><line x1="560" y1="36" x2="572" y2="24"/>
+          </g>
+        </g>
+
+        <!-- what the cameras see -->
+        <polygon class="d-view" points="412,70 150,392 460,392"/>
+        <line class="d-view-edge" x1="412" y1="70" x2="150" y2="392"/>
+        <line class="d-view-edge" x1="412" y1="70" x2="460" y2="392"/>
+
+        <!-- the unit -->
+        <rect class="d-unit" x="364" y="40" width="96" height="24" rx="6"/>
+        <rect class="d-lens" x="403" y="64" width="18" height="7" rx="2"/>
+        <text class="d-label" x="354" y="57" text-anchor="end">2 cameras + infrared strobe</text>
+        <text class="d-note" x="364" y="212" text-anchor="middle">488 frames</text>
+        <text class="d-note" x="364" y="228" text-anchor="middle">a second</text>
+
+        <!-- mat -->
+        <line class="d-mat" x1="20" y1="392" x2="580" y2="392"/>
+
+        <!-- club -->
+        <line class="d-shaft" x1="212" y1="372" x2="150" y2="236"/>
+        <rect class="d-club" x="205" y="368" width="26" height="22" rx="5" transform="rotate(-8 218 379)"/>
+        <text class="d-label" x="134" y="300" text-anchor="end">club</text>
+
+        <!-- ball: where it lay, and its images in flight -->
+        <circle class="d-rest" cx="247" cy="384" r="7"/>
+        <g class="d-ball">
+          <circle cx="266.4" cy="379.2" r="6.5"/><circle cx="292.6" cy="372.6" r="6.5"/>
+          <circle cx="311.5" cy="367.9" r="6.5"/><circle cx="337.7" cy="361.4" r="6.5"/>
+          <circle cx="356.6" cy="356.7" r="6.5"/><circle cx="382.8" cy="350.1" r="6.5"/>
+          <circle cx="401.7" cy="345.4" r="6.5"/><circle cx="427.9" cy="338.9" r="6.5"/>
+          <circle cx="446.8" cy="334.1" r="6.5"/>
+        </g>
+        <path class="d-flight" d="M462 330 Q520 314 578 290"/>
+        <text class="d-label" x="474" y="352">the ball, twice</text>
+        <text class="d-label" x="474" y="368">in every frame</text>
+
+        <!-- dimensions -->
+        <g class="d-dim">
+          <line x1="66" y1="42" x2="66" y2="386"/>
+          <path d="M61 50 L66 40 L71 50"/><path d="M61 378 L66 388 L71 378"/>
+          <line x1="152" y1="414" x2="458" y2="414"/>
+          <path d="M160 409 L150 414 L160 419"/><path d="M450 409 L460 414 L450 419"/>
+        </g>
+        <text class="d-note" x="56" y="218" text-anchor="middle" transform="rotate(-90 56 218)">about 2.7 m</text>
+        <text class="d-note" x="305" y="432" text-anchor="middle">0.85 m of mat in view</text>
+        <text class="d-note" x="578" y="414" text-anchor="end">target →</text>
+      </svg>
+      <figcaption>Side view, not to scale.</figcaption>
+    </figure>
+  </section>
+
+  <section id="measures" class="wrap">
+    <h2>What it measures</h2>
+    <p class="section-lead">Everything a simulator needs to fly the ball, plus what the club was doing when it got there.</p>
+
+    <h3 class="group">Ball</h3>
+    <ul class="tiles">
+      <li><span class="tile-name">Speed</span><span class="tile-target">target ±0.5 mph</span></li>
+      <li><span class="tile-name">Launch angle</span><span class="tile-target">target ±0.5°</span></li>
+      <li><span class="tile-name">Direction</span><span class="tile-target">target ±0.5°</span></li>
+      <li><span class="tile-name">Spin rate</span><span class="tile-target">target ±5 %</span></li>
+      <li><span class="tile-name">Spin axis</span><span class="tile-target">from marks on the ball</span></li>
+    </ul>
+
+    <h3 class="group">Club</h3>
+    <ul class="tiles">
+      <li><span class="tile-name">Speed</span><span class="tile-target">no stickers needed</span></li>
+      <li><span class="tile-name">Path</span><span class="tile-target">no stickers needed</span></li>
+      <li><span class="tile-name">Face angle</span><span class="tile-target">estimated, not seen</span></li>
+      <li><span class="tile-name">Attack angle</span><span class="tile-target">approximate</span></li>
+    </ul>
+
+    <p class="fine">On simulated shots, every ball figure is inside its target. Club speed is within 1.3 % and path within 0.4° on a simulated club head with nothing stuck to it. The face angle is worked out from the path and the direction the ball starts in. Putts are measured as a rolling ball.</p>
+  </section>
+
+  <section id="how" class="wrap">
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li>
+        <h3>Freeze</h3>
+        <p>A control board fires both cameras and a ring of infrared LEDs together, 488 times a second. Each frame gets two flashes, 20 millionths of a second long and 1.2&nbsp;ms apart, so a moving ball appears twice in one picture.</p>
+      </li>
+      <li>
+        <h3>Capture</h3>
+        <p>A Raspberry Pi 5 in the ceiling unit keeps the last moments of both cameras in memory. When the ball leaves its spot, it cuts out small pictures of the ball and the club, about 1&nbsp;MB a shot, and sends them over Ethernet.</p>
+      </li>
+      <li>
+        <h3>Measure</h3>
+        <p>The golf simulator PC finds each ball image to a fraction of a pixel, places it in 3D from the two views, and fits the flight. Spin comes from how the marks on the ball turn between flashes. The club comes from the outline of its head before impact.</p>
+      </li>
+      <li>
+        <h3>Play</h3>
+        <p>The shot goes to the golf simulator: OpenGolfSim today, with a GSPro output written and waiting to be tried. In simulation the ball is in the air about 0.4&nbsp;s after impact, and a replay page shows the numbers beside a slow-motion clip.</p>
+      </li>
+    </ol>
+
+    <div class="flow" role="img" aria-label="The ceiling unit holds two cameras, the infrared strobe, the control board and a Raspberry Pi 5. It sends each shot over Ethernet to the golf simulator PC, which runs the analysis service and passes the result to OpenGolfSim or GSPro and to the replay page.">
+      <div class="flow-box">
+        <p class="flow-title">Ceiling unit</p>
+        <ul>
+          <li>2 cameras</li>
+          <li>Infrared strobe</li>
+          <li>Control board</li>
+          <li>Raspberry Pi 5</li>
+        </ul>
+      </div>
+      <div class="flow-link"><span>Ethernet</span></div>
+      <div class="flow-box">
+        <p class="flow-title">Golf simulator PC</p>
+        <ul>
+          <li>Analysis service</li>
+          <li>Replay page</li>
+        </ul>
+      </div>
+      <div class="flow-link"><span>Shot</span></div>
+      <div class="flow-box">
+        <p class="flow-title">Simulator</p>
+        <ul>
+          <li>OpenGolfSim</li>
+          <li>GSPro <em>(untested)</em></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="frames" class="wrap">
+    <h2>What the cameras see</h2>
+    <p class="section-lead">Three frames from one camera around a simulated drive. The mat is dark, the ball is bright, and every frame holds two flashes.</p>
+
+    <div class="frames">
+      <figure>
+        <img src="img/frame-before.webp" alt="Overhead view of a textured mat. A white ball with small dark dots lies still. To its left, two overlapping images of a club head and shaft approach it." width="720" height="240" loading="lazy">
+        <figcaption><strong>2&nbsp;ms before impact.</strong> The club head arrives. Its speed and path come from how far its outline moves between frames.</figcaption>
+      </figure>
+      <figure>
+        <img src="img/frame-impact.webp" alt="The same view at impact. The club head has reached the ball, and a second, fainter image of the ball has started to move away to the right." width="720" height="240" loading="lazy">
+        <figcaption><strong>Impact.</strong> One flash catches the ball still on its spot, the next catches it leaving.</figcaption>
+      </figure>
+      <figure>
+        <img src="img/frame-after.webp" alt="The same view four milliseconds later. Two separate images of the ball are well to the right of the club head." width="720" height="240" loading="lazy">
+        <figcaption><strong>4&nbsp;ms after.</strong> The ball twice, 1.2&nbsp;ms apart. The gap gives its speed, and the dots show how far it has turned.</figcaption>
+      </figure>
+    </div>
+
+    <figure class="screen">
+      <img src="img/replay-page.webp" alt="The replay page. A top row shows ball speed 100.1 mph, launch 14.9 degrees, direction 3.6 degrees right, spin 3,236 rpm, spin axis 7.9 degrees left and carry 111 yards. A second row shows club speed 71.3 mph, smash factor 1.40, path 0.3 degrees right, face 4.4 degrees right marked as estimated, and attack about 1 degree down. Below is a frame of the impact clip, 2.1 ms after impact." width="1680" height="1080" loading="lazy">
+      <figcaption>The replay page after a simulated shot: the numbers, and the impact clip looping about 49 times slower than life.</figcaption>
+    </figure>
+    <p class="fine">These pictures are rendered by the project's simulator. The real cameras have not been connected yet.</p>
+  </section>
+
+  <section id="hardware" class="wrap">
+    <h2>Hardware</h2>
+    <p class="section-lead">One unit on the ceiling, one Ethernet cable to the PC. The core parts come to about $2,460&nbsp;CAD.</p>
+    <dl class="specs">
+      <div><dt>Cameras</dt><dd>2 × Daheng MER2-160-227U3M: mono, global shutter, 1440 × 1080. Read as a 1440 × 480 strip at about 488 frames a second.</dd></div>
+      <div><dt>Lenses</dt><dd>16 mm C-mount at f/2, each behind an 830 nm band-pass filter that blocks room light.</dd></div>
+      <div><dt>Strobe</dt><dd>35 infrared LEDs at 850 nm. Two 20 µs flashes in every frame, or one for chips and putts.</dd></div>
+      <div><dt>Control board</dt><dd>A custom STM32G431 board, drawn in KiCad 10. It times the camera triggers and the flashes and enforces the strobe's safety limits.</dd></div>
+      <div><dt>Computers</dt><dd>A Raspberry Pi 5 in the unit for capture. Analysis runs on the golf simulator PC.</dd></div>
+      <div><dt>Geometry</dt><dd>Cameras 300&nbsp;mm apart across the target line, about 2.7&nbsp;m above the ball and 450&nbsp;mm downrange of it, tilted 6° to look back toward the golfer.</dd></div>
+      <div><dt>Ball spot</dt><dd>A green cross-line laser marks where to put the ball.</dd></div>
+      <div><dt>Power</dt><dd>One 24 V supply.</dd></div>
+    </dl>
+  </section>
+
+  <section id="software" class="wrap">
+    <h2>Software</h2>
+    <p class="section-lead">Written to be tested before any hardware exists. Every hardware boundary has a simulated stand-in, so the same code runs on rendered frames today and on the real cameras later.</p>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th scope="col">Part</th><th scope="col">Runs on</th><th scope="col">What it does</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Capture daemon</th><td>Raspberry Pi 5</td><td>Reads both cameras, decides when the ball is ready and when it has been struck, and sends the crops and a replay clip.</td></tr>
+          <tr><th scope="row">Analysis service</th><td>Golf simulator PC</td><td>Ball detection, stereo, launch, spin, putting and club data. Sends each shot to the simulator and serves the replay page.</td></tr>
+          <tr><th scope="row">Calibration tools</th><td>PC</td><td>Solve the two cameras' geometry from pictures of a ChArUco board.</td></tr>
+          <tr><th scope="row">Simulated rig</th><td>PC</td><td>Renders what the cameras would see, stands in for the control board, and plays the part of the golf simulators in tests.</td></tr>
+          <tr><th scope="row">Firmware</th><td>STM32G431</td><td>Trigger and strobe timing. Not started; its packet protocol is defined and tested against the simulated board.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="fine">Python with NumPy and OpenCV for vision, C for the firmware. 315 automated tests run on Windows and Linux.</p>
+  </section>
+
+  <section id="status" class="wrap">
+    <h2>Status</h2>
+    <p class="section-lead">As of December 2026.</p>
+    <div class="columns">
+      <div class="card">
+        <h3><span class="dot dot-ok" aria-hidden="true"></span>Works in simulation</h3>
+        <ul>
+          <li>Capture at 2 × 488 frames a second for ten minutes with no frames lost</li>
+          <li>Ball speed, launch angles and spin inside their targets</li>
+          <li>Club speed and path without stickers</li>
+          <li>Putting mode</li>
+          <li>Calibration from rendered board pictures</li>
+          <li>Shots played into the real OpenGolfSim app</li>
+          <li>Replay page with slow-motion clip</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3><span class="dot dot-wait" aria-hidden="true"></span>Written, not yet proven</h3>
+        <ul>
+          <li>Camera driver for the real cameras</li>
+          <li>Serial link to the control board</li>
+          <li>GSPro output</li>
+          <li>Running on the Raspberry Pi</li>
+          <li>Control board, in layout</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3><span class="dot dot-next" aria-hidden="true"></span>Next</h3>
+        <ul>
+          <li>Firmware for the control board</li>
+          <li>First frames from the real cameras</li>
+          <li>Marks on the ball that show up in infrared</li>
+          <li>How a real club head looks under the strobe</li>
+          <li>Analysis time: 200 to 350&nbsp;ms now, 100&nbsp;ms wanted</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <p>kestrel is a personal project, not a product. The source is not public yet and its licence is still to be chosen.</p>
+    <p class="fine">Not affiliated with OpenGolfSim, GSPro, Daheng Imaging or Raspberry Pi. Those names belong to their owners. The kestrel name and logo are not part of any open licence.</p>
+  </div>
+</footer>
+</body>
+</html>

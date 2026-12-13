@@ -340,6 +340,7 @@ Status 2026-12-12: built and tested in simulation: the repo skeleton, protocol s
 ## 12. Brand
 - Product name **kestrel** (lowercase). Dropped: "perch" (reads as a fish), "nadir", surname-based names.
 - Logo: Poppins Medium wordmark (SIL OFL), a small bird standing on the final "l", dotted ball-flight arc under the word rising to a dimpled golf ball. Files: "Kestrel logo black.svg", "Kestrel logo white.svg", "Kestrel logo preview.png"; renders "Kestrel render 1/2/3".
+- Website (built 2026-12-13): one static page in `site/` (plain HTML and CSS; its pictures come from the simulator), published to GitHub Pages by `.github/workflows/pages.yml` from `main`. **Not switched on yet.** A Pages site is public even while the repository is private, so the checks in 13 come first. The Pages address carries the repository's name, misspelling included, unless the repository is renamed or a custom domain is set.
 - Before selling: trademark search for "kestrel" in golf and sports equipment (CIPO, USPTO); Kestrel Instruments uses the name for weather and wind meters.
 
 ## 13. Open-source plan (proposed, not final)

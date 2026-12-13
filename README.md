@@ -43,6 +43,7 @@ Ceiling unit ("kestrel")                                  Floor
 | [`tools/`](tools/) | Command-line tools |
 | [`config/`](config/) | Settings for each component (TOML) |
 | [`tests/`](tests/) | End-to-end tests that span components |
+| [`site/`](site/) | The project website: one static page, published to GitHub Pages |
 | [`mechanical/`](mechanical/) | Camera bar, mount plate, enclosure and calibration board drawings |
 | [`assets/brand/`](assets/brand/) | Logo files |
 
@@ -87,6 +88,12 @@ uv run kestrel-capture --recording captures/raw/<shot id>   # play a recording b
 The folder READMEs have the details: [`capture/`](capture/README.md), [`analysis/`](analysis/README.md), [`calibration/`](calibration/README.md), [`sim/`](sim/README.md), [`tools/`](tools/README.md).
 
 Nothing here needs the hardware. On the Pi, `uv sync --package kestrel-capture` installs only the capture daemon.
+
+## Website
+
+`site/` holds a one-page site about the project: plain HTML and CSS, no build step. Open `site/index.html` in a browser to see it. Its pictures come from the simulator, not from a camera.
+
+`.github/workflows/pages.yml` publishes it to GitHub Pages when `site/` changes on `main`. It does nothing until Pages is switched on for the repository (Settings > Pages > Source: GitHub Actions). A Pages site is public even while the repository is private.
 
 ## Vendor material
 
