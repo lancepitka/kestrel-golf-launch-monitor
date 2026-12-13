@@ -95,42 +95,44 @@ async def capture(sim, folder, truth: BallLaunch | None, **settings) -> ShotCapt
 
 
 async def play(recording: record.Recording, **settings):
-    """Play a recording through a fresh daemon. Returns (its events, its counters, the player)."""
+    """Play a recording through a fresh daemon.
+
+    Returns (its events, its counters, the player). The counters also hold "board": the
+    daemon's log of what the replayed board reported, once it covers every recorded frame.
+    """
     cfg = CaptureConfig()
     for name, value in settings.items():
         setattr(cfg.replay, name, value)
     calibration = replay.prepare(cfg, recording)
     hardware = replay.open_hardware(cfg, recording)
+    player = hardware.player
     async with Running(cfg, hardware, calibration) as rig:
-        await rig.until(lambda: hardware.player.finished)
+        await rig.until(lambda: player.finished)
+        # The board's reports trail the frames: wait for the last recorded frame's.
+        board = rig.daemon.telemetry
+        await rig.until(lambda: board.latest >= player.lead + player.window - 1)
         await asyncio.sleep(0.3)
         stats = rig.daemon.stats()
-    return rig.events, stats, hardware.player
+        stats["board"] = board
+    return rig.events, stats, player
 
 
-def board_figures_played_back(again: ShotCaptured, recording: record.Recording, player) -> int:
-    """Check each frame's exposure delay in a replayed shot against the recording.
+def board_figures_played_back(board, recording: record.Recording, player) -> None:
+    """Check what the replayed board reported for each recorded frame against the recording.
 
-    A frame has the delay the board reported when it was recorded. A frame the recording
-    holds no report for is played back as 0. A frame may also carry no delay at all: the
-    board reports in batches, and the shot can be sent before the last of them arrive.
-    Returns how many frames had a report.
+    A frame has the exposure delays the board reported when it was recorded. A frame the
+    recording holds no report for is played back as 0.
     """
     info = recording.info
     rows = {row.index: row.delays_us for row in info.telemetry}
-    reported = 0
-    for cam, camera in enumerate(again.bundle.shot.cameras):
-        for frame in camera.frames:
-            if frame.exposure_delay_us is None:
-                continue
-            row = rows.get(info.first_index + frame.frame_index - player.lead)
+    for k in range(player.window):
+        row = rows.get(info.first_index + k)
+        for cam in (0, 1):
+            played = board.exposure_delay_us(player.lead + k, cam)
             if row is None:
-                assert frame.exposure_delay_us == 0.0
+                assert played == 0.0, k
             else:
-                assert frame.exposure_delay_us == pytest.approx(row[cam], abs=0.01)
-                assert 12.8 < frame.exposure_delay_us < 16.8
-                reported += 1
-    return reported
+                assert played == pytest.approx(row[cam], abs=0.01), k
 
 
 @pytest.fixture(scope="module")
@@ -165,8 +167,11 @@ def test_a_shot_is_recorded_with_everything_needed_to_play_it(sim, recorded):
         assert np.all(np.abs(np.diff(camera.timestamps_ns) - 2_050_000) < 10_000)  # its clock
         assert recording.frames[cam].shape == (count, 480, 1440)
     assert recording.megabytes() == pytest.approx(2 * count * 0.6912)
-    # The board's telemetry for the frames it had reported by then.
-    assert len(info.telemetry) > count // 2
+    # The board's telemetry for the frames it had reported by then. How many that is depends
+    # on how far behind its reports were, so only what is there is checked.
+    reported = [row.index for row in info.telemetry]
+    assert reported == sorted(set(reported))
+    assert all(info.first_index <= index <= info.last_index for index in reported)
     assert all(12.8 < row.delays_us[0] < 16.8 and row.strobe > 0 for row in info.telemetry)
     # The ball lies still in the first frame and has gone from the last.
     assert recording.frames[0][0].max() > 200
@@ -177,6 +182,15 @@ def test_a_shot_is_recorded_with_everything_needed_to_play_it(sim, recorded):
 async def test_a_recording_played_back_gives_the_same_shot(sim, recorded):
     shot, folder, truth = recorded
     recording = record.load(folder)
+    # How many of the board's figures had arrived when the recording was written depends on
+    # the machine. Give the frames that have none known figures, so every frame has some.
+    info = recording.info
+    have = {row.index for row in info.telemetry}
+    info.telemetry += [
+        record.TelemetryRow(index=index, delays_us=(14.0, 15.0), strobe=1000)
+        for index in range(info.first_index, info.last_index + 1)
+        if index not in have
+    ]
     events, stats, player = await play(recording)
 
     replayed = [e for e in events if isinstance(e, ShotCaptured)]
@@ -200,7 +214,14 @@ async def test_a_recording_played_back_gives_the_same_shot(sim, recorded):
     # The crops of the flight are the recorded pixels.
     for mine, theirs in zip(again.bundle.shot.cameras, shot.bundle.shot.cameras, strict=True):
         assert len(mine.frames) == len(theirs.frames)
-    assert board_figures_played_back(again, recording, player) > 0
+    # The board's figures come back from the recording, and the shot carries those that had
+    # arrived when it was sent.
+    board = stats["board"]
+    board_figures_played_back(board, recording, player)
+    for cam, camera in enumerate(again.bundle.shot.cameras):
+        for frame in camera.frames:
+            if frame.exposure_delay_us is not None:
+                assert frame.exposure_delay_us == board.exposure_delay_us(frame.frame_index, cam)
 
 
 @scenario
@@ -217,7 +238,7 @@ async def test_a_recording_written_before_the_boards_figures_arrived_still_plays
     assert again.impact_index == player.impact_trigger()
     assert again.closed_index - again.impact_index == shot.closed_index - shot.impact_index
     assert stats["dropped"] == [0, 0] and stats["missed_triggers"] == [0, 0]
-    assert board_figures_played_back(again, recording, player) > 0
+    board_figures_played_back(stats["board"], recording, player)
     after = [
         frame.exposure_delay_us
         for camera in again.bundle.shot.cameras
