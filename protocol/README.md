@@ -23,7 +23,7 @@ One frame:
 
 - Message types: `hello`, `status`, `shot`, `replay` (Pi → PC); `set_mode`, `config` (PC → Pi). Fields are defined in `src/kestrel/protocol/messages.py` and `schemas/pi-pc-v1.schema.json`.
 - A receiver rejects a major version it doesn't know. Within a major version, unknown fields are ignored, so a minor version may add fields.
-- In a `shot`, each crop gives `x`, `y`, `w`, `h` in **full-sensor pixel coordinates** and the `offset` and `length` of its pixels in the payload.
+- In a `shot`, each crop gives `x`, `y`, `w`, `h` in **full-sensor pixel coordinates** and the `offset` and `length` of its pixels in the payload. A crop's `kind` is `ball`, `club` or `background`. There is one `background` crop per camera: the region the ball crops cover, as it looked just before the shot (the average of a few frames). The analysis subtracts it, so it must cover every ball crop of that camera.
 - A `.kshot` file is exactly one `shot` frame. `kestrel.protocol.bundle.ShotBundle` loads and saves them.
 
 ## Pi ↔ STM32 (USB CDC serial)

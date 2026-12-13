@@ -3,7 +3,10 @@
 Renders shots across a range of speeds, launch angles and directions, runs each
 through the analysis, and compares the result with the simulator's ground truth.
 The targets are the initial ones from project notes 10.12: ball speed within
-0.5 mph, launch angle and direction within 0.5 degrees.
+0.5 mph, launch angle and direction within 0.5 degrees, spin within 5 %.
+
+Each shot gets a random spin rate and axis. --pattern picks the marks drawn on the
+ball (see kestrel.sim.patterns), which is how candidate patterns are compared.
 
 By default the analysis is given the simulator's exact geometry, so the numbers show
 the analysis alone. --nominal gives it the design geometry instead, which shows what
@@ -22,10 +25,12 @@ from kestrel.analysis.pipeline import ShotRejected, analyse
 from kestrel.protocol.result import MPS_PER_MPH, BallLaunch
 from kestrel.sim import config as sim_config
 from kestrel.sim.bundles import SimRig, make_bundle
+from kestrel.sim.club import club_for
 from kestrel.sim.shot import ShotTruth, random_orientation
 
 SPEED_TARGET_MPH = 0.5
 ANGLE_TARGET_DEG = 0.5
+SPIN_TARGET_PCT = 5.0
 
 
 @dataclass
@@ -41,6 +46,12 @@ class Row:
     rms_mm: float = float("nan")
     ms: float = float("nan")
     rejected: str = ""
+    spin_rpm: float = 0.0  # true total spin
+    spin_axis_deg: float = 0.0  # true axis tilt
+    spin_err_pct: float = float("nan")  # nan: no spin was reported
+    axis_err_deg: float = float("nan")
+    spin_vector_err_rpm: float = float("nan")  # includes spin about the direction of travel
+    spin_score: float = float("nan")
 
 
 def run_sweep(
@@ -56,6 +67,7 @@ def run_sweep(
     repeats: int = 1,
     seed: int = 0,
     drag_cd: float = 0.25,
+    club: bool = False,
 ) -> list[Row]:
     rows = []
     period_s = sim.cfg.timing.period_us * 1e-6
@@ -76,15 +88,16 @@ def run_sweep(
             orientation=random_orientation(rng),
             drag_cd=drag_cd,
         )
+        if club:
+            shot = shot.with_club(club_for(sim.cfg.club, speed, face_deg=hla))
         # "auto" does what the service will do from the club in play: one flash per
         # frame for slow shots, where two images of the ball would overlap.
         shot_mode = mode
         if mode == "auto":
             shot_mode = "single" if speed < single_below_mps else "double"
-        bundle = make_bundle(
-            sim, shot, mode=shot_mode, seed=seed + index, shot_id=f"sweep-{index}"
-        )
+        bundle = make_bundle(sim, shot, mode=shot_mode, seed=seed + index, shot_id=f"sweep-{index}")
         row = Row(speed, vla, hla, shot_mode)
+        row.spin_rpm, row.spin_axis_deg = launch.total_spin_rpm, launch.spin_axis_deg
         start = time.perf_counter()
         try:
             analysis = analyse(bundle, rig, cfg)
@@ -97,6 +110,17 @@ def run_sweep(
             row.hla_err_deg = ball.hla_deg - launch.hla_deg
             row.positions = int(analysis.fit.used.sum())
             row.rms_mm = analysis.fit.rms_mm
+            if analysis.spin is not None:
+                row.spin_score = analysis.spin.score
+            if ball.spin_rpm is not None:
+                # Angles are measured about the true launch direction, so that an error
+                # in direction is not counted again as an error in spin axis.
+                found = BallLaunch(velocity_mps=launch.velocity_mps, spin_rpm=ball.spin_rpm)
+                row.spin_err_pct = 100 * (found.total_spin_rpm / launch.total_spin_rpm - 1)
+                row.axis_err_deg = found.spin_axis_deg - launch.spin_axis_deg
+                row.spin_vector_err_rpm = float(
+                    np.linalg.norm(np.array(ball.spin_rpm) - np.array(launch.spin_rpm))
+                )
         row.ms = (time.perf_counter() - start) * 1000
         rows.append(row)
     return rows
@@ -104,8 +128,10 @@ def run_sweep(
 
 def report(rows: list[Row]) -> str:
     lines = [
-        " speed    VLA    HLA  mode    | speed err   VLA err   HLA err | pts  rms mm    ms",
-        " m/s      deg    deg          |    mph        deg       deg   |",
+        " speed    VLA    HLA  mode    | speed err  VLA err  HLA err |  spin  axis |"
+        " spin err axis err score | pts  rms mm    ms",
+        " m/s      deg    deg          |    mph       deg      deg   |   rpm   deg |"
+        "     %       deg         |",
     ]
     for r in rows:
         head = f"{r.speed_mps:5.1f}  {r.vla_deg:5.1f}  {r.hla_deg:+5.1f}  {r.mode:<7} |"
@@ -116,9 +142,15 @@ def report(rows: list[Row]) -> str:
             abs(r.speed_err_mph) > SPEED_TARGET_MPH
             or abs(r.vla_err_deg) > ANGLE_TARGET_DEG
             or abs(r.hla_err_deg) > ANGLE_TARGET_DEG
+            or abs(r.spin_err_pct) > SPIN_TARGET_PCT
         )
+        if np.isnan(r.spin_err_pct):
+            spin = "     none            "
+        else:
+            spin = f" {r.spin_err_pct:+7.2f}  {r.axis_err_deg:+7.2f}  {r.spin_score:4.2f}"
         lines.append(
-            f"{head}  {r.speed_err_mph:+7.3f}   {r.vla_err_deg:+7.3f}   {r.hla_err_deg:+7.3f} |"
+            f"{head} {r.speed_err_mph:+7.3f}  {r.vla_err_deg:+7.3f}  {r.hla_err_deg:+7.3f} |"
+            f" {r.spin_rpm:5.0f} {r.spin_axis_deg:+5.1f} |{spin} |"
             f" {r.positions:3d}  {r.rms_mm:6.2f} {r.ms:5.0f}{'   <-- over target' if worst else ''}"
         )
     solved = [r for r in rows if not r.rejected]
@@ -131,15 +163,29 @@ def report(rows: list[Row]) -> str:
         )
         lines += [
             "",
-            f"{len(solved)} of {len(rows)} shots solved; {int(within.sum())} within all targets "
-            f"(speed {SPEED_TARGET_MPH} mph, angles {ANGLE_TARGET_DEG} deg).",
-            f"          speed mph   VLA deg   HLA deg",
-            f"mean      {errs[:, 0].mean():+8.3f}  {errs[:, 1].mean():+8.3f}  {errs[:, 2].mean():+8.3f}",
-            f"std       {errs[:, 0].std():8.3f}  {errs[:, 1].std():8.3f}  {errs[:, 2].std():8.3f}",
-            f"worst     {np.abs(errs[:, 0]).max():8.3f}  {np.abs(errs[:, 1]).max():8.3f}  "
-            f"{np.abs(errs[:, 2]).max():8.3f}",
-            f"analysis time: median {np.median([r.ms for r in solved]):.0f} ms per shot",
+            f"{len(solved)} of {len(rows)} shots solved; {int(within.sum())} within the launch "
+            f"targets (speed {SPEED_TARGET_MPH} mph, angles {ANGLE_TARGET_DEG} deg).",
+            "          speed mph   VLA deg   HLA deg",
+            "mean      " + "  ".join(f"{value:+8.3f}" for value in errs.mean(axis=0)),
+            "std       " + "  ".join(f"{value:8.3f}" for value in errs.std(axis=0)),
+            "worst     " + "  ".join(f"{value:8.3f}" for value in np.abs(errs).max(axis=0)),
         ]
+        spun = [r for r in solved if not np.isnan(r.spin_err_pct)]
+        if spun:
+            spin = np.array([[r.spin_err_pct, r.axis_err_deg, r.spin_vector_err_rpm] for r in spun])
+            good = int((np.abs(spin[:, 0]) <= SPIN_TARGET_PCT).sum())
+            lines += [
+                "",
+                f"spin reported for {len(spun)} of {len(solved)} shots; {good} within "
+                f"{SPIN_TARGET_PCT:.0f} % of the true rate.",
+                "            rate %  axis deg  vector rpm",
+                "mean      " + "  ".join(f"{value:+8.2f}" for value in spin.mean(axis=0)),
+                "std       " + "  ".join(f"{value:8.2f}" for value in spin.std(axis=0)),
+                "worst     " + "  ".join(f"{value:8.2f}" for value in np.abs(spin).max(axis=0)),
+            ]
+        else:
+            lines += ["", "spin was not reported for any shot."]
+        lines.append(f"analysis time: median {np.median([r.ms for r in solved]):.0f} ms per shot")
     return "\n".join(lines)
 
 
@@ -149,7 +195,9 @@ def _floats(text: str) -> list[float]:
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
-        prog="kestrel-sweep", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+        prog="kestrel-sweep",
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument(
         "--speeds", type=_floats, default=[10, 25, 40, 55, 70, 80], help="m/s, comma-separated"
@@ -158,17 +206,27 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--hlas", type=_floats, default=[-6, 0, 6], help="degrees, + = left")
     parser.add_argument("--mode", default="auto", choices=["auto", "double", "single"])
     parser.add_argument(
-        "--single-below", type=float, default=36.0, metavar="MPS",
+        "--single-below",
+        type=float,
+        default=36.0,
+        metavar="MPS",
         help="in auto mode, use one flash per frame below this ball speed (default 36 m/s)",
     )
     parser.add_argument("--repeats", type=int, default=1)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--nominal", action="store_true", help="analyse with the design geometry")
+    parser.add_argument("--pattern", help="marks on the ball (default: the simulator config's)")
+    parser.add_argument(
+        "--club", action="store_true", help="draw a club head arriving and following through"
+    )
     parser.add_argument("--sim-config", help="simulator config (default config/sim.toml)")
     parser.add_argument("--config", help="analysis config (default config/analysis.toml)")
     args = parser.parse_args(argv)
 
-    sim = SimRig.build(sim_config.load(args.sim_config))
+    sim_cfg = sim_config.load(args.sim_config)
+    if args.pattern:
+        sim_cfg.pattern = args.pattern
+    sim = SimRig.build(sim_cfg)
     rig = sim.nominal if args.nominal else sim.truth
     rows = run_sweep(
         sim,
@@ -181,6 +239,7 @@ def main(argv: list[str] | None = None) -> None:
         single_below_mps=args.single_below,
         repeats=args.repeats,
         seed=args.seed,
+        club=args.club,
     )
     print(report(rows))
 

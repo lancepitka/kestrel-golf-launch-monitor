@@ -11,6 +11,7 @@ Camera 0 is on the +Y side (left of the target line when facing the target).
 import numpy as np
 
 from kestrel.calibration.model import Camera, StereoRig
+from kestrel.calibration.solve import centre_strips
 
 from .config import RigConfig, RigErrorConfig
 
@@ -54,24 +55,8 @@ def nominal_rig(cfg: RigConfig, calibration_id: str = "sim-nominal") -> StereoRi
                 strip_height=cfg.strip_height,
             )
         )
-    return _with_strip_offsets(StereoRig(cameras=tuple(cameras), calibration_id=calibration_id))
-
-
-def _with_strip_offsets(rig: StereoRig) -> StereoRig:
-    """Centre each camera's capture strip on the target line at mat level."""
-    cameras = []
-    for cam in rig.cameras:
-        height = cam.image_size[1]
-        # The target line near the middle of the view, where the optical axis meets the mat.
-        axis = cam.R[2]
-        c = cam.centre
-        hit_x = c[0] - c[2] * axis[0] / axis[2]
-        v = cam.project(np.array([[hit_x, 0.0, 0.0]]))[0, 1]
-        offset = int(round(v - cam.strip_height / 2))
-        offset = int(np.clip(offset, 0, height - cam.strip_height))
-        offset -= offset % 2  # the camera's OffsetY increment is assumed to be 2 (verify)
-        cameras.append(_replace(cam, strip_offset_y=offset))
-    return StereoRig(cameras=tuple(cameras), calibration_id=rig.calibration_id)
+    # Each capture strip is centred on the target line, as the calibration tool sets it.
+    return centre_strips(StereoRig(cameras=tuple(cameras), calibration_id=calibration_id))
 
 
 def _replace(cam: Camera, **changes) -> Camera:
@@ -80,7 +65,9 @@ def _replace(cam: Camera, **changes) -> Camera:
     return Camera(**fields)
 
 
-def true_rig(cfg: RigConfig, errors: RigErrorConfig, calibration_id: str = "sim-truth") -> StereoRig:
+def true_rig(
+    cfg: RigConfig, errors: RigErrorConfig, calibration_id: str = "sim-truth"
+) -> StereoRig:
     """The nominal rig with mounting and lens errors applied. This is what the renderer uses.
 
     The strip offsets stay at their nominal values: on the real unit they are chosen

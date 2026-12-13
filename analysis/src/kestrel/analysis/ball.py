@@ -288,7 +288,9 @@ def refine_disc(
             # there the misfit is the error in the starting position, which is the
             # very thing the steps below have to see.
             amps = _solve(terms, target, weight)
-            fits = _within_limits(target - amps @ terms, inside, weight > 0, cfg.model_outlier_sigma)
+            fits = _within_limits(
+                target - amps @ terms, inside, weight > 0, cfg.model_outlier_sigma
+            )
             fits |= np.abs(d - r) < cfg.model_edge_guard_px
         weight *= fits
         if np.count_nonzero(weight) < 200:
@@ -378,7 +380,10 @@ def detect_balls(
         _, (side_a, side_b), _ = cv2.minAreaRect(contour)
         aspect = max(side_a, side_b) / max(min(side_a, side_b), 1e-6)
         if radius > r_max or aspect > cfg.max_aspect:
-            found.append(_reject(cx, cy, radius, origin, merged=True))
+            # Not round: two images run together, or a ball cut off by the crop's edge.
+            bx, by, bw, bh = cv2.boundingRect(contour)
+            cut = bx == 0 or by == 0 or bx + bw == image.shape[1] or by + bh == image.shape[0]
+            found.append(_reject(cx, cy, radius, origin, merged=not cut, clipped=cut))
             continue
 
         edge_fit = None

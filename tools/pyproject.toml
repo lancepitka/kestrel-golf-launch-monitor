@@ -16,6 +16,7 @@ dependencies = [
 kestrel-fake-shot = "kestrel.tools.fake_shot:main"
 kestrel-view = "kestrel.tools.viewer:main"
 kestrel-sweep = "kestrel.tools.sweep:main"
+kestrel-check-ball = "kestrel.tools.check_ball:main"
 
 [build-system]
 requires = ["hatchling"]

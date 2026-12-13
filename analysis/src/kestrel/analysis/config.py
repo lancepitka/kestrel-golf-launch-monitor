@@ -24,8 +24,26 @@ class OpenGolfSimConfig(Section):
     reconnect_s: float = 2.0
 
 
+class GSProConfig(Section):
+    """GSPro Open Connect v1 (project notes 10.10). Off until it has been tried on GSPro."""
+
+    enabled: bool = False
+    host: str = "127.0.0.1"
+    port: int = 921
+    device_id: str = "kestrel"
+    # Which way GSPro treats a positive value. Not in its documentation; these are
+    # the convention other connectors use. Confirm with `kestrel-fake-shot --sink gspro`.
+    hla_positive: Side = "right"
+    spin_axis_positive: Side = "right"
+    fallback_spin_rpm: float = 2500.0  # sent when a shot has no measured spin
+    heartbeat_s: float = 5.0
+    connect_timeout_s: float = 3.0
+    reconnect_s: float = 2.0
+
+
 class SinksConfig(Section):
     opengolfsim: OpenGolfSimConfig = msgspec.field(default_factory=OpenGolfSimConfig)
+    gspro: GSProConfig = msgspec.field(default_factory=GSProConfig)
 
 
 class BallDetectConfig(Section):
@@ -91,6 +109,82 @@ class LaunchConfig(Section):
     max_rms_mm: float = 1.5  # above this the shot is flagged
 
 
+class PuttConfig(Section):
+    """Measuring a putt: a ball rolling along the mat (launch.fit_putt)."""
+
+    min_move_mm: float = 50.0  # as for a full shot
+    min_points: int = 3
+    max_frames: int = 10  # frames analysed, evenly spaced
+    outlier_mm: float = 2.5
+    max_rms_mm: float = 1.5
+    # The roll slows the ball. With `decel_min_points` positions or more the rate is
+    # measured; with fewer, or if the measurement falls outside 0..max_decel_mps2,
+    # `decel_mps2` is assumed.
+    decel_mps2: float = 0.6
+    decel_min_points: int = 5
+    max_decel_mps2: float = 3.0
+    max_lift_mm: float = 10.0  # a "putt" that rises more than this off the mat is flagged
+
+
+class SpinConfig(Section):
+    """Spin from the ball's markings (kestrel.analysis.spin)."""
+
+    enabled: bool = True
+    # Which ball images are used.
+    min_move_mm: float = 50.0  # not while the ball is still over the place it lay
+    max_views: int = 10  # consecutive ball images per camera
+    # Share of the ball that must be readable: inside the crop and clear of the
+    # frame's other image of the ball, which overlaps it on slow shots with two flashes.
+    min_visible_fraction: float = 0.5
+    overlap_clearance: float = 1.08  # in ball radii, around the other image's centre
+    # Reading the ink.
+    limb_cos: float = 0.35  # the ball's rim is not used: beyond about 70 degrees from centre
+    saturation_dn: float = 250.0
+    shading_iterations: int = 4
+    shading_outlier_sigma: float = 2.5
+    highlight_excess: float = 0.25  # this much brighter than a clean ball = gloss, ignored
+    # A pixel darker than a clean ball by `ink_low` (as a fraction) starts to count as
+    # ink, and by `ink_high` counts fully. Depends on the pen: check at 850 nm.
+    ink_low: float = 0.15
+    ink_high: float = 0.45
+    blur_px: float = 1.0  # softens the ink map so that a near miss still scores
+    point_cos: float = 0.45  # inked pixels nearer the rim than this are not used as points
+    max_points: int = 160  # inked pixels kept per ball image
+    refine_points: int = 100  # of those, used while refining
+    min_points: int = 40  # in all images together; fewer and the ball counts as unmarked
+    # The search. Limits are about the launch direction, in rpm.
+    backspin_rpm: tuple[float, float] = (-3000.0, 13000.0)
+    sidespin_rpm: tuple[float, float] = (-5000.0, 5000.0)  # positive curves the ball left
+    riflespin_rpm: tuple[float, float] = (-2000.0, 2000.0)
+    coarse_step_deg: float = 4.0  # grid spacing, as rotation between the closest images
+    # The grid is first sifted on very little data, then its best entries are scored
+    # again on more.
+    sift_pairs: int = 2  # image pairs, in all
+    sift_points: int = 24  # inked pixels per image
+    sift_keep: int = 300  # grid entries that go on to the second scoring
+    coarse_pairs: int = 3  # image pairs per camera in the second scoring
+    coarse_points: int = 60  # inked pixels per image in the second scoring
+    candidates: int = 3  # coarse results that are refined
+    keep_fraction: float = 0.8  # candidates scoring below this share of the best are dropped
+    min_candidates: int = 1
+    level_pairs: int = 4  # image pairs per camera at each refinement level
+    reach_growth: float = 3.0  # each level's pairs span this many times the last level's
+    # Step sizes tried at each level, as fractions of coarse_step_deg of rotation over
+    # that level's longest gap; and at the last level, which sets the precision.
+    level_fractions: tuple[float, ...] = (0.5, 0.25)
+    final_fractions: tuple[float, ...] = (0.5, 0.25, 0.12, 0.06)
+    climb_steps: int = 8
+    overlap_floor: float = 0.15
+    batch_points: int = 1_000_000  # limits memory: candidates x points worked on at once
+    # Accepting the answer.
+    min_score: float = 0.4  # share of ink that must land on ink
+    min_margin: float = 0.1  # lead over the best clearly different spin
+    distinct_deg: float = 8.0  # "clearly different": this much rotation between images
+    # The two cameras' answers must agree within the larger of these.
+    agree_rpm: float = 200.0
+    agree_fraction: float = 0.06
+
+
 class ServiceConfig(Section):
     host: str = "0.0.0.0"
     port: int = 5378  # the Pi connects here
@@ -107,6 +201,8 @@ class AnalysisConfig(Section):
     ball: BallDetectConfig = msgspec.field(default_factory=BallDetectConfig)
     stereo: StereoConfig = msgspec.field(default_factory=StereoConfig)
     launch: LaunchConfig = msgspec.field(default_factory=LaunchConfig)
+    putt: PuttConfig = msgspec.field(default_factory=PuttConfig)
+    spin: SpinConfig = msgspec.field(default_factory=SpinConfig)
     sinks: SinksConfig = msgspec.field(default_factory=SinksConfig)
 
 

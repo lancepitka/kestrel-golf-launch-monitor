@@ -7,7 +7,6 @@ Pi which club the player has selected.
 """
 
 import asyncio
-import contextlib
 import logging
 import os
 import re
@@ -27,6 +26,7 @@ from kestrel.protocol.result import ShotResult
 from .config import AnalysisConfig
 from .pipeline import ShotRejected, analyse
 from .sinks.base import ClubSelection, ShotSink, SinkError
+from .sinks.gspro import GSProSink
 from .sinks.opengolfsim import OpenGolfSimSink
 
 log = logging.getLogger(__name__)
@@ -49,6 +49,8 @@ def build_sinks(cfg: AnalysisConfig) -> list[ShotSink]:
     sinks: list[ShotSink] = []
     if cfg.sinks.opengolfsim.enabled:
         sinks.append(OpenGolfSimSink(cfg.sinks.opengolfsim))
+    if cfg.sinks.gspro.enabled:
+        sinks.append(GSProSink(cfg.sinks.gspro))
     return sinks
 
 
@@ -100,6 +102,9 @@ class AnalysisService:
         self._server: asyncio.Server | None = None
         self._peers: set[asyncio.StreamWriter] = set()
         self._tasks: set[asyncio.Task] = set()
+        self._pi_ready = False
+        self._measuring = 0  # shots received and not yet dealt with
+        self._told_ready: bool | None = None
         for sink in sinks:
             sink.on_club = self._on_club
 
@@ -113,7 +118,7 @@ class AnalysisService:
     async def start(self) -> None:
         for sink in self.sinks:
             await sink.start()
-            await sink.set_ready(False)
+        await self._update_ready()
         self._server = await asyncio.start_server(
             self._serve, self.cfg.service.host, self.cfg.service.port
         )
@@ -131,9 +136,9 @@ class AnalysisService:
             self._server = None
         for task in list(self._tasks):
             task.cancel()
+        self._pi_ready = False
+        await self._update_ready()
         for sink in self.sinks:
-            with contextlib.suppress(Exception):
-                await sink.set_ready(False)
             await sink.stop()
 
     # ------------------------------------------------------------------ shots
@@ -163,9 +168,12 @@ class AnalysisService:
             self.results.append(result)
             del self.results[:-50]
             ball = result.ball
+            spin = "no spin"
+            if ball.spin_rpm is not None:
+                spin = f"spin {ball.total_spin_rpm:.0f} rpm, axis {ball.spin_axis_deg:+.1f} deg"
             log.info(
-                "shot %s: %.1f mph, launch %.1f deg, direction %+.1f deg%s",
-                shot_id, ball.speed_mph, ball.vla_deg, ball.hla_deg,
+                "shot %s: %.1f mph, launch %.1f deg, direction %+.1f deg, %s%s",
+                shot_id, ball.speed_mph, ball.vla_deg, ball.hla_deg, spin,
                 "" if result.quality.ok else f"  DOUBTFUL {result.quality.flags}",
             )  # fmt: skip
             if self.cfg.service.save_shots:
@@ -224,12 +232,25 @@ class AnalysisService:
         if not writer.is_closing():
             framing.write_frame(writer, message)
 
-    async def _set_ready(self, ready: bool) -> None:
+    async def _update_ready(self) -> None:
+        """Tell the simulator whether a shot can be taken: the Pi is ready and no shot
+        is still being measured. Sent only when it changes."""
+        ready = self._pi_ready and self._measuring == 0
+        if ready == self._told_ready:
+            return
+        self._told_ready = ready
         for sink in self.sinks:
             try:
                 await sink.set_ready(ready)
             except SinkError as exc:
                 log.debug("%s: ready state not sent: %s", sink.name, exc)
+
+    async def _measure(self, bundle: ShotBundle) -> None:
+        try:
+            await self.handle_shot(bundle)
+        finally:
+            self._measuring -= 1
+            await self._update_ready()
 
     async def _serve(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         peer = writer.get_extra_info("peername")
@@ -259,15 +280,20 @@ class AnalysisService:
             while True:
                 message, payload = await framing.read_frame(reader)
                 if isinstance(message, messages.Status):
-                    await self._set_ready(message.ready)
+                    self._pi_ready = message.ready
+                    await self._update_ready()
                 elif isinstance(message, messages.Shot):
                     try:
                         bundle = ShotBundle.from_message(message, bytes(payload))
                     except BundleError as exc:
                         log.error("shot %s: bad bundle: %s", message.shot_id, exc)
                         continue
-                    # Measured in the background, so a Status right behind it is not held up.
-                    task = asyncio.create_task(self.handle_shot(bundle))
+                    # Measured in the background, so the link stays served. Counted from
+                    # this moment, so the simulator is not told "ready" while the shot it
+                    # is about to receive is still being worked out.
+                    self._measuring += 1
+                    await self._update_ready()
+                    task = asyncio.create_task(self._measure(bundle))
                     self._tasks.add(task)
                     task.add_done_callback(self._tasks.discard)
                 else:
@@ -280,7 +306,8 @@ class AnalysisService:
             self._peers.discard(writer)
             writer.close()
             if not self._peers:
-                await self._set_ready(False)
+                self._pi_ready = False
+                await self._update_ready()
 
 
 async def run(cfg: AnalysisConfig, rig: StereoRig) -> None:

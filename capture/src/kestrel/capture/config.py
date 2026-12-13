@@ -1,0 +1,161 @@
+"""Capture daemon settings. Defaults here; overrides in config/capture.toml.
+
+The brightness thresholds are guesses from the simulator until real frames exist.
+"""
+
+import msgspec
+
+from kestrel.protocol.config import Section, load_config
+from kestrel.protocol.messages import MODE_DOUBLE
+from kestrel.protocol.timing import TimingConfig
+
+
+class LinkConfig(Section):
+    """Where the analysis service on the golf simulator PC is."""
+
+    host: str = "127.0.0.1"
+    port: int = 5378
+    reconnect_s: float = 2.0
+    status_interval_s: float = 1.0
+
+
+class HardwareConfig(Section):
+    # "sim": the simulated rig in kestrel.sim. "galaxy": Daheng cameras and the STM32.
+    # "replay": a raw recording played back (kestrel-capture --recording).
+    backend: str = "sim"
+    calibration_file: str = "config/calibration.json"
+    # Serial port of the control board, for example COM5 or /dev/ttyACM0. Any pyserial
+    # URL works, such as socket://127.0.0.1:5380.
+    controller_port: str = ""
+    controller_timeout_s: float = 0.5
+    ring_seconds: float = 1.0  # how much of each camera's past is kept in memory
+    camera_timeout_s: float = 0.25
+    # After stopping the triggers, frames still on their way are thrown away until
+    # none arrives for this long.
+    drain_quiet_s: float = 0.05
+    # One camera may run this many frames behind the other before its frames are
+    # treated as lost.
+    max_camera_lag_frames: int = 64
+    # Clear a latched strobe fault and carry on without being told to. Off: an
+    # overcurrent trip probably means something is wrong with the hardware.
+    auto_clear_faults: bool = False
+
+
+class CameraConfig(Section):
+    """The Daheng cameras (project notes 10.6). Read by the "galaxy" backend only."""
+
+    width: int = 1440
+    sensor_height: int = 1080  # the full sensor, for calibration captures
+    strip_height: int = 480  # rows captured per frame when measuring shots
+    gain_db: float = 0.0  # to be tuned once on the real unit
+    black_level: float = -1.0  # below zero: leave it as the camera has it
+    trigger_line: str = "Line2"  # opto-isolated input from the control board
+    exposure_out_line: str = "Line3"  # ExposureActive back to the control board
+    buffer_frames: int = 64  # the driver's acquisition buffers, per camera
+    # DeviceLinkThroughputLimit in bytes per second. 0: leave it at the camera's own
+    # setting. Lower it only if both cameras drop frames on the Pi.
+    throughput_limit_bps: int = 0
+
+
+class GrabConfig(Section):
+    """Still pictures for calibration and checks (kestrel-grab)."""
+
+    period_ms: float = 20.0  # slow triggers: the full sensor cannot keep up with 488 fps
+    settle_frames: int = 5  # frames thrown away after the triggers start
+    average: int = 4  # frames averaged into each picture
+    timeout_s: float = 2.0  # give up if a camera delivers nothing for this long
+
+
+class ReadyConfig(Section):
+    """Finding a ball at rest on the mat."""
+
+    placement_mm: float = 60.0  # the ball may sit this far from the calibrated rest point
+    min_contrast_dn: float = 40.0  # the ball is at least this much brighter than the mat,
+    mat_sigmas: float = 5.0  # and at least this many times the mat's own unevenness
+    search_every: int = 8  # look for a ball on every Nth frame while there is none
+    settle_ms: float = 250.0  # the ball must stay put this long before a shot is accepted
+    still_px: float = 1.5
+    reference_frames: int = 8  # frames averaged into the picture of the ball at rest
+
+
+class ImpactConfig(Section):
+    """Noticing that the ball at rest has been disturbed. Checked on every frame."""
+
+    roi_scale: float = 1.25  # half-size of the watched square, in ball radii
+    subsample: int = 2
+    change_dn: float = 30.0  # a pixel has changed if it differs from the reference by this
+    trigger_fraction: float = 0.15  # changed pixels, as a fraction of the square
+
+
+class ShotConfig(Section):
+    """Cutting a shot out of the ring buffers."""
+
+    pre_impact_ms: float = 30.0
+    post_impact_ms: float = 60.0
+    crop_px: int = 128  # smallest crop around the ball
+    crop_margin_px: int = 28  # kept clear around the ball images in a crop
+    max_crop_px: int = 420  # a crop is never wider than this
+    rest_frames: int = 3  # frames of the ball at rest sent with the shot
+    background_frames: int = 4  # pre-shot frames averaged into the background crop
+    track_scale: int = 4  # the ball is followed on frames reduced by this factor
+    track_threshold_dn: float = 25.0  # brighter than the pre-shot frame by this = ball
+    min_move_mm: float = 50.0  # a ball image this far from the rest point is in flight
+    gone_frames: int = 3  # frames with nothing in view before the shot is closed early
+    keep_last: int = 5  # bundles kept in memory after sending
+
+
+class PuttConfig(Section):
+    """Putting mode (project notes 10.4): one flash, and a longer, thinner shot."""
+
+    post_impact_ms: float = 600.0  # a putt is followed this long, or until it leaves both views
+    frame_stride: int = 8  # after impact, every Nth frame goes into the bundle
+
+
+class RecordConfig(Section):
+    """Keeping the raw strips around each shot, for regression tests (record.py)."""
+
+    enabled: bool = False
+    folder: str = "captures/raw"
+    pre_ms: float = 40.0  # kept before impact; at least shot.pre_impact_ms
+    post_ms: float = 10.0  # kept after the shot is closed
+    disturbances: bool = False  # also record when the ball was disturbed but not struck
+    max_frames: int = 160  # per camera in one recording (220 MB); a slow putt is cut short
+    # Recording stops when the folder holds this much. A shot is about 75 MB.
+    max_total_mb: float = 2000.0
+
+
+class ReplayConfig(Section):
+    """Playing a raw recording back through the daemon (backends/replay.py)."""
+
+    lead_s: float = 0.5  # the first frame is repeated this long: the ball lying still
+    tail_s: float = 0.1  # the last frame is repeated this long
+    speed: float = 1.0  # below 1: slower than it happened, for a slow computer
+
+
+class ModeConfig(Section):
+    """Choosing the flash mode (project notes 10.4)."""
+
+    default: str = MODE_DOUBLE
+    # Club names or ids from the golf simulator that get one flash per frame. Compared
+    # without regard to case. OpenGolfSim's ids are not confirmed yet.
+    single_flash_clubs: tuple[str, ...] = ("PW", "GW", "AW", "SW", "LW", "CHIP")
+    putt_clubs: tuple[str, ...] = ("PT", "PUTTER", "PUTT")
+
+
+class CaptureConfig(Section):
+    link: LinkConfig = msgspec.field(default_factory=LinkConfig)
+    hardware: HardwareConfig = msgspec.field(default_factory=HardwareConfig)
+    camera: CameraConfig = msgspec.field(default_factory=CameraConfig)
+    grab: GrabConfig = msgspec.field(default_factory=GrabConfig)
+    timing: TimingConfig = msgspec.field(default_factory=TimingConfig)
+    ready: ReadyConfig = msgspec.field(default_factory=ReadyConfig)
+    impact: ImpactConfig = msgspec.field(default_factory=ImpactConfig)
+    shot: ShotConfig = msgspec.field(default_factory=ShotConfig)
+    modes: ModeConfig = msgspec.field(default_factory=ModeConfig)
+    putt: PuttConfig = msgspec.field(default_factory=PuttConfig)
+    record: RecordConfig = msgspec.field(default_factory=RecordConfig)
+    replay: ReplayConfig = msgspec.field(default_factory=ReplayConfig)
+
+
+def load(path: str | None = None) -> CaptureConfig:
+    return load_config(path, CaptureConfig, default_name="capture.toml")

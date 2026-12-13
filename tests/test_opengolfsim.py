@@ -6,11 +6,17 @@ from pathlib import Path
 
 import pytest
 
-from kestrel.analysis.config import OpenGolfSimConfig
+from kestrel.analysis.config import AnalysisConfig, OpenGolfSimConfig
 from kestrel.analysis.config import load as load_analysis_config
 from kestrel.analysis.sinks.base import SinkError
 from kestrel.analysis.sinks.opengolfsim import OpenGolfSimSink, shot_message
+from kestrel.calibration.config import CalibrateConfig
+from kestrel.calibration.config import load as load_calibrate_config
+from kestrel.capture.config import CaptureConfig
+from kestrel.capture.config import load as load_capture_config
 from kestrel.protocol.result import BallLaunch, ShotResult
+from kestrel.sim.config import SimConfig
+from kestrel.sim.config import load as load_sim_config
 from kestrel.sim.ogs_server import FakeOpenGolfSim
 from kestrel.tools import fake_shot
 
@@ -62,9 +68,13 @@ def test_unmeasured_spin_uses_the_fallback():
     assert shot["spinSpeed"] == 3100.0 and shot["spinAxis"] == 0.0
 
 
-def test_repo_config_file_loads_and_matches_the_defaults():
-    path = Path(__file__).resolve().parents[1] / "config" / "analysis.toml"
-    assert load_analysis_config(str(path)).sinks.opengolfsim == OpenGolfSimConfig()
+def test_repo_config_files_load_and_match_the_defaults():
+    """config/*.toml document the defaults; they must not drift from the code."""
+    config_dir = Path(__file__).resolve().parents[1] / "config"
+    assert load_analysis_config(str(config_dir / "analysis.toml")) == AnalysisConfig()
+    assert load_sim_config(str(config_dir / "sim.toml")) == SimConfig()
+    assert load_capture_config(str(config_dir / "capture.toml")) == CaptureConfig()
+    assert load_calibrate_config(str(config_dir / "calibrate.toml")) == CalibrateConfig()
 
 
 def run(coro):

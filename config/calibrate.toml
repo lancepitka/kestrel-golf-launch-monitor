@@ -1,0 +1,39 @@
+# kestrel-calibrate settings. Every value here is the built-in default.
+# (The calibration the tool writes is config/calibration.json, which git ignores.)
+
+[board]
+# The ChArUco board (docs/project-notes.md section 9).
+squares = [16, 8]            # along the long side, along the short side
+square_mm = 40.0             # MEASURE: across 10 printed squares, divided by 10
+marker_fraction = 0.75       # marker side / square side (30 mm in 40 mm)
+dictionary = "DICT_5X5_100"
+# OpenCV changed the layout of boards with an even number of rows in version 4.6.
+# true if the printed board was drawn by an older version. `kestrel-calibrate board`
+# draws what the tool expects, to hold against the print.
+legacy_pattern = false
+thickness_mm = 6.2           # MEASURE: printed surface above the mat, backer plus print
+
+[lens]
+focal_mm = 16.0              # nominal; the solve starts from it
+pixel_um = 3.45
+distortion = "k1"            # terms solved for: "none", "k1", "k1k2", "full"
+fix_principal_point = false
+min_corners = 12             # a view showing fewer board corners is not used
+min_views = 6
+max_view_rms_px = 1.0        # a view worse than this (or 3 x the median) is dropped
+max_view_rms_ratio = 3.0
+target_rms_px = 0.3          # warn above this
+
+[stereo]
+min_corners = 12             # corners both cameras see in a view
+min_views = 4
+refine_lenses = false        # true: solve the lenses again together with the pair
+target_rms_px = 0.3
+
+[room]
+# The board lies flat on the mat, centre on the laser cross, long centre line on the
+# laser line, either way round. Downrange is toward the unit, which hangs ahead of the ball.
+downrange = "toward_unit"    # or "away_from_unit"
+min_unit_offset_mm = 100.0   # refuse if the unit is nearer than this to overhead
+min_corners = 12
+strip_increment = 2          # the camera's OffsetY step (assumed; verify on the camera)

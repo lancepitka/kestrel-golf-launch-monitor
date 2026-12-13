@@ -79,7 +79,9 @@ def contact_sheet(
         return np.full((40, 320, 3), 32, np.uint8)
     width = max(r.shape[1] for r in rows)
     padded = [
-        cv2.copyMakeBorder(r, 0, _PAD, 0, width - r.shape[1], cv2.BORDER_CONSTANT, value=(16, 16, 16))
+        cv2.copyMakeBorder(
+            r, 0, _PAD, 0, width - r.shape[1], cv2.BORDER_CONSTANT, value=(16, 16, 16)
+        )
         for r in rows
     ]
     return np.vstack(padded)

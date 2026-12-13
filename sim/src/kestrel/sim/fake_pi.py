@@ -6,6 +6,7 @@ service on its own, this is how shots get in.
 """
 
 import asyncio
+import contextlib
 import logging
 from collections.abc import Iterable
 
@@ -80,7 +81,5 @@ class FakePi:
             await asyncio.gather(self._task, return_exceptions=True)
         if self._writer is not None:
             self._writer.close()
-            try:
+            with contextlib.suppress(ConnectionError):
                 await self._writer.wait_closed()
-            except ConnectionError:
-                pass

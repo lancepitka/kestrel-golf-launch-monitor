@@ -3,7 +3,15 @@ name = "kestrel-calibration"
 version = "0.1.0"
 description = "kestrel: camera model, ChArUco capture and solve tools"
 requires-python = ">=3.11"
-dependencies = ["kestrel-protocol", "numpy>=1.26", "opencv-python-headless>=4.9"]
+dependencies = [
+    "kestrel-protocol",
+    "numpy>=1.26",
+    "opencv-python-headless>=4.9",
+    "scipy>=1.11",
+]
+
+[project.scripts]
+kestrel-calibrate = "kestrel.calibration.cli:main"
 
 [build-system]
 requires = ["hatchling"]

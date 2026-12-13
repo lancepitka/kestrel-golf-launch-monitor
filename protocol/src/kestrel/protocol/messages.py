@@ -54,7 +54,7 @@ class Timing(msgspec.Struct, kw_only=True, frozen=True):
 
 
 class Crop(msgspec.Struct, kw_only=True, frozen=True):
-    kind: str  # CROP_BALL or CROP_CLUB
+    kind: str  # CROP_BALL, CROP_CLUB or CROP_BACKGROUND
     x: int  # left column, full-sensor coordinates
     y: int  # top row, full-sensor coordinates
     w: int

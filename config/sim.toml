@@ -1,0 +1,99 @@
+# Simulator settings (kestrel.sim.config.SimConfig).
+# Every key is optional; the values here are the defaults. The full list, with the
+# rig geometry and the camera timing, is in sim/src/kestrel/sim/config.py.
+
+# Marks drawn on the ball: blank, dots12, dots24, dots40 or lines3.
+pattern = "dots24"
+
+[rig_errors]
+# The simulated unit is built slightly off the design, so that anything using the
+# design geometry instead of a calibration is caught. One fixed draw from `seed`.
+seed = 7
+position_mm = 3.0     # each camera's position, per axis
+rotation_deg = 0.4    # each camera's mounting angle, per axis
+focal_pct = 0.5
+principal_px = 6.0
+k1 = -0.02            # lens distortion
+
+[render]
+# Optical values are guesses until real frames exist. Match them to the hardware then.
+flash_level_dn = 200.0   # a white surface at the ball's rest point, one flash, 8-bit counts
+ball_albedo = 0.85
+marker_albedo = 0.08     # ink
+specular = 0.35          # gloss highlight
+mat_albedo = 0.15
+mat_texture = 0.3        # contrast of the mat's grain
+mat_grain_mm = 3.0
+psf_sigma_px = 0.7       # lens blur
+read_noise_dn = 1.0
+
+[bundle]
+# How a shot is cut into the bundle the capture daemon would send.
+pre_impact_ms = 30.0
+post_impact_ms = 60.0
+crop_px = 128
+rest_frames = 3
+centre_jitter_px = 4.0
+background_frames = 4    # pre-shot frames averaged into the background crop; 0 = none
+putt_post_impact_ms = 600.0   # putting: the bundle covers this long after impact
+putt_frame_stride = 8         # and holds every Nth frame
+
+[putt]
+# A putt: the ball rolls on the mat, slowing at this rate (m/s^2). About 0.55 on a
+# green of stimp 10; to be measured on the real mat.
+roll_decel_mps2 = 0.6
+
+[club]
+# The simulated club head: a flat plate, a strip for the shaft and dot stickers on the
+# top line. Shape and brightness are guesses until there are real frames. Drawn with
+# every shot of the session above (club = true), and with kestrel-sim shot --club and
+# kestrel-sweep --club.
+length_mm = 95.0          # heel to toe
+depth_mm = 40.0           # face to back, seen from above
+top_mm = 40.0             # height of the top of the head above the mat at impact
+albedo = 0.3
+shaft_mm = 11.0           # width of the shaft; 0 = none
+shaft_albedo = 0.45
+lie_deg = 60.0
+handed = "right"
+dots = 2                  # dot stickers along the top line
+dot_mm = 10.0             # diameter
+dot_spacing_mm = 50.0
+dot_setback_mm = 10.0     # behind the face
+dot_albedo = 0.9
+smash = 1.4               # ball speed / head speed
+follow_fraction = 0.7     # share of its speed the head keeps after impact
+putt_smash = 1.7
+putt_follow_fraction = 0.9
+putt_follow_mm = 250.0    # a putter stops this far past the ball
+
+[session]
+# What happens on the simulated mat while kestrel-capture runs against it.
+# "range": a ball is put down, struck after address_s and replaced, over and over.
+# "idle": one ball is put down and left alone. "empty": nothing.
+kind = "range"
+first_ball_s = 1.0       # after the triggers start (later if rendering takes longer)
+address_s = 3.0          # the ball lies still this long before it is struck
+between_s = 3.0          # from a shot to the next ball
+shots = 0                # stop after this many; 0 = keep going
+place_error_mm = 8.0     # how far from the rest point a ball may be put down
+speed_mps = [40.0, 75.0]        # with two flashes per frame
+slow_speed_mps = [8.0, 34.0]    # with one flash per frame
+vla_deg = [6.0, 28.0]
+hla_deg = [-6.0, 6.0]
+spin_rpm = [1500.0, 8000.0]
+club = true              # each shot is drawn with a club head (the [club] section)
+seed = 1
+
+[board_views]
+# The calibration captures that `kestrel-sim calibration-session` renders.
+views = 20               # tilted and raised views, each seen by both cameras
+tilt_deg = [20.0, 40.0]
+height_mm = [200.0, 400.0]   # board centre above the mat
+yaw_deg = 25.0           # turned in its own plane by up to this, either way
+centre_x_mm = 166.0      # where the cameras look, downrange of the ball
+spread_x_mm = 150.0
+spread_y_mm = 80.0
+paper_albedo = 0.8
+toner_albedo = 0.05      # toner is carbon: black at 850 nm too
+margin_mm = 20.0         # white border around the pattern

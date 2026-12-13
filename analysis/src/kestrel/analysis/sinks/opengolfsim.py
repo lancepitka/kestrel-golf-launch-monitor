@@ -21,6 +21,7 @@ import logging
 from collections.abc import Callable
 from typing import Any
 
+from kestrel.protocol.messages import MODE_PUTT
 from kestrel.protocol.result import ShotResult
 
 from ..config import OpenGolfSimConfig
@@ -50,7 +51,9 @@ def shot_message(result: ShotResult, cfg: OpenGolfSimConfig) -> dict[str, Any]:
     """Convert a result to OpenGolfSim's shot message (metric: m/s, degrees, rpm)."""
     ball = result.ball
     hla = ball.hla_deg if cfg.hla_positive == "left" else -ball.hla_deg
-    if ball.spin_rpm is None:
+    if result.mode == MODE_PUTT:
+        spin, axis = 0.0, 0.0  # a rolling ball: no fallback spin for a putt
+    elif ball.spin_rpm is None:
         spin, axis = cfg.fallback_spin_rpm, 0.0
     else:
         spin = ball.total_spin_rpm

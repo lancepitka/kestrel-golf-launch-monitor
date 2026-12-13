@@ -17,5 +17,90 @@ spin_axis_positive = "left"
 # Sent when a shot has no measured spin.
 fallback_spin_rpm = 2500.0
 
+[sinks.gspro]
+# GSPro Open Connect v1. Off by default: NOT YET TRIED against GSPro. Both outputs
+# can be on at once.
+enabled = false
+host = "127.0.0.1"
+port = 921
+device_id = "kestrel"
+# GSPro does not document the signs. These follow other launch monitor connectors.
+# Check with:  uv run kestrel-fake-shot --sink gspro --hla 5 --axis 10
+# The ball should start left and curve left. If not, flip the value here.
+hla_positive = "right"
+spin_axis_positive = "right"
+fallback_spin_rpm = 2500.0
+heartbeat_s = 5.0
+
 connect_timeout_s = 3.0
 reconnect_s = 2.0
+
+[service]
+# Where the capture daemon on the Pi connects. 0.0.0.0 listens on every network
+# interface; once the direct link to the Pi has a fixed address, put that address
+# here so nothing else on the network can reach the port.
+host = "0.0.0.0"
+port = 5378
+
+# The unit's calibration (calibration/ writes it; for a simulated rig:
+# `uv run kestrel-sim calibration --out config/calibration.json`). Not in git.
+calibration_file = "config/calibration.json"
+
+# Every shot bundle is kept here, with its result beside it. Not in git.
+save_shots = true
+shot_dir = "captures/shots"
+
+# Worker processes that fit the ball images of one shot side by side.
+# 0 = one per CPU core, up to 8. 1 = none (about three times slower per shot).
+workers = 0
+
+[stereo]
+# The two cameras' rays to one ball image must pass this close, in mm. Mainly a
+# check on the calibration: rays to different flash images miss by 40 mm or more.
+max_ray_gap_mm = 3.0
+
+[launch]
+min_move_mm = 50.0   # a ball image counts as in flight this far from where the ball lay
+min_points = 3       # ball positions needed to measure a shot
+max_frames = 8       # a slow ball is in view for dozens of frames; analyse this many
+outlier_mm = 2.5     # a position further than this off the fitted path is dropped
+drag_cd = 0.25       # assumed; too small to measure over half a metre
+max_rms_mm = 1.5     # scatter above this flags the shot as doubtful
+
+[putt]
+# A putt (the capture unit says so, from the club selected in the simulator): the ball
+# rolls along the mat. Speed and direction are measured; launch angle and spin are
+# sent as zero.
+min_move_mm = 50.0
+min_points = 3
+max_frames = 10          # frames analysed, evenly spaced
+outlier_mm = 2.5
+max_rms_mm = 1.5
+decel_mps2 = 0.6         # how fast the roll slows the ball, when it cannot be measured
+decel_min_points = 5     # with this many positions it is measured
+max_decel_mps2 = 3.0     # a measurement outside 0..this is not believed
+max_lift_mm = 10.0       # a "putt" that rises more than this off the mat is flagged
+
+[spin]
+# Spin from the marks on the ball. A shot with no usable marks, or no clear answer,
+# is sent without spin and the simulator output uses its fallback spin.
+enabled = true
+max_views = 10               # consecutive ball images used per camera
+
+# A pixel darker than a clean ball by ink_low (as a fraction) starts to count as ink,
+# and by ink_high counts fully. Depends on the pen: check at 850 nm.
+ink_low = 0.15
+ink_high = 0.45
+
+# Search limits about the launch direction, rpm. Sidespin positive curves the ball left.
+backspin_rpm = [-3000.0, 13000.0]
+sidespin_rpm = [-5000.0, 5000.0]
+riflespin_rpm = [-2000.0, 2000.0]
+
+# Accepting the answer: the share of ink that lands on ink at the best spin, and its
+# lead over the best clearly different spin.
+min_score = 0.4
+min_margin = 0.1
+
+# The remaining [spin] settings, and all of [ball] (ball detection), are listed with
+# their defaults in analysis/src/kestrel/analysis/config.py and rarely need changing.

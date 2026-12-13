@@ -1,0 +1,260 @@
+"""Raw recording and replay.
+
+A shot is captured on the simulated rig with raw recording on. The recording is then
+played back, in real time, through a second capture daemon that has no simulator
+behind it, and must give the same shot.
+"""
+
+import asyncio
+import functools
+import shutil
+
+import numpy as np
+import pytest
+
+from kestrel.analysis.config import AnalysisConfig
+from kestrel.analysis.pipeline import analyse
+from kestrel.capture import cli, record
+from kestrel.capture.backends import replay
+from kestrel.capture.config import CaptureConfig
+from kestrel.capture.daemon import CaptureDaemon
+from kestrel.capture.monitor import Disturbed, ShotCaptured
+from kestrel.protocol.result import BallLaunch
+from kestrel.sim.backend import open_hardware
+from kestrel.sim.world import ManualClock
+
+SETTLE_S = 0.35
+
+
+def scenario(test):
+    """Run an async test to completion, with a time limit so a hang fails instead."""
+
+    @functools.wraps(test)
+    def wrapper(*args, **kwargs):
+        return asyncio.run(asyncio.wait_for(test(*args, **kwargs), 120))
+
+    return wrapper
+
+
+class Running:
+    """A capture daemon running until the block ends. Nothing listens for its shots."""
+
+    def __init__(self, cfg, hardware, calibration) -> None:
+        cfg.link.port = 1
+        cfg.link.reconnect_s = 0.05
+        cfg.link.status_interval_s = 0.05
+        self.hardware = hardware
+        self.daemon = CaptureDaemon(cfg, hardware, calibration, shot_prefix="rec")
+        self.events: list = []
+        self.daemon.on_event = self.events.append
+
+    async def __aenter__(self) -> "Running":
+        self._task = asyncio.create_task(self.daemon.run())
+        return self
+
+    async def __aexit__(self, *exc) -> None:
+        self.daemon.stop()
+        await self._task
+        self.hardware.close()
+
+    async def until(self, condition, timeout: float = 20.0) -> None:
+        async def poll() -> None:
+            while not condition():
+                await asyncio.sleep(0.005)
+
+        await asyncio.wait_for(poll(), timeout)
+
+    def shots(self) -> list[ShotCaptured]:
+        return [e for e in self.events if isinstance(e, ShotCaptured)]
+
+
+async def capture(sim, folder, truth: BallLaunch | None, **settings) -> ShotCaptured | None:
+    """Put a ball down on the simulated rig and strike it, with raw recording on."""
+    hardware = open_hardware(sim.cfg, clock=ManualClock(), sim=sim)
+    world = hardware.world
+    cfg = CaptureConfig()
+    cfg.hardware.ring_seconds = 0.5
+    cfg.record.enabled = True
+    cfg.record.folder = str(folder)
+    for name, value in settings.items():
+        setattr(cfg.record, name, value)
+    calibration = sim.truth.to_calibration(created="2026-01-01")
+    async with Running(cfg, hardware, calibration) as rig:
+        await rig.until(lambda: world.run.running)
+        world.place_ball(at_s=world.time_s + 0.02, offset_mm=(6.0, -9.0))
+        if truth is not None:
+            world.shoot(at_s=world.time_s + 0.02 + SETTLE_S + 0.05, launch=truth)
+        else:
+            world.cover(at_s=world.time_s + 0.02 + SETTLE_S + 0.05, duration_s=0.02)
+        await asyncio.to_thread(
+            world.advance, 0.02 + SETTLE_S + 0.05 + 0.1, lambda: rig.daemon.frames_processed
+        )
+        await asyncio.sleep(0.05)
+        shots = rig.shots()
+    return shots[0] if shots else None
+
+
+async def play(recording: record.Recording, **settings):
+    """Play a recording through a fresh daemon. Returns (its events, its counters, the player)."""
+    cfg = CaptureConfig()
+    for name, value in settings.items():
+        setattr(cfg.replay, name, value)
+    calibration = replay.prepare(cfg, recording)
+    hardware = replay.open_hardware(cfg, recording)
+    async with Running(cfg, hardware, calibration) as rig:
+        await rig.until(lambda: hardware.player.finished)
+        await asyncio.sleep(0.3)
+        stats = rig.daemon.stats()
+    return rig.events, stats, hardware.player
+
+
+@pytest.fixture(scope="module")
+def recorded(sim, tmp_path_factory):
+    """One driver shot, captured once: (the shot as captured, its recording's folder, the truth)."""
+    folder = tmp_path_factory.mktemp("raw")
+    truth = BallLaunch.from_angles(
+        speed_mps=62.0, vla_deg=13.0, hla_deg=-2.5, total_spin_rpm=3200.0, spin_axis_deg=6.0
+    )
+    shot = asyncio.run(asyncio.wait_for(capture(sim, folder, truth), 120))
+    assert shot is not None
+    return shot, folder / "rec-0001", truth
+
+
+def test_a_shot_is_recorded_with_everything_needed_to_play_it(sim, recorded):
+    shot, folder, _ = recorded
+    assert sorted(p.name for p in folder.iterdir()) == ["cam0.raw", "cam1.raw", "recording.json"]
+    recording = record.load(folder)
+    info = recording.info
+    assert (info.name, info.kind, info.mode) == ("rec-0001", "shot", "double")
+    assert info.impact_index == shot.impact_index and info.closed_index == shot.closed_index
+    # 40 ms before impact (20 frames at 2.05 ms) to a few frames after the shot was closed.
+    assert info.first_index == shot.impact_index - 20
+    assert shot.closed_index <= info.last_index <= shot.closed_index + 5
+    assert info.timing.period_us == 2050.0 and info.timing_config == CaptureConfig().timing
+    assert info.calibration.calibration_id == sim.truth.calibration_id
+    count = info.last_index - info.first_index + 1
+    for cam, camera in enumerate(info.cameras):
+        assert camera.serial == sim.truth.cameras[cam].serial
+        assert (camera.width, camera.height) == (1440, 480)
+        assert camera.indices == list(range(info.first_index, info.last_index + 1))
+        assert np.all(np.abs(np.diff(camera.timestamps_ns) - 2_050_000) < 10_000)  # its clock
+        assert recording.frames[cam].shape == (count, 480, 1440)
+    assert recording.megabytes() == pytest.approx(2 * count * 0.6912)
+    # The board's telemetry for the frames it had reported by then.
+    assert len(info.telemetry) > count // 2
+    assert all(12.8 < row.delays_us[0] < 16.8 and row.strobe > 0 for row in info.telemetry)
+    # The ball lies still in the first frame and has gone from the last.
+    assert recording.frames[0][0].max() > 200
+    assert recording.frames[0][-1].max() < recording.frames[0][0].max()
+
+
+@scenario
+async def test_a_recording_played_back_gives_the_same_shot(sim, recorded):
+    shot, folder, truth = recorded
+    recording = record.load(folder)
+    events, stats, player = await play(recording)
+
+    replayed = [e for e in events if isinstance(e, ShotCaptured)]
+    assert len(replayed) == 1, events
+    again = replayed[0]
+    # The impact is noticed in the same recorded frame, and the shot closed at the same one.
+    assert again.impact_index == player.impact_trigger()
+    assert again.closed_index - again.impact_index == shot.closed_index - shot.impact_index
+    assert stats["dropped"] == [0, 0] and stats["missed_triggers"] == [0, 0]
+    assert stats["frames"] == [player.total, player.total] and stats["resyncs"] == 1
+
+    cfg = AnalysisConfig()
+    first = analyse(shot.bundle, sim.truth, cfg).result
+    second = analyse(again.bundle, sim.truth, cfg).result
+    assert first.quality.ok and second.quality.ok
+    assert second.ball.speed_mph == pytest.approx(first.ball.speed_mph, abs=0.05)
+    assert second.ball.vla_deg == pytest.approx(first.ball.vla_deg, abs=0.05)
+    assert second.ball.hla_deg == pytest.approx(first.ball.hla_deg, abs=0.05)
+    assert second.ball.total_spin_rpm == pytest.approx(first.ball.total_spin_rpm, rel=0.02)
+    assert abs(second.ball.speed_mph - truth.speed_mph) < 0.5
+    # The crops of the flight are the recorded pixels.
+    for mine, theirs in zip(again.bundle.shot.cameras, shot.bundle.shot.cameras, strict=True):
+        assert len(mine.frames) == len(theirs.frames)
+        delays = [f.exposure_delay_us for f in mine.frames if f.exposure_delay_us is not None]
+        assert delays and all(12.8 < d < 16.8 for d in delays[-3:])
+
+
+@scenario
+async def test_a_frame_lost_in_the_recording_is_lost_again(recorded, tmp_path):
+    shot, folder, _ = recorded
+    source = record.load(folder)
+    # Take one frame of the ball at rest away from camera 1, as if USB had dropped it.
+    info = source.info
+    lost = 5
+    camera = info.cameras[1]
+    for values in (camera.indices, camera.frame_ids, camera.timestamps_ns, camera.host_ns):
+        del values[lost]
+    info.telemetry = [row for row in info.telemetry if row.index != info.first_index + lost]
+    damaged = record.Recording(
+        info=info, frames=(source.frames[0], np.delete(np.asarray(source.frames[1]), lost, axis=0))
+    )
+    damaged.save(tmp_path / "damaged")
+
+    events, stats, player = await play(record.load(tmp_path / "damaged"))
+    assert stats["dropped"] == [0, 1]  # the FrameID skipped: a frame lost on its way
+    assert stats["frames"] == [player.total, player.total - 1]
+    assert stats["resyncs"] == 1  # the numbering held: the triggers were not restarted
+    assert len([e for e in events if isinstance(e, ShotCaptured)]) == 1
+
+
+def test_the_command_line_plays_a_recording(recorded, capsys, monkeypatch, tmp_path):
+    _, folder, _ = recorded
+    monkeypatch.chdir(tmp_path)  # no config folder here: built-in settings
+    cli.main(["--recording", str(folder), "--port", "1"])
+    out = capsys.readouterr().out
+    assert "lost 0" in out and "shots 1 (0 sent)" in out and "trigger restarts 1" in out
+
+    with pytest.raises(SystemExit, match="is not a recording"):
+        cli.main(["--recording", str(tmp_path)])
+    with pytest.raises(SystemExit, match="needs --recording"):
+        cli.main(["--backend", "replay"])
+
+
+@scenario
+async def test_disturbances_are_recorded_only_when_asked(sim, tmp_path):
+    assert await capture(sim, tmp_path / "off", None) is None
+    assert not (tmp_path / "off").exists()
+
+    assert await capture(sim, tmp_path / "on", None, disturbances=True) is None
+    (folder,) = (tmp_path / "on").iterdir()
+    recording = record.load(folder)
+    assert recording.info.kind == "disturbed" and "has not moved" in recording.info.reason
+    assert folder.name == "rec-disturbed-0001"
+
+    # Played back, it is a disturbance again and not a shot.
+    events, _, _ = await play(recording)
+    assert [type(e) for e in events if isinstance(e, ShotCaptured | Disturbed)] == [Disturbed]
+
+
+def test_recordings_are_never_overwritten_and_the_folder_has_a_limit(recorded, tmp_path, caplog):
+    _, folder, _ = recorded
+    recording = record.load(folder)
+    with pytest.raises(record.RecordingError, match="already exists"):
+        recording.save(folder)
+
+    cfg = CaptureConfig().record
+    cfg.enabled = True
+    cfg.folder = str(tmp_path / "raw")
+    cfg.max_total_mb = 1.5 * recording.megabytes()
+    recorder = record.Recorder(cfg)
+    assert recorder.wants("shot") and not recorder.wants("disturbed")
+    assert recorder.save(recording) == tmp_path / "raw" / "rec-0001"
+    assert recorder.save(recording) is None  # a second would go over the limit
+    assert "raw recording is off" in caplog.text and not recorder.wants("shot")
+    assert recorder.saved == 1
+
+    # A recording that was cut short, or damaged, is refused with the reason.
+    broken = tmp_path / "broken"
+    shutil.copytree(tmp_path / "raw" / "rec-0001", broken)
+    with open(broken / "cam1.raw", "r+b") as raw:
+        raw.truncate(1000)
+    with pytest.raises(record.RecordingError, match="1000 bytes, expected"):
+        record.load(broken)
+    (broken / "recording.json").unlink()
+    with pytest.raises(record.RecordingError, match="not a recording"):
+        record.load(broken)

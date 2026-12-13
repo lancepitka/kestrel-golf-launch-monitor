@@ -9,7 +9,7 @@
 
 kestrel is a ceiling-mounted stereo camera launch monitor for a home golf simulator. It reports ball speed, launch angle, direction, spin rate and spin axis, plus club speed and path, and sends each shot to a golf simulator: OpenGolfSim first, GSPro later. It sits overhead, so it works for right- and left-handed golfers.
 
-**Status:** design and early prototyping. The control PCB is in layout. Software has started against a simulated rig, because no hardware has been built yet; firmware has not started.
+**Status:** design and early prototyping. The control PCB is in layout. The capture daemon and the analysis (ball speed, launch angles, spin) run end to end against a simulated rig, because no hardware has been built yet. The calibration tools are tested on rendered views of the board. The code for the real cameras (Daheng gxipy) and a GSPro output are written but have never met the real thing. Nothing has been checked on a real camera frame. Firmware has not started.
 
 ## How it works
 
@@ -25,7 +25,7 @@ Ceiling unit ("kestrel")                                  Floor
 
 - **Control PCB (STM32G431):** sets the frame clock, triggers both cameras, fires a double-flash 850 nm IR strobe in each exposure, and switches the LEDs off in hardware on overcurrent.
 - **Raspberry Pi 5:** captures both cameras at about 488 fps into a RAM ring buffer, detects impact, and sends cropped frames around the ball and club to the PC.
-- **Golf sim PC:** finds the ball and markers, solves the shot in 3D, measures spin from marker rotation, and sends the shot to the golf simulator (OpenGolfSim's Developer API first, GSPro Open Connect later).
+- **Golf sim PC:** finds the ball and markers, solves the shot in 3D, measures spin from marker rotation, and sends the shot to the golf simulator (OpenGolfSim's Developer API first; a GSPro Open Connect output is written but not yet tried on GSPro).
 
 ## Repository layout
 
@@ -36,9 +36,9 @@ Ceiling unit ("kestrel")                                  Floor
 | [`PCB/`](PCB/) | KiCad 10 project for the control PCB, with its custom symbol and footprint libraries |
 | [`firmware/`](firmware/) | STM32G431 firmware (not started) |
 | [`protocol/`](protocol/) | Message formats shared by all components: Pi ↔ PC, Pi ↔ STM32, calibration file, shot result |
-| [`capture/`](capture/) | Raspberry Pi 5 capture daemon (not started) |
+| [`capture/`](capture/) | Raspberry Pi 5 capture daemon. Runs against the simulated rig; the real camera backend is not written |
 | [`analysis/`](analysis/) | Analysis service for the golf sim PC, with the simulator outputs |
-| [`calibration/`](calibration/) | Camera model and calibration tools (not started) |
+| [`calibration/`](calibration/) | Camera model and the ChArUco calibration tools (`kestrel-calibrate`) |
 | [`sim/`](sim/) | Simulated rig, so the software runs end to end without hardware |
 | [`tools/`](tools/) | Command-line tools |
 | [`config/`](config/) | Settings for each component (TOML) |
@@ -55,6 +55,36 @@ uv sync                # create .venv and install every package
 uv run pytest          # run the tests
 uv run kestrel-fake-shot --hla 5 --axis 10   # send a made-up shot to OpenGolfSim
 ```
+
+To see a simulated shot go through the analysis:
+
+```
+uv run kestrel-sim calibration --out config/calibration.json   # the simulated unit's calibration
+uv run kestrel-sim shot --mph 150 --vla 13 --out shot.kshot    # render a shot as the cameras would see it
+uv run kestrel-analyse shot.kshot                              # measure it
+uv run kestrel-view shot.kshot --fit                           # look at the frames and the fits
+```
+
+`kestrel-sim calibration` writes the simulated unit's true geometry, which is the quick way. To calibrate it the way the real unit will be, from views of the board:
+
+```
+uv run kestrel-sim calibration-session --out captures/calib          # render the board captures
+uv run kestrel-calibrate solve captures/calib --overwrite            # solve config/calibration.json from them
+uv run kestrel-sim still --at 0 0 200 50 --out captures/still        # two balls lying on the mat
+uv run kestrel-check-ball captures/still/ball_cam0.png captures/still/ball_cam1.png --mat captures/still/mat_cam0.png captures/still/mat_cam1.png
+```
+
+To run the whole chain on one PC, with simulated cameras and control board at the real frame rate, write the calibration file either way, then start each of these in its own terminal:
+
+```
+uv run kestrel-sim ogs-server    # a stand-in for OpenGolfSim; skip it if the real app is running
+uv run kestrel-service           # the analysis service
+uv run kestrel-capture           # the capture daemon on the simulated rig: a shot every 6 s
+uv run kestrel-capture --shots 1 --record    # also keep the raw camera frames of each shot, in captures/raw/
+uv run kestrel-capture --recording captures/raw/<shot id>   # play a recording back through the daemon
+```
+
+The folder READMEs have the details: [`capture/`](capture/README.md), [`analysis/`](analysis/README.md), [`calibration/`](calibration/README.md), [`sim/`](sim/README.md), [`tools/`](tools/README.md).
 
 Nothing here needs the hardware. On the Pi, `uv sync --package kestrel-capture` installs only the capture daemon.
 

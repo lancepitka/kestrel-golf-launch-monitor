@@ -1,0 +1,310 @@
+"""Daheng MER2 cameras through gxipy (the Galaxy SDK's Python package), and the control
+board on its USB serial port.
+
+NOT YET RUN AGAINST A CAMERA. Written from Daheng's "Python Interface Development User
+Manual" (V1.0.12, 2025-09-02) and project notes 10.6. To check on the first camera:
+
+- the feature names and values in `_strip_features` and `_trigger_features` (GenICam
+  names; the manual lists the features but not every value string);
+- the unit of RawImage.get_timestamp() (taken from TimestampTickFrequency if the
+  camera has it, otherwise assumed to be nanoseconds);
+- that FrameID counts every exposed frame, so that a skipped number means a lost
+  frame (the daemon's frame numbering relies on it, project notes 10.7);
+- the OffsetY increment (logged when the camera is opened).
+
+gxipy comes with the Galaxy SDK, which is not redistributed here: install it from VA
+Imaging's customer downloads page.
+"""
+
+import contextlib
+import logging
+import time
+from dataclasses import dataclass
+from typing import Any
+
+from kestrel.protocol import calibfile
+
+from ..config import CameraConfig, CaptureConfig
+from ..controller import SerialLink
+from ..interfaces import CameraFrame, Hardware
+
+log = logging.getLogger(__name__)
+
+
+class CameraError(RuntimeError):
+    pass
+
+
+@dataclass(frozen=True)
+class CameraSpec:
+    """Which camera, and where its capture strip is."""
+
+    serial: str
+    sensor_height: int = 1080
+    strip_height: int = 480
+    strip_offset_y: int = 0
+
+
+def specs_from_calibration(calibration: calibfile.Calibration) -> list[CameraSpec]:
+    return [
+        CameraSpec(
+            serial=cam.serial,
+            sensor_height=cam.image_size[1],
+            strip_height=cam.strip_height,
+            strip_offset_y=cam.strip_offset_y,
+        )
+        for cam in calibration.cameras
+    ]
+
+
+def load_gxipy() -> Any:
+    try:
+        import gxipy
+    except ImportError as exc:
+        raise CameraError(
+            "the Daheng camera backend needs the gxipy package, which comes with the Galaxy "
+            f"SDK from VA Imaging's customer downloads page ({exc})"
+        ) from exc
+    return gxipy
+
+
+class Features:
+    """A device's (or a stream's) settings by GenICam name."""
+
+    def __init__(self, control: Any, serial: str) -> None:
+        self._control = control
+        self._serial = serial
+
+    def has(self, name: str) -> bool:
+        return bool(self._control.is_implemented(name))
+
+    def _node(self, name: str, value: Any) -> Any:
+        if isinstance(value, bool):
+            return self._control.get_bool_feature(name)
+        if isinstance(value, int):
+            return self._control.get_int_feature(name)
+        if isinstance(value, float):
+            return self._control.get_float_feature(name)
+        return self._control.get_enum_feature(name)
+
+    def set(self, name: str, value: Any, *, required: bool = True) -> bool:
+        """Set one feature. A missing optional feature is skipped, with a note in the log."""
+        if not self.has(name):
+            if required:
+                raise CameraError(f"camera {self._serial} has no feature '{name}'")
+            log.info("camera %s has no feature '%s'; left alone", self._serial, name)
+            return False
+        try:
+            self._node(name, value).set(value)
+        except Exception as exc:
+            if required:
+                raise CameraError(
+                    f"camera {self._serial} refused {name} = {value!r}: {exc}"
+                ) from exc
+            log.warning("camera %s refused %s = %r: %s", self._serial, name, value, exc)
+            return False
+        return True
+
+    def int(self, name: str, default: int = 0) -> int:
+        if not self.has(name):
+            return default
+        return int(self._control.get_int_feature(name).get())
+
+    def int_range(self, name: str) -> dict[str, Any]:
+        return dict(self._control.get_int_feature(name).get_range())
+
+
+def _strip_features(cfg: CameraConfig, height: int, offset_y: int, exposure_us: float) -> list:
+    """Project notes 10.6, first bullet. (name, value, required)"""
+    features = [
+        ("PixelFormat", "Mono8", True),
+        # The offsets go to zero first: a camera refuses a size that does not fit
+        # below its present offset.
+        ("OffsetX", 0, True),
+        ("OffsetY", 0, True),
+        ("Width", cfg.width, True),
+        ("Height", height, True),
+        ("OffsetY", offset_y, True),
+        ("ExposureAuto", "Off", False),
+        ("ExposureTime", float(exposure_us), True),
+        ("GainAuto", "Off", False),
+        ("Gain", float(cfg.gain_db), True),
+        ("AcquisitionFrameRateMode", "Off", False),  # the frame rate comes from the triggers
+    ]
+    if cfg.black_level >= 0:
+        features.append(("BlackLevel", float(cfg.black_level), False))
+    if cfg.throughput_limit_bps > 0:
+        features.append(("DeviceLinkThroughputLimitMode", "On", False))
+        features.append(("DeviceLinkThroughputLimit", cfg.throughput_limit_bps, False))
+    return features
+
+
+def _trigger_features(cfg: CameraConfig) -> list:
+    """Project notes 10.6, second bullet."""
+    return [
+        ("TriggerSelector", "FrameStart", False),
+        ("TriggerMode", "On", True),
+        ("TriggerSource", cfg.trigger_line, True),
+        ("TriggerActivation", "RisingEdge", True),
+        ("LineSelector", cfg.trigger_line, True),
+        ("LineMode", "Input", True),
+        ("LineSelector", cfg.exposure_out_line, True),
+        ("LineMode", "Output", True),
+        ("LineSource", "ExposureActive", True),
+    ]
+
+
+class GalaxyCamera:
+    """One MER2 as the capture daemon's FrameSource."""
+
+    def __init__(
+        self,
+        gx: Any,
+        device: Any,
+        serial: str,
+        cfg: CameraConfig,
+        *,
+        height: int,
+        offset_y: int,
+        exposure_us: float,
+    ) -> None:
+        self._gx = gx
+        self._device = device
+        self.serial = serial
+        self.width = cfg.width
+        self.height = height
+        self.offset_y = offset_y
+        self.incomplete = 0  # frames the driver delivered damaged; thrown away
+        self._streaming = False
+        self._closed = False
+
+        self.features = Features(device.get_remote_device_feature_control(), serial)
+        for name, value, required in _strip_features(cfg, height, offset_y, exposure_us):
+            self.features.set(name, value, required=required)
+        for name, value, required in _trigger_features(cfg):
+            self.features.set(name, value, required=required)
+        with contextlib.suppress(Exception):
+            log.info("camera %s: OffsetY range %s", serial, self.features.int_range("OffsetY"))
+        ticks_per_s = self.features.int("TimestampTickFrequency", 1_000_000_000)
+        self._ns_per_tick = 1e9 / ticks_per_s if ticks_per_s > 0 else 1.0
+
+        self._stream = device.data_stream[0]
+        self._stream.set_acquisition_buffer_number(cfg.buffer_frames)
+        self.stream_features = Features(self._stream.get_feature_control(), serial)
+        # Frames in the order exposed, and none thrown away to make room without it
+        # showing in the lost-frame count.
+        self.stream_features.set("StreamBufferHandlingMode", "OldestFirst", required=False)
+
+    def start(self) -> None:
+        self._device.stream_on()
+        self._streaming = True
+
+    def stop(self) -> None:
+        if self._streaming:
+            self._streaming = False
+            self._device.stream_off()
+
+    def read(self, timeout_s: float) -> CameraFrame | None:
+        deadline = time.monotonic() + timeout_s
+        while True:
+            wait_ms = max(1, round((deadline - time.monotonic()) * 1000))
+            raw = self._stream.get_image(timeout=wait_ms)
+            host_ns = time.monotonic_ns()
+            if raw is None:
+                return None  # no frame in time
+            if raw.get_status() == self._gx.GxFrameStatusList.SUCCESS:
+                image = raw.get_numpy_array()
+                if image is not None:
+                    return CameraFrame(
+                        frame_id=int(raw.get_frame_id()),
+                        timestamp_ns=round(raw.get_timestamp() * self._ns_per_tick),
+                        host_ns=host_ns,
+                        image=image,
+                    )
+            # A damaged frame. Its FrameID is skipped, so the daemon counts it as lost.
+            self.incomplete += 1
+            if time.monotonic() >= deadline:
+                return None
+
+    def lost_frames(self) -> int:
+        """Frames the driver dropped because its buffers were full."""
+        return self.stream_features.int("StreamLostFrameCount")
+
+    def close(self) -> None:
+        if self._closed:
+            return
+        self._closed = True
+        with contextlib.suppress(Exception):
+            log.info(
+                "camera %s: driver lost %d frames, %d arrived damaged",
+                self.serial, self.lost_frames(), self.incomplete,
+            )  # fmt: skip
+        with contextlib.suppress(Exception):
+            self.stop()
+        self._device.close_device()
+
+
+def open_cameras(
+    cfg: CaptureConfig, specs: list[CameraSpec], *, full_frame: bool = False
+) -> tuple[GalaxyCamera, GalaxyCamera]:
+    """Open and set up the two cameras, camera 0 first.
+
+    `full_frame` gives the whole sensor instead of the capture strip, for calibration
+    captures (project notes 10.6, last bullet).
+    """
+    if len(specs) != 2:
+        raise CameraError(f"expected 2 cameras, got {len(specs)}")
+    gx = load_gxipy()
+    manager = gx.DeviceManager()
+    count, found = manager.update_device_list()
+    present = [str(info.get("sn")) for info in found] if count else []
+    cameras: list[GalaxyCamera] = []
+    try:
+        for spec in specs:
+            if spec.serial not in present:
+                raise CameraError(
+                    f"camera {spec.serial} is not connected. "
+                    f"Cameras found: {', '.join(present) or 'none'}"
+                )
+            cameras.append(
+                GalaxyCamera(
+                    gx,
+                    manager.open_device_by_sn(spec.serial),
+                    spec.serial,
+                    cfg.camera,
+                    height=spec.sensor_height if full_frame else spec.strip_height,
+                    offset_y=0 if full_frame else spec.strip_offset_y,
+                    exposure_us=cfg.timing.exposure_us,
+                )
+            )
+    except Exception:
+        for camera in cameras:
+            camera.close()
+        raise
+    return cameras[0], cameras[1]
+
+
+def open_hardware(
+    cfg: CaptureConfig, specs: list[CameraSpec], *, full_frame: bool = False
+) -> Hardware:
+    if not cfg.hardware.controller_port:
+        raise CameraError(
+            "hardware.controller_port is not set: the control board's serial port, "
+            "for example COM5 or /dev/ttyACM0"
+        )
+    cameras = open_cameras(cfg, specs, full_frame=full_frame)
+    try:
+        link = SerialLink(cfg.hardware.controller_port)
+    except Exception as exc:
+        for camera in cameras:
+            camera.close()
+        raise CameraError(
+            f"could not open the control board at {cfg.hardware.controller_port}: {exc}"
+        ) from exc
+    shape = "full sensor" if full_frame else "capture strips"
+    return Hardware(
+        cameras=cameras,
+        controller=link,
+        description=f"Daheng cameras {cameras[0].serial} and {cameras[1].serial} ({shape}), "
+        f"control board on {cfg.hardware.controller_port}",
+    )

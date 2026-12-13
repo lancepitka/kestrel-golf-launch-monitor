@@ -13,12 +13,13 @@ import numpy as np
 
 from kestrel.calibration.model import StereoRig
 from kestrel.protocol.bundle import ShotBundle
-from kestrel.protocol.messages import CROP_BACKGROUND, CROP_BALL, Crop
+from kestrel.protocol.messages import CROP_BACKGROUND, CROP_BALL, MODE_PUTT, Crop
 from kestrel.protocol.result import BallLaunch, ShotQuality, ShotResult
 
 from .ball import BallImage, detect_balls
 from .config import AnalysisConfig
-from .launch import LaunchError, LaunchFit, fit_launch
+from .launch import LaunchError, LaunchFit, fit_launch, fit_putt
+from .spin import SpinFit, measure_spin
 from .stereo import match
 
 log = logging.getLogger(__name__)
@@ -47,8 +48,12 @@ class Observation:
 class Analysis:
     result: ShotResult
     observations: list[Observation]
+    # Where the ball lay, or None if it was not seen at rest. From the quick edge fit:
+    # good to about 1 mm along and across the mat, but only about 5 mm in height (the
+    # resting ball is overexposed under two flashes, and height is the weak direction).
     rest_mm: np.ndarray | None
     fit: LaunchFit
+    spin: SpinFit | None = None  # None: not looked for, or the ball has no usable marks
     # (camera, frame_index) -> circles (u, v, radius) for the viewer
     overlays: dict[tuple[int, int], list[tuple[float, float, float]]] = field(default_factory=dict)
 
@@ -103,9 +108,7 @@ def _plan_camera(
     ball_crops = [(f.frame_index, c) for f in frames for c in f.crops if c.kind == CROP_BALL]
     if background is not None:
         ref, pixels = background
-        candidates = detect_balls(
-            pixels, (ref.x, ref.y), expected_radius, cfg.ball, refine=False
-        )
+        candidates = detect_balls(pixels, (ref.x, ref.y), expected_radius, cfg.ball, refine=False)
     elif ball_crops:
         _, first = min(ball_crops, key=lambda item: item[0])
         candidates = detect_balls(
@@ -161,16 +164,20 @@ def _job_args(bundle: ShotBundle, plan: _CameraPlan, job, cfg: AnalysisConfig):
 
 def _detect_crop(args) -> list[BallImage]:
     patch, origin, expected_radius, ball_cfg, back, exclude = args
-    found = detect_balls(
-        patch, origin, expected_radius, ball_cfg, background=back, exclude=exclude
-    )
+    found = detect_balls(patch, origin, expected_radius, ball_cfg, background=back, exclude=exclude)
     return [b for b in found if b.ok]
 
 
-def _detect(bundle: ShotBundle, rig: StereoRig, cfg: AnalysisConfig, executor: Executor | None):
+def _detect(
+    bundle: ShotBundle,
+    rig: StereoRig,
+    cfg: AnalysisConfig,
+    executor: Executor | None,
+    max_frames: int,
+):
     """Ball images in both cameras: ([camera] -> {frame_index: images}, [camera] -> rest)."""
     plans = [_plan_camera(bundle, cam_index, rig, cfg) for cam_index in (0, 1)]
-    _thin_flight_frames(plans, cfg.launch.max_frames)
+    _thin_flight_frames(plans, max_frames)
     work = [(cam_index, job) for cam_index, plan in enumerate(plans) for job in plan.jobs]
     args = [_job_args(bundle, plans[cam_index], job, cfg) for cam_index, job in work]
     results = list(executor.map(_detect_crop, args) if executor else map(_detect_crop, args))
@@ -242,8 +249,9 @@ def analyse(
 ) -> Analysis:
     """Measure the shot in `bundle`. Raises ShotRejected if it cannot be measured.
 
-    `executor`, if given, runs the ball fitting for the crops side by side (the
-    service passes a process pool). Without one they run here, one after another.
+    `executor`, if given, runs the ball fitting for the crops side by side, and then
+    the spin search for the two cameras (the service passes a process pool). Without
+    one they run here, one after another.
     """
     shot = bundle.shot
     if len(shot.cameras) != 2:
@@ -256,7 +264,11 @@ def analyse(
             shot.shot_id, shot.calibration_id, rig.calibration_id,
         )  # fmt: skip
 
-    (flight0, flight1), (rest0, rest1) = _detect(bundle, rig, cfg, executor)
+    # A putt rolls along the mat: other limits, another path, and no spin to find.
+    putt = shot.mode == MODE_PUTT
+    track = cfg.putt if putt else cfg.launch
+
+    (flight0, flight1), (rest0, rest1) = _detect(bundle, rig, cfg, executor, track.max_frames)
 
     rest_mm = None
     if rest0 is not None and rest1 is not None:
@@ -271,7 +283,7 @@ def analyse(
     overlays: dict[tuple[int, int], list[tuple[float, float, float]]] = {}
     for frame_index in sorted(set(flight0) & set(flight1)):
         for point in match(rig, flight0[frame_index], flight1[frame_index], cfg.stereo):
-            if np.linalg.norm(point.position_mm - rest_for_fit) < cfg.launch.min_move_mm:
+            if np.linalg.norm(point.position_mm - rest_for_fit) < track.min_move_mm:
                 continue  # still on (or barely off) its rest position
             observations.append(
                 Observation(frame_index, point.position_mm, point.gap_mm, point.images)
@@ -283,38 +295,77 @@ def analyse(
 
     _assign_flashes(observations, shot.timing.flash_times_s, len(shot.timing.flash_offsets_us))
     timed = [o for o in observations if o.t_s is not None]
-    if len(timed) < cfg.launch.min_points:
-        raise ShotRejected(
-            f"only {len(timed)} usable ball positions in flight (need {cfg.launch.min_points})"
-        )
+    if len(timed) < track.min_points:
+        reason = f"only {len(timed)} usable ball positions in flight (need {track.min_points})"
+        seen = [sum(len(images) for images in flight.values()) for flight in (flight0, flight1)]
+        if not observations and min(seen) >= track.min_points:
+            # Both cameras saw the ball, but no pair of images lines up in 3D.
+            reason += (
+                f"; the cameras found {seen[0]} and {seen[1]} ball images but their rays do "
+                "not meet, which points to the calibration"
+            )
+            if "calibration_mismatch" in flags:
+                reason += f" (captured with '{shot.calibration_id}', loaded '{rig.calibration_id}')"
+        raise ShotRejected(reason)
     timed.sort(key=lambda o: o.t_s)
     try:
-        fit = fit_launch(
+        fit = (fit_putt if putt else fit_launch)(
             np.array([o.t_s for o in timed]),
             np.array([o.position_mm for o in timed]),
             rest_for_fit,
-            cfg.launch,
+            track,
         )
     except LaunchError as exc:
         raise ShotRejected(str(exc)) from exc
     for obs, used in zip(timed, fit.used, strict=True):
         obs.used = bool(used)
 
-    if fit.rms_mm > cfg.launch.max_rms_mm:
+    if fit.rms_mm > track.max_rms_mm:
         flags.append("poor_fit")
     if fit.velocity_mps[0] <= 0:
         flags.append("moving_uprange")
-    ball = BallLaunch(velocity_mps=tuple(float(c) for c in fit.velocity_mps))
+    metrics = {
+        "positions_used": float(fit.used.sum()),
+        "positions_found": float(len(observations)),
+        "fit_rms_mm": fit.rms_mm,
+        "max_ray_gap_mm": max(o.gap_mm for o in timed),
+        "impact_time_s": fit.impact_time_s,
+    }
+    if putt:
+        metrics["roll_decel_mps2"] = fit.decel_mps2
+        # Against the height of a ball lying on the mat: the measured rest height is rough.
+        lift = max(o.position_mm[2] for o in timed if o.used) - BALL_RADIUS_MM
+        metrics["lift_mm"] = float(lift)
+        if lift > cfg.putt.max_lift_mm:
+            flags.append("putt_left_the_mat")
+
+    # Spin is reported only when the markings give a clear answer. Without it the
+    # simulator output falls back to a typical spin, which is better than a wrong one.
+    spin = None
+    spin_rpm = None
+    if cfg.spin.enabled and fit.velocity_mps[0] > 0 and not putt:
+        spin = measure_spin(bundle, rig, fit, rest_for_fit, cfg.spin, executor)
+        if spin is None:
+            flags.append("spin_not_measured")
+        else:
+            metrics["spin_score"] = spin.score
+            metrics["spin_runner_up"] = spin.runner_up
+            metrics["spin_views"] = float(spin.views)
+            metrics["spin_cameras"] = float(spin.cameras)
+            if spin.reliable:
+                spin_rpm = tuple(float(c) for c in spin.spin_rpm)
+            else:
+                flags.append("spin_unclear")
+    ball = BallLaunch(velocity_mps=tuple(float(c) for c in fit.velocity_mps), spin_rpm=spin_rpm)
     quality = ShotQuality(
-        ok=not ({"poor_fit", "moving_uprange"} & set(flags)),
-        flags=flags,
-        metrics={
-            "positions_used": float(fit.used.sum()),
-            "positions_found": float(len(observations)),
-            "fit_rms_mm": fit.rms_mm,
-            "max_ray_gap_mm": max(o.gap_mm for o in timed),
-            "impact_time_s": fit.impact_time_s,
-        },
+        ok=not ({"poor_fit", "moving_uprange"} & set(flags)), flags=flags, metrics=metrics
     )
     result = ShotResult(shot_id=shot.shot_id, ball=ball, mode=shot.mode, quality=quality)
-    return Analysis(result=result, observations=observations, rest_mm=rest_mm, fit=fit, overlays=overlays)
+    return Analysis(
+        result=result,
+        observations=observations,
+        rest_mm=rest_mm,
+        fit=fit,
+        spin=spin,
+        overlays=overlays,
+    )

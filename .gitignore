@@ -26,3 +26,7 @@ venv/
 # Captured frames and shot recordings
 captures/
 *.raw
+*.kshot
+
+# This unit's calibration (written by the calibration tools or `kestrel-sim calibration`)
+config/calibration.json

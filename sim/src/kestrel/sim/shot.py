@@ -5,11 +5,15 @@ constant spin vector. Over the few milliseconds the ball is in view the path is
 close to a straight line; gravity and (optionally) drag are included so the analysis
 is tested against the real shape.
 
+A putt (`roll_decel_mps2` set) instead rolls along the mat in a straight line without
+slipping, slowing at a steady rate until it stops. A real putt skids before it
+rolls; that is not modelled.
+
 Time zero is the trigger edge of frame 0. Lengths are mm in the room frame.
 """
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 import numpy as np
@@ -53,6 +57,39 @@ class ShotTruth:
     rest_mm: tuple[float, float, float] = (0.0, 0.0, BALL_RADIUS_MM)
     orientation: np.ndarray = field(default_factory=lambda: np.eye(3))  # body -> room at rest
     drag_cd: float = 0.0  # 0 turns drag off; about 0.25 is typical for a golf ball
+    # A putt: the ball rolls on the mat, slowing at this rate until it stops. None: it flies.
+    roll_decel_mps2: float | None = None
+    club: Any = None  # a kestrel.sim.club.ClubTruth, drawn with the ball
+    missed: bool = False  # a practice swing: the club passes and the ball stays where it is
+
+    def with_club(self, club: Any) -> "ShotTruth":
+        """This shot struck by `club`, which is put at this shot's ball and impact time."""
+        if club is not None:
+            club = replace(club, impact_time_s=self.impact_time_s, rest_mm=self.rest_mm)
+        return replace(self, club=club)
+
+    @property
+    def _heading(self) -> np.ndarray:
+        """Unit vector along a putt's path."""
+        vx, vy, _ = self.launch.velocity_mps
+        return np.array([vx, vy, 0.0]) / math.hypot(vx, vy)
+
+    def _rolled_mm(self, dt: float) -> float:
+        """How far a putt has rolled `dt` seconds after it was struck."""
+        speed = math.hypot(*self.launch.velocity_mps[:2])
+        decel = self.roll_decel_mps2
+        if decel > 0:
+            dt = min(dt, speed / decel)  # it has stopped by then
+        return (speed * dt - 0.5 * decel * dt * dt) * 1000.0
+
+    def stopped(self, t: float) -> bool:
+        """True once a putt has rolled to a stop. A ball in flight never has."""
+        if self.missed:
+            return True
+        decel = self.roll_decel_mps2
+        if not decel:
+            return False
+        return t - self.impact_time_s >= math.hypot(*self.launch.velocity_mps[:2]) / decel
 
     @property
     def _velocity_mm(self) -> np.ndarray:
@@ -74,13 +111,22 @@ class ShotTruth:
         """Ball centre at time t."""
         dt = t - self.impact_time_s
         rest = np.array(self.rest_mm)
-        if dt <= 0:
+        if dt <= 0 or self.missed:
             return rest
+        if self.roll_decel_mps2 is not None:
+            return rest + self._heading * self._rolled_mm(dt)
         return rest + self._velocity_mm * dt + 0.5 * self._accel_mm * dt * dt
 
     def rotation(self, t: float) -> np.ndarray:
         """Body -> room rotation at time t."""
         dt = t - self.impact_time_s
+        if self.missed:
+            return self.orientation
+        if dt > 0 and self.roll_decel_mps2 is not None:
+            # Rolling without slipping: the ball turns by distance / radius about the
+            # horizontal axis square to its path (topspin).
+            axis = np.cross([0.0, 0.0, 1.0], self._heading)
+            return rodrigues(axis * self._rolled_mm(dt) / BALL_RADIUS_MM) @ self.orientation
         if dt <= 0 or self.launch.spin_rpm is None:
             return self.orientation
         omega = np.array(self.launch.spin_rpm) * (2 * math.pi / 60)  # rad/s
@@ -99,4 +145,6 @@ class ShotTruth:
             "impact_time_s": self.impact_time_s,
             "rest_mm": list(self.rest_mm),
             "drag_cd": self.drag_cd,
+            "roll_decel_mps2": self.roll_decel_mps2,
+            "club": None if self.club is None else self.club.to_meta(),
         }

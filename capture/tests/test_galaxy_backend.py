@@ -1,0 +1,299 @@
+"""The Daheng camera backend against a stand-in gxipy.
+
+The stand-in follows the calls in Daheng's Python manual (V1.0.12). These tests show
+that the backend drives that API as intended. They cannot show that a real camera
+accepts the feature names and values: that needs the camera (see the module's notes).
+"""
+
+import sys
+import types
+
+import numpy as np
+import pytest
+
+from kestrel.capture.backends import galaxy
+from kestrel.capture.config import CaptureConfig
+from kestrel.protocol import calibfile
+
+SUCCESS, INCOMPLETE = 0, 1
+
+
+class FakeFeature:
+    def __init__(self, control, name, kind):
+        self.control, self.name, self.kind = control, name, kind
+
+    def set(self, value):
+        if self.name in self.control.refuse:
+            raise ValueError("out of range")
+        self.control.sets.append((self.name, value, self.kind))
+        self.control.values[self.name] = value
+
+    def get(self):
+        return self.control.values[self.name]
+
+    def get_range(self):
+        return {"min": 0, "max": 600, "inc": 2}
+
+
+class FakeControl:
+    def __init__(self, values=None, missing=(), refuse=()):
+        self.values = dict(values or {})
+        self.missing, self.refuse = set(missing), set(refuse)
+        self.sets = []
+
+    def is_implemented(self, name):
+        return name not in self.missing
+
+    def get_enum_feature(self, name):
+        return FakeFeature(self, name, "enum")
+
+    def get_int_feature(self, name):
+        return FakeFeature(self, name, "int")
+
+    def get_float_feature(self, name):
+        return FakeFeature(self, name, "float")
+
+    def get_bool_feature(self, name):
+        return FakeFeature(self, name, "bool")
+
+
+class FakeImage:
+    def __init__(self, frame_id, ticks, status=SUCCESS, shape=(480, 1440)):
+        self.frame_id, self.ticks, self.status, self.shape = frame_id, ticks, status, shape
+
+    def get_status(self):
+        return self.status
+
+    def get_numpy_array(self):
+        if self.status != SUCCESS:
+            return None
+        return np.full(self.shape, self.frame_id % 256, dtype=np.uint8)
+
+    def get_frame_id(self):
+        return self.frame_id
+
+    def get_timestamp(self):
+        return self.ticks
+
+
+class FakeStream:
+    def __init__(self):
+        self.queue, self.timeouts, self.buffers = [], [], None
+        self.control = FakeControl({"StreamLostFrameCount": 3})
+
+    def set_acquisition_buffer_number(self, count):
+        self.buffers = count
+
+    def get_feature_control(self):
+        return self.control
+
+    def get_image(self, timeout=1000):
+        assert isinstance(timeout, int) and timeout >= 1  # the manual: an int, in ms
+        self.timeouts.append(timeout)
+        return self.queue.pop(0) if self.queue else None
+
+
+class FakeDevice:
+    def __init__(self, serial, **control):
+        self.serial = serial
+        self.control = FakeControl({"TimestampTickFrequency": 1_000_000_000}, **control)
+        self.data_stream = [FakeStream()]
+        self.calls = []
+
+    def get_remote_device_feature_control(self):
+        return self.control
+
+    def stream_on(self):
+        self.calls.append("stream_on")
+
+    def stream_off(self):
+        self.calls.append("stream_off")
+
+    def close_device(self):
+        self.calls.append("close_device")
+
+
+class FakeManager:
+    devices: dict = {}
+
+    def update_device_list(self):
+        return len(self.devices), [{"sn": serial, "model_name": "MER2"} for serial in self.devices]
+
+    def open_device_by_sn(self, serial):
+        return self.devices[serial]
+
+
+@pytest.fixture
+def gx(monkeypatch):
+    """A gxipy with two cameras attached. Returns their stand-in devices by serial."""
+    devices = {"CAM-A": FakeDevice("CAM-A"), "CAM-B": FakeDevice("CAM-B")}
+    manager = type("Manager", (FakeManager,), {"devices": devices})
+    module = types.SimpleNamespace(
+        DeviceManager=manager,
+        GxFrameStatusList=types.SimpleNamespace(SUCCESS=SUCCESS, INCOMPLETE=INCOMPLETE),
+    )
+    monkeypatch.setitem(sys.modules, "gxipy", module)
+    return devices
+
+
+def calibration(serials=("CAM-A", "CAM-B")) -> calibfile.Calibration:
+    eye = [[1.0, 0, 0], [0, 1.0, 0], [0, 0, 1.0]]
+    return calibfile.Calibration(
+        calibration_id="test",
+        created="2026-12-12",
+        cameras=[
+            calibfile.CameraCalibration(
+                serial=serial, image_size=(1440, 1080), K=eye, dist=[0.0] * 5, strip_offset_y=offset
+            )
+            for serial, offset in zip(serials, (556, 42), strict=True)
+        ],
+        stereo_R=eye,
+        stereo_T=[0.0, 300.0, 0.0],
+        room_R=eye,
+        room_t=[0.0, 0.0, 2700.0],
+    )
+
+
+def specs(serials=("CAM-A", "CAM-B")) -> list[galaxy.CameraSpec]:
+    return galaxy.specs_from_calibration(calibration(serials))
+
+
+def test_the_cameras_are_set_up_as_the_notes_say(gx):
+    cfg = CaptureConfig()
+    cfg.camera.gain_db = 6.0
+    cam0, cam1 = galaxy.open_cameras(cfg, specs())
+    assert (cam0.serial, cam0.width, cam0.height, cam0.offset_y) == ("CAM-A", 1440, 480, 556)
+    assert (cam1.serial, cam1.offset_y) == ("CAM-B", 42)
+
+    sets = gx["CAM-A"].control.sets
+    values = gx["CAM-A"].control.values
+    assert values["PixelFormat"] == "Mono8" and values["Width"] == 1440 and values["Height"] == 480
+    assert values["OffsetY"] == 556 and values["OffsetX"] == 0
+    assert values["ExposureTime"] == 1300.0 and values["Gain"] == 6.0
+    assert values["ExposureAuto"] == "Off" and values["GainAuto"] == "Off"
+    assert values["AcquisitionFrameRateMode"] == "Off"
+    assert values["TriggerMode"] == "On" and values["TriggerSource"] == "Line2"
+    assert values["TriggerActivation"] == "RisingEdge"
+    # Each kind of feature through its own accessor.
+    kinds = {name: kind for name, _, kind in sets}
+    assert kinds["PixelFormat"] == "enum" and kinds["Height"] == "int"
+    assert kinds["ExposureTime"] == "float" and kinds["Gain"] == "float"
+    # The offset is cleared before the size is set, and set last.
+    names = [name for name, _, _ in sets]
+    first_offset = names.index("OffsetY")
+    assert sets[first_offset][1] == 0 and first_offset < names.index("Height")
+    assert [value for name, value, _ in sets if name == "OffsetY"] == [0, 556]
+    # Line2 is made an input, then Line3 an output carrying ExposureActive.
+    lines = [(name, value) for name, value, _ in sets if name.startswith("Line")]
+    assert lines == [
+        ("LineSelector", "Line2"),
+        ("LineMode", "Input"),
+        ("LineSelector", "Line3"),
+        ("LineMode", "Output"),
+        ("LineSource", "ExposureActive"),
+    ]
+    assert "BlackLevel" not in values and "DeviceLinkThroughputLimit" not in values
+
+    stream = gx["CAM-A"].data_stream[0]
+    assert stream.buffers == 64
+    assert stream.control.values["StreamBufferHandlingMode"] == "OldestFirst"
+    assert cam0.lost_frames() == 3
+
+
+def test_the_whole_sensor_for_calibration_captures(gx):
+    cfg = CaptureConfig()
+    cfg.camera.black_level = 4.0
+    cfg.camera.throughput_limit_bps = 200_000_000
+    cam0, _ = galaxy.open_cameras(cfg, specs(), full_frame=True)
+    values = gx["CAM-A"].control.values
+    assert (cam0.height, cam0.offset_y) == (1080, 0)
+    assert values["Height"] == 1080 and values["OffsetY"] == 0
+    assert values["BlackLevel"] == 4.0 and values["DeviceLinkThroughputLimit"] == 200_000_000
+
+
+def test_frames_are_read_in_order_with_their_ids_and_times(gx):
+    cam0, _ = galaxy.open_cameras(CaptureConfig(), specs())
+    stream = gx["CAM-A"].data_stream[0]
+    cam0.start()
+    assert gx["CAM-A"].calls == ["stream_on"]
+    stream.queue = [FakeImage(10, 5_000_000), FakeImage(11, 7_050_000)]
+    first = cam0.read(0.25)
+    second = cam0.read(0.25)
+    assert (first.frame_id, first.timestamp_ns) == (10, 5_000_000)
+    assert second.timestamp_ns - first.timestamp_ns == 2_050_000  # one frame period
+    assert first.image.shape == (480, 1440) and first.image.dtype == np.uint8
+    assert first.host_ns <= second.host_ns
+    assert cam0.read(0.02) is None  # nothing more: a timeout, not an error
+    assert stream.timeouts[0] in range(200, 251)
+
+    # A damaged frame is thrown away and counted; the next good one is returned.
+    stream.queue = [FakeImage(12, 0, status=INCOMPLETE), FakeImage(13, 11_150_000)]
+    assert cam0.read(0.25).frame_id == 13 and cam0.incomplete == 1
+
+    cam0.stop()
+    cam0.stop()  # harmless twice
+    cam0.close()
+    cam0.close()
+    assert gx["CAM-A"].calls == ["stream_on", "stream_off", "close_device"]
+
+
+def test_camera_time_is_scaled_from_its_tick_rate(gx):
+    gx["CAM-A"].control.values["TimestampTickFrequency"] = 125_000_000  # 8 ns ticks
+    cam0, _ = galaxy.open_cameras(CaptureConfig(), specs())
+    gx["CAM-A"].data_stream[0].queue = [FakeImage(1, 1000)]
+    assert cam0.read(0.1).timestamp_ns == 8000
+
+
+def test_a_camera_that_is_not_connected_is_named(gx):
+    with pytest.raises(galaxy.CameraError) as failure:
+        galaxy.open_cameras(CaptureConfig(), specs(("CAM-A", "CAM-Z")))
+    message = str(failure.value)
+    assert "CAM-Z" in message and "CAM-A, CAM-B" in message
+    assert gx["CAM-A"].calls == ["close_device"]  # the one already opened is closed again
+
+
+def test_features_a_camera_lacks_or_refuses(gx):
+    # Optional ones are skipped; a required one stops the start with a clear message.
+    gx["CAM-A"].control.missing = {"TriggerSelector", "AcquisitionFrameRateMode"}
+    gx["CAM-B"].control.missing = {"TimestampTickFrequency"}
+    cam0, cam1 = galaxy.open_cameras(CaptureConfig(), specs())
+    assert "TriggerSelector" not in gx["CAM-A"].control.values
+    gx["CAM-B"].data_stream[0].queue = [FakeImage(1, 777)]
+    assert cam1.read(0.1).timestamp_ns == 777  # assumed to be nanoseconds
+
+    gx["CAM-A"].control.missing = {"LineSource"}
+    with pytest.raises(galaxy.CameraError, match="no feature 'LineSource'"):
+        galaxy.open_cameras(CaptureConfig(), specs())
+    gx["CAM-A"].control.missing = set()
+    gx["CAM-A"].control.refuse = {"OffsetY"}
+    with pytest.raises(galaxy.CameraError, match="refused OffsetY = 0"):
+        galaxy.open_cameras(CaptureConfig(), specs())
+
+
+def test_the_control_board_port(gx, monkeypatch):
+    cfg = CaptureConfig()
+    with pytest.raises(galaxy.CameraError, match="controller_port is not set"):
+        galaxy.open_hardware(cfg, specs())
+
+    opened = []
+    monkeypatch.setattr(galaxy, "SerialLink", lambda port: opened.append(port) or "link")
+    cfg.hardware.controller_port = "COM7"
+    hardware = galaxy.open_hardware(cfg, specs())
+    assert opened == ["COM7"] and hardware.controller == "link"
+    assert "CAM-A and CAM-B (capture strips)" in hardware.description
+
+    def no_port(port):
+        raise OSError("could not open port")
+
+    monkeypatch.setattr(galaxy, "SerialLink", no_port)
+    for device in gx.values():
+        device.calls.clear()
+    with pytest.raises(galaxy.CameraError, match="control board at COM7"):
+        galaxy.open_hardware(cfg, specs())
+    assert all(device.calls == ["close_device"] for device in gx.values())
+
+
+def test_without_the_sdk_the_message_says_where_to_get_it(monkeypatch):
+    monkeypatch.setitem(sys.modules, "gxipy", None)  # makes `import gxipy` fail
+    with pytest.raises(galaxy.CameraError, match="Galaxy SDK"):
+        galaxy.open_cameras(CaptureConfig(), specs())

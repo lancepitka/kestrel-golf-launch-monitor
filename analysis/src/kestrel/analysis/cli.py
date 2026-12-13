@@ -47,13 +47,26 @@ def service_main(argv: list[str] | None = None) -> None:
 
 def _report(result: ShotResult, bundle: ShotBundle, elapsed_ms: float) -> str:
     ball = result.ball
+    putt = result.mode == "putt"
+    quality = result.quality
     lines = [
-        f"shot {result.shot_id} ({result.mode} flash), analysed in {elapsed_ms:.0f} ms",
+        f"shot {result.shot_id} ({'putt' if putt else result.mode + ' flash'}), "
+        f"analysed in {elapsed_ms:.0f} ms",
         f"  ball speed        {ball.speed_mps:7.2f} m/s  ({ball.speed_mph:.1f} mph)",
         f"  launch angle      {ball.vla_deg:+7.2f} deg",
         f"  launch direction  {ball.hla_deg:+7.2f} deg  (+ = left)",
     ]
-    quality = result.quality
+    if putt:
+        lines.append(
+            f"  slowing by        {quality.metrics['roll_decel_mps2']:7.2f} m/s^2 as it rolls"
+        )
+    elif ball.spin_rpm is not None:
+        lines.append(
+            f"  spin              {ball.total_spin_rpm:7.0f} rpm, "
+            f"axis {ball.spin_axis_deg:+.1f} deg  (+ = curves left)"
+        )
+    else:
+        lines.append("  spin              not measured")
     lines.append(
         f"  {quality.metrics['positions_used']:.0f} ball positions used, "
         f"scatter {quality.metrics['fit_rms_mm']:.2f} mm"

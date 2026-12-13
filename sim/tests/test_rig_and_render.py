@@ -4,14 +4,20 @@ import pytest
 from kestrel.calibration.model import StereoRig
 from kestrel.protocol import calibfile
 from kestrel.protocol.bundle import ShotBundle
-from kestrel.protocol.messages import MODE_DOUBLE, MODE_SINGLE
+from kestrel.protocol.messages import CROP_BACKGROUND, CROP_BALL, MODE_DOUBLE, MODE_SINGLE
 from kestrel.protocol.result import BallLaunch
 from kestrel.sim import rig
 from kestrel.sim.bundles import SimRig, make_bundle
 from kestrel.sim.config import SimConfig
 from kestrel.sim.patterns import PATTERNS, make_pattern
 from kestrel.sim.render import Renderer
-from kestrel.sim.shot import BALL_DIAMETER_MM, BALL_RADIUS_MM, ShotTruth, random_orientation, rodrigues
+from kestrel.sim.shot import (
+    BALL_DIAMETER_MM,
+    BALL_RADIUS_MM,
+    ShotTruth,
+    random_orientation,
+    rodrigues,
+)
 
 CFG = SimConfig()
 
@@ -231,10 +237,26 @@ def test_bundle_layout_and_truth(sim, tmp_path):
         assert 40 <= len(cam.frames) <= 50  # 30 ms before to 60 ms after at 2.05 ms
         indices = [f.frame_index for f in cam.frames]
         assert indices == list(range(indices[0], indices[0] + len(indices)))
-        with_crops = [f for f in cam.frames if f.crops]
+        with_ball = [f for f in cam.frames if any(c.kind == CROP_BALL for c in f.crops)]
         # 3 rest frames, the impact frame, and the flight frames until the ball leaves.
-        assert 6 <= len(with_crops) <= 10
-        assert with_crops[0].frame_index == -CFG.bundle.rest_frames
+        assert 6 <= len(with_ball) <= 10
+        assert with_ball[0].frame_index == -CFG.bundle.rest_frames
+        ball_crops = [c for f in with_ball for c in f.crops if c.kind == CROP_BALL]
+
+        # One background crop, on the first frame, covering every ball crop.
+        (background,) = [c for f in cam.frames for c in f.crops if c.kind == CROP_BACKGROUND]
+        assert background in cam.frames[0].crops
+        for crop in ball_crops:
+            assert background.x <= crop.x and crop.x + crop.w <= background.x + background.w
+            assert background.y <= crop.y and crop.y + crop.h <= background.y + background.h
+        # It shows the mat and the ball at rest, as the first rest frame does.
+        rest = ball_crops[0]
+        under = bundle.patch(background)[
+            rest.y - background.y : rest.y - background.y + rest.h,
+            rest.x - background.x : rest.x - background.x + rest.w,
+        ]
+        assert np.abs(under.astype(int) - bundle.patch(rest)).mean() < 3.0
+
         for frame in cam.frames:
             assert frame.exposure_delay_us == pytest.approx(12.85 + 1.95, abs=2.0)
             for crop in frame.crops:
@@ -247,7 +269,9 @@ def test_bundle_layout_and_truth(sim, tmp_path):
     flight = [im for im in truth["images"] if im["t_s"] > s.impact_time_s + period]
     assert len(flight) >= 12
     for image in flight:
-        (crop,) = by_key[(image["camera"], image["frame_index"])].crops
+        (crop,) = [
+            c for c in by_key[(image["camera"], image["frame_index"])].crops if c.kind == CROP_BALL
+        ]
         u, v = image["centre_px"]
         assert crop.x <= u < crop.x + crop.w and crop.y <= v < crop.y + crop.h
         patch = bundle.patch(crop)

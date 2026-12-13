@@ -5,6 +5,10 @@ description = "kestrel: Raspberry Pi 5 capture daemon"
 requires-python = ">=3.11"
 dependencies = ["kestrel-protocol", "numpy>=1.26", "pyserial>=3.5"]
 
+[project.scripts]
+kestrel-capture = "kestrel.capture.cli:main"
+kestrel-grab = "kestrel.capture.grab:main"
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"

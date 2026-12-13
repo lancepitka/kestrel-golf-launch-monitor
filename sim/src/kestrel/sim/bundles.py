@@ -12,7 +12,7 @@ import numpy as np
 
 from kestrel.calibration.model import StereoRig
 from kestrel.protocol.bundle import BundleBuilder, ShotBundle
-from kestrel.protocol.messages import CROP_BACKGROUND, CROP_BALL, MODE_DOUBLE
+from kestrel.protocol.messages import CROP_BACKGROUND, CROP_BALL, MODE_DOUBLE, MODE_PUTT
 
 from . import rig as rig_module
 from .config import SimConfig
@@ -97,8 +97,11 @@ def make_bundle(
     period_s = timing.period_us * 1e-6
     rng = np.random.default_rng(seed)
 
+    putt = mode == MODE_PUTT
+    post_ms = cfg.bundle.putt_post_impact_ms if putt else cfg.bundle.post_impact_ms
+    stride = max(1, cfg.bundle.putt_frame_stride) if putt else 1
     first = math.floor((shot.impact_time_s - cfg.bundle.pre_impact_ms * 1e-3) / period_s)
-    last = math.ceil((shot.impact_time_s + cfg.bundle.post_impact_ms * 1e-3) / period_s)
+    last = math.ceil((shot.impact_time_s + post_ms * 1e-3) / period_s)
     impact_frame = math.floor(shot.impact_time_s / period_s)
     first_ball_frame = impact_frame - cfg.bundle.rest_frames
 
@@ -115,6 +118,8 @@ def make_bundle(
         first_frame = None
         ball_rects: list[Rect] = []
         for frame_index in range(first, last + 1):
+            if frame_index > impact_frame and (frame_index - impact_frame) % stride:
+                continue  # putting: the daemon sends every Nth frame
             delay = cfg.camera.exposure_delay_us + rng.uniform(0, cfg.camera.exposure_jitter_us)
             frame = builder.add_frame(
                 cam_index,
@@ -148,7 +153,9 @@ def make_bundle(
             y1 = max(r[1] + r[3] for r in ball_rects)
             union = (x0, y0, x1 - x0, y1 - y0)
             stack = [
-                sim.renderer.render(cam_index, shot, first, timing, union, rng if noise else None)[0]
+                sim.renderer.render(cam_index, shot, first, timing, union, rng if noise else None)[
+                    0
+                ]
                 for _ in range(cfg.bundle.background_frames if noise else 1)
             ]
             average = np.rint(np.mean(stack, axis=0)).astype(np.uint8)
