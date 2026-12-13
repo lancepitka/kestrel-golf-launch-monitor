@@ -93,7 +93,7 @@ Nothing here needs the hardware. On the Pi, `uv sync --package kestrel-capture` 
 
 `site/` holds a one-page site about the project: plain HTML and CSS, no build step. Open `site/index.html` in a browser to see it. Its pictures come from the simulator, not from a camera.
 
-`.github/workflows/pages.yml` publishes it to GitHub Pages when `site/` changes on `main`. It does nothing until Pages is switched on for the repository (Settings > Pages > Source: GitHub Actions). A Pages site is public even while the repository is private.
+`.github/workflows/pages.yml` publishes it to GitHub Pages when `site/` changes on `main`: <https://lancepitka.github.io/kestrel-golf-launch-monitor/>.
 
 ## Vendor material
 
@@ -101,6 +101,6 @@ Daheng and VA Imaging manuals, datasheets, the MER2 STEP model and the Galaxy SD
 
 ## License
 
-Not chosen yet. The proposal is Apache-2.0 for code, CERN-OHL-P-2.0 for hardware, and CC BY 4.0 for docs. See section 13 of [`docs/project-notes.md`](docs/project-notes.md).
+Everything in this repository (code, hardware design files and docs) is licensed under the [GNU Affero General Public License v3.0](LICENSE).
 
-The kestrel name and logo are not covered by any of these licenses.
+The kestrel name and logo are not covered by that license.

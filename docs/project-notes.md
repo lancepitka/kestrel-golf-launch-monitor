@@ -15,7 +15,7 @@ Companion sources (claude.ai project "Golf Sim Launch Monitor"):
 - Works for right- and left-handed golfers, so the unit is overhead on the ceiling, not beside the ball.
 - Impact replay from the strobed frames (a dedicated slow-motion camera is a possible later add-on, e.g. a Pi camera on a second Pi).
 - Room depth is limited. Lance is building everything himself, with the STM32 on a custom JLCPCB board.
-- Plans to open source it on GitHub (see section 13).
+- Open source on GitHub (see section 13).
 
 ## 2. System architecture (V2, decided)
 ```
@@ -340,11 +340,12 @@ Status 2026-12-12: built and tested in simulation: the repo skeleton, protocol s
 ## 12. Brand
 - Product name **kestrel** (lowercase). Dropped: "perch" (reads as a fish), "nadir", surname-based names.
 - Logo: Poppins Medium wordmark (SIL OFL), a small bird standing on the final "l", dotted ball-flight arc under the word rising to a dimpled golf ball. Files: "Kestrel logo black.svg", "Kestrel logo white.svg", "Kestrel logo preview.png"; renders "Kestrel render 1/2/3".
-- Website (built 2026-12-13): one static page in `site/` (plain HTML and CSS; its pictures come from the simulator), published to GitHub Pages by `.github/workflows/pages.yml` from `main`. **Not switched on yet.** A Pages site is public even while the repository is private, so the checks in 13 come first. The Pages address carries the repository's name, misspelling included, unless the repository is renamed or a custom domain is set.
+- Website (built 2026-12-13): one static page in `site/` (plain HTML and CSS; its pictures come from the simulator), published to GitHub Pages by `.github/workflows/pages.yml` whenever `site/` changes on `main`. Address: https://lancepitka.github.io/kestrel-golf-launch-monitor/ (live once `site/` has reached `main`). GitHub's free plan offers Pages only for public repositories.
 - Before selling: trademark search for "kestrel" in golf and sports equipment (CIPO, USPTO); Kestrel Instruments uses the name for weather and wind meters.
 
-## 13. Open-source plan (proposed, not final)
-- Code (firmware, Pi, PC): Apache-2.0. Hardware (PCB, drawings, DXFs): CERN-OHL-P-2.0 (or -S-2.0 if improvements must stay open; then GPL-3.0 with a Daheng SDK exception for code). Docs and renders: CC BY 4.0 (or BY-SA). Name and logo excluded (trademark note in the README).
+## 13. Open source
+- Licence (decided 2026-12-13): **AGPL-3.0** for everything in the repository: code, hardware design files and docs. The `LICENSE` file at the root is the licence text. Name and logo excluded (trademark note in the README). This replaces the earlier proposal of Apache-2.0 for code, CERN-OHL-P-2.0 for hardware and CC BY 4.0 for docs.
+- The repository is public since 2026-12-13: https://github.com/lancepitka/kestrel-golf-launch-monitor. It was renamed that day from a misspelt name ("kestral"); old links redirect.
 - Don't commit Daheng/VA manuals, datasheets, the STEP model or the SDK; link to VA's downloads page.
 
 ## 14. CAD tools
@@ -393,6 +394,7 @@ Status 2026-12-12: built and tested in simulation: the repo skeleton, protocol s
 - [ ] Calibration: the mat is turf and the board rests on top of the fibres while a ball sinks in a little. The static ball check (10.11) will show the difference; decide then whether to fold it into `thickness_mm`.
 - [ ] Choose CAD tool; model the assembly and check clearances (cables, 8 mm top-side gap, lenses through the bottom panel) before ordering acrylic.
 - [ ] Optional later: OPS243-A radar for cross-checks; second Pi with a Pi camera for slow-motion replay.
+- [ ] Licence: the camera backend (`capture/backends/galaxy.py`) imports Daheng's closed `gxipy` SDK at run time. Decide whether AGPL-3.0 needs a written exception for that, as the earlier plan noted for GPL-3.0, and whether the grant is "version 3 only" or "version 3 or later".
 
 ## 16. File inventory (latest versions)
 | File | What it is |

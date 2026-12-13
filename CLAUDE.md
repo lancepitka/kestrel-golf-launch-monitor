@@ -14,5 +14,5 @@ Overhead stereo-camera golf launch monitor: STM32G431 control PCB, Raspberry Pi 
 
 ## Rules
 - Never commit Daheng or VA Imaging manuals, datasheets, the MER2 STEP model or the Galaxy SDK. Link to VA's downloads page instead. Local copies go in `vendor/`, which git ignores.
-- The product name is "kestrel", in lowercase. The repo slug "kestral" is a misspelling. Don't copy it into code or docs.
-- The repo is private for now but is meant to be open-sourced. Don't add personal details, credentials or employer information to new files.
+- The product name is "kestrel", in lowercase. The repository was first named "kestral" by mistake and was renamed `kestrel-golf-launch-monitor` on 2026-12-13. Old links and local folder names may still carry the misspelling. Don't copy it into code or docs.
+- The repo is public, under AGPL-3.0. Don't add personal details, credentials or employer information to any file, and commit with a GitHub no-reply address, not a real one.

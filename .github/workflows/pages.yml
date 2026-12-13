@@ -4,7 +4,7 @@ name: Website
 #
 # It does nothing until Pages is switched on for the repository:
 # Settings > Pages > Build and deployment > Source: GitHub Actions.
-# A Pages site is public even while the repository is private.
+# GitHub's free plan offers Pages only for public repositories.
 
 on:
   push:
