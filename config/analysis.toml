@@ -1,21 +1,89 @@
 # Analysis service settings (kestrel.analysis.config.AnalysisConfig).
 # Every key is optional; the values here are the defaults.
 
+[viewer]
+# The replay page: the numbers and a slow-motion clip of the last shot, served by
+# kestrel-service. No login: whoever can reach the port can watch.
+enabled = true
+host = "127.0.0.1"       # "0.0.0.0" lets other devices on the network watch
+port = 5379
+keep_shots = 12          # shots, with their clips, kept for the page
+playback_fps = 10.0      # clip frames shown per second (the camera takes 488)
+units = "imperial"       # "imperial": mph and yards. "metric": m/s and metres
+# The service opens the page in a bare Edge or Chrome window at the same place every
+# time it starts; the window closes itself when the service stops. Put it where it
+# suits the room: next to the simulator's window, or on a second screen.
+open_window = true
+browser = ""             # path of the browser; "" = find Edge, then Chrome
+window = [40, 40, 900, 560]   # x, y, width, height in pixels
+reuse_wait_s = 4.0       # at start, wait this long for a window left open from last time
+
+[club]
+# Club head speed and path from the frames before impact. No stickers on the club.
+# Tested only on the simulator's club; a real one has not been seen yet.
+enabled = true
+threshold_dn = 6.0           # a pixel this far from the pre-swing picture is club
+blur_px = 1.0                # smoothing before matching, in crop pixels; 0 = none
+# The mat's grain is what is finer than this many crop pixels. Inside the club's
+# outline it is put back (see club.py). 0 = leave it.
+grain_px = 21
+shaft_mm = 14.0              # anything narrower than this is shaft, not head
+part_fraction = 0.4          # nor is a piece smaller than this share of the biggest
+# The head is the rows where the club is at least this share as deep, along the
+# target line, as where it is deepest. A stub of shaft is shallower.
+row_fraction = 0.6
+# At the ball, the head's middle is within this of the ball's line; further back,
+# wider by what max_path_deg allows.
+band_mm = 70.0
+min_column_px = 3            # head pixels a column needs to count as head
+min_area_px = 150            # head pixels a frame needs to be used
+# The fine match looks this far around the rough step: search_px at least, or this
+# fraction of one frame's movement if that is more.
+search_px = 4
+search_fraction = 0.2
+max_path_deg = 15.0          # the steepest path across the target line that is looked for
+min_span_px = 12             # a head showing fewer columns than this is too little to match
+heights_mm = [0.0, 120.0]    # the top of the head is between these
+stereo_slack_px = 3          # looked for this far off the line those heights give
+max_ray_gap_mm = 15.0        # the two cameras' matches must meet this closely
+min_score = 0.5              # a step with a match worse than this (0..1) is not used
+# What is believed. Anything outside these is left out of the result.
+max_spread = 0.08            # disagreement between steps, as a fraction of the speed
+# The attack angle comes from a change in height of a few mm, which one step
+# between two frames does not give well enough. With fewer steps than this it
+# is left out. A fast swing is in view for two frames only: one step.
+attack_min_steps = 2
+min_speed_mps = 5.0
+max_speed_mps = 75.0
+min_smash = 0.8              # ball speed / club speed
+max_smash = 1.75
+# Face angle is estimated, not seen: the ball starts this share of the way from the
+# club's path to where the face points (about 0.85 driver, 0.75 irons).
+face_share = 0.8
+
 [sinks.opengolfsim]
 enabled = true
 host = "127.0.0.1"
 port = 3111
 
-# Which way OpenGolfSim treats a positive angle. NOT YET VERIFIED: its docs don't
-# give the sign of horizontalLaunchAngle, and show spinAxis only in an example
-# comment ("positive = hook/left"). Check with:
+# Which way OpenGolfSim treats a positive angle. Confirmed by watching fake shots in
+# the app's hitting range on 2026-12-13: a negative horizontalLaunchAngle starts the
+# ball left, and a negative spinAxis curves it left. (The app's documentation gives
+# no sign for the first, and its example comment for the second says the opposite.)
+# To check again after an app update:
 #   uv run kestrel-fake-shot --hla 5 --axis 10
-# The ball should start left and curve left. If not, flip the value here.
+# The ball should start left and curve further left.
 hla_positive = "right"
-spin_axis_positive = "left"
+spin_axis_positive = "right"
 
 # Sent when a shot has no measured spin.
 fallback_spin_rpm = 2500.0
+
+# The app (as of 2026-12-13) reads whatever arrives together as ONE JSON document:
+# two messages in the same packet are both rejected. So messages are sent this far
+# apart, and a shot the app rejects or does not repeat back is dealt with below.
+send_gap_s = 0.1
+ack_timeout_s = 1.0      # wait this long for the app to repeat the shot back
 
 [sinks.gspro]
 # GSPro Open Connect v1. Off by default: NOT YET TRIED against GSPro. Both outputs
@@ -30,6 +98,11 @@ device_id = "kestrel"
 hla_positive = "right"
 spin_axis_positive = "right"
 fallback_spin_rpm = 2500.0
+# Club data, when the shot has it: speed, path, angle of attack and face to target.
+# Path and face use the same sign as hla_positive. The face angle is an estimate
+# from the path and the ball's start direction (see [club]); GSPro cannot be told so.
+club_data = true
+estimated_face = true
 heartbeat_s = 5.0
 
 connect_timeout_s = 3.0

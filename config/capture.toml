@@ -112,6 +112,27 @@ putt_clubs = ["PT", "PUTTER", "PUTT"]
 post_impact_ms = 600.0       # a putt is followed this long, or until it leaves both views
 frame_stride = 8             # after impact, every Nth frame goes into the bundle
 
+[club]
+# The club head on its way to the ball, sent with the shot for club speed and path.
+# For each camera: the ground the head comes through in the last frames before
+# impact, reduced, and the same ground before the swing. Not sent for a putt.
+enabled = true
+frames = 8                   # frames before impact that are looked at
+max_sent = 4                 # of those showing the club, at most this many go in, spread out
+# The picture of the ground before the swing: the mean of ground_frames frames from
+# ground_ms before impact, when the club is still far away on its way down.
+ground_ms = 100.0
+ground_frames = 4
+scale = 2                    # sent reduced by this factor each way
+reach_mm = 300.0             # the area starts this far uprange of the ball,
+ahead_mm = 30.0              # ends this far past it,
+half_width_mm = 110.0        # and is this wide to each side of it
+# A frame goes in only if the club is in it: at least min_changed_px reduced pixels
+# differ from the pre-swing picture by more than threshold_dn. By the same measure,
+# nothing is sent if something was already moving in that picture.
+threshold_dn = 8.0
+min_changed_px = 60
+
 [record]
 # Keeping the raw strips of both cameras around each shot, so that real shots can be
 # played back through the daemon later (kestrel-capture --recording <folder>).
@@ -122,6 +143,17 @@ post_ms = 10.0               # kept after the shot is closed
 disturbances = false         # also record when the ball was disturbed but not struck
 max_frames = 160             # per camera in one recording (220 MB); a slow putt is cut short
 max_total_mb = 2000.0        # recording stops when the folder holds this much (a shot is about 75 MB)
+
+[clip]
+# The impact replay clip: one camera's whole strip, reduced, sent to the PC after the
+# shot so that it never delays the ball data. For watching, not for measuring.
+enabled = true
+camera = 0
+scale = 2                    # the strip is reduced by this much each way (720 x 240)
+pre_frames = 8               # before impact: the ball at rest and the club arriving
+post_frames = 16             # at least this many after impact, for the follow-through
+max_frames = 32              # a longer shot (a putt) is thinned to every Nth frame
+wait_s = 0.3                 # how long to wait for the last frames before giving up
 
 [replay]
 # Playing a raw recording back through the daemon.

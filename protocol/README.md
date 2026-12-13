@@ -22,8 +22,10 @@ One frame:
 | payload | raw bytes | image patches, Mono8; may be empty |
 
 - Message types: `hello`, `status`, `shot`, `replay` (Pi → PC); `set_mode`, `config` (PC → Pi). Fields are defined in `src/kestrel/protocol/messages.py` and `schemas/pi-pc-v1.schema.json`.
+- `replay` is the impact clip for the replay page: its header says which shot and camera, the size and number of frames, the clip's frame rate, where it lies on the sensor and by how much it is reduced, and which frame is impact; the payload is `n_frames * width * height` bytes of Mono8. It follows the `shot` it belongs to. (The place and timing fields came with version 1.1.)
 - A receiver rejects a major version it doesn't know. Within a major version, unknown fields are ignored, so a minor version may add fields.
-- In a `shot`, each crop gives `x`, `y`, `w`, `h` in **full-sensor pixel coordinates** and the `offset` and `length` of its pixels in the payload. A crop's `kind` is `ball`, `club` or `background`. There is one `background` crop per camera: the region the ball crops cover, as it looked just before the shot (the average of a few frames). The analysis subtracts it, so it must cover every ball crop of that camera.
+- In a `shot`, each crop gives `x`, `y`, `w`, `h` in **full-sensor pixel coordinates** and the `offset` and `length` of its pixels in the payload. A crop's `kind` is `ball`, `club`, `club_background` or `background`. There is one `background` crop per camera: the region the ball crops cover, as it looked just before the shot (the average of a few frames). The analysis subtracts it, so it must cover every ball crop of that camera.
+- `club` crops show the ground the club head comes through in the last frames before impact, and `club_background` the same ground before the swing: one per camera, carried on the bundle's first frame though it was taken earlier. Both are reduced. A crop's `scale` is the number of sensor pixels per crop pixel each way, so the crop covers `w * scale` by `h * scale` sensor pixels from (`x`, `y`), and each of its pixels is the mean of a block. (Version 1.2. A crop without `scale` is at full size.)
 - A `.kshot` file is exactly one `shot` frame. `kestrel.protocol.bundle.ShotBundle` loads and saves them.
 
 ## Pi ↔ STM32 (USB CDC serial)

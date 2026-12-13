@@ -13,15 +13,21 @@ class OpenGolfSimConfig(Section):
     enabled: bool = True
     host: str = "127.0.0.1"
     port: int = 3111
-    # Which way OpenGolfSim treats a positive value. Its docs do not state the sign of
-    # horizontalLaunchAngle, and give spinAxis only in an example comment. Confirm both
-    # with `kestrel-fake-shot` and correct them in config/analysis.toml.
+    # Which way OpenGolfSim treats a positive value. Both were confirmed by watching
+    # fake shots in the app on 2026-12-13. Its docs do not state the sign of
+    # horizontalLaunchAngle, and their example comment for spinAxis says the opposite.
     hla_positive: Side = "right"
-    spin_axis_positive: Side = "left"
+    spin_axis_positive: Side = "right"
     # Sent when a shot has no measured spin.
     fallback_spin_rpm: float = 2500.0
     connect_timeout_s: float = 3.0
     reconnect_s: float = 2.0
+    # The app reads whatever arrives together as one JSON document and rejects two
+    # messages that arrive in the same packet, so messages are sent this far apart.
+    send_gap_s: float = 0.1
+    # The app repeats a shot it has taken. Wait this long for that; a shot the app
+    # rejects is sent once more.
+    ack_timeout_s: float = 1.0
 
 
 class GSProConfig(Section):
@@ -36,6 +42,9 @@ class GSProConfig(Section):
     hla_positive: Side = "right"
     spin_axis_positive: Side = "right"
     fallback_spin_rpm: float = 2500.0  # sent when a shot has no measured spin
+    # Club data, when the shot has it. Path and face use the same sign as hla_positive.
+    club_data: bool = True
+    estimated_face: bool = True  # also send a face angle that was estimated, not seen
     heartbeat_s: float = 5.0
     connect_timeout_s: float = 3.0
     reconnect_s: float = 2.0
@@ -196,13 +205,77 @@ class ServiceConfig(Section):
     workers: int = 0
 
 
+class ViewerConfig(Section):
+    """The replay page (viewer.py): the numbers and a slow-motion clip of the last shot."""
+
+    enabled: bool = True
+    host: str = "127.0.0.1"  # "0.0.0.0" lets other devices on the network watch; no login
+    port: int = 5379
+    keep_shots: int = 12  # shots, with their clips, kept for the page
+    playback_fps: float = 10.0  # clip frames shown per second
+    units: Literal["imperial", "metric"] = "imperial"  # mph and yards, or m/s and metres
+    # The page in a bare browser window (Edge or Chrome) that the service opens at the
+    # same place every time it starts. The window closes itself when the service stops.
+    open_window: bool = True
+    browser: str = ""  # path of the browser; "" = find Edge, then Chrome
+    window: tuple[int, int, int, int] = (40, 40, 900, 560)  # x, y, width, height in pixels
+    # At start, wait this long for a window left open from last time before opening one.
+    reuse_wait_s: float = 4.0
+
+
+class ClubConfig(Section):
+    """Club head speed and path from the frames before impact (club.py). No stickers."""
+
+    enabled: bool = True
+    threshold_dn: float = 6.0  # a pixel this far from the pre-swing picture is club
+    blur_px: float = 1.0  # smoothing before matching, in crop pixels; 0 = none
+    # The mat's grain is what is finer than this many crop pixels. Inside the club's
+    # outline it is put back (see club.py). 0 = leave it.
+    grain_px: int = 21
+    shaft_mm: float = 14.0  # anything narrower than this is shaft, not head
+    part_fraction: float = 0.4  # nor is a piece smaller than this share of the biggest
+    # The head is the rows where the club is at least this share as deep, along the
+    # target line, as where it is deepest. A stub of shaft is shallower.
+    row_fraction: float = 0.6
+    # At the ball, the head's middle is within this of the ball's line; further
+    # back, wider by what `max_path_deg` allows.
+    band_mm: float = 70.0
+    min_column_px: int = 3  # head pixels a column needs to count as head
+    min_area_px: int = 150  # head pixels a frame needs to be used
+    # The fine match looks this far around the rough step: `search_px` at least, or
+    # this fraction of one frame's movement if that is more.
+    search_px: int = 4
+    search_fraction: float = 0.2
+    max_path_deg: float = 15.0  # the steepest path across the target line that is looked for
+    min_span_px: int = 12  # a head showing fewer columns than this is too little to match
+    heights_mm: tuple[float, float] = (0.0, 120.0)  # the top of the head is between these
+    stereo_slack_px: int = 3  # looked for this far off the line those heights give
+    max_ray_gap_mm: float = 15.0  # the two cameras' matches must meet this closely
+    min_score: float = 0.5  # a step with a match worse than this (0..1) is not used
+    # What is believed. Anything outside these is left out of the result.
+    max_spread: float = 0.08  # disagreement between steps, as a fraction of the speed
+    # The attack angle comes from a change in height of a few mm, which one step
+    # between two frames does not give well enough. With fewer steps than this it
+    # is left out. A fast swing is in view for two frames only: one step.
+    attack_min_steps: int = 2
+    min_speed_mps: float = 5.0
+    max_speed_mps: float = 75.0
+    min_smash: float = 0.8  # ball speed / club speed
+    max_smash: float = 1.75
+    # Face angle is estimated, not seen: the ball starts this share of the way from
+    # the club's path to where the face points (about 0.85 driver, 0.75 irons).
+    face_share: float = 0.8
+
+
 class AnalysisConfig(Section):
     service: ServiceConfig = msgspec.field(default_factory=ServiceConfig)
+    viewer: ViewerConfig = msgspec.field(default_factory=ViewerConfig)
     ball: BallDetectConfig = msgspec.field(default_factory=BallDetectConfig)
     stereo: StereoConfig = msgspec.field(default_factory=StereoConfig)
     launch: LaunchConfig = msgspec.field(default_factory=LaunchConfig)
     putt: PuttConfig = msgspec.field(default_factory=PuttConfig)
     spin: SpinConfig = msgspec.field(default_factory=SpinConfig)
+    club: ClubConfig = msgspec.field(default_factory=ClubConfig)
     sinks: SinksConfig = msgspec.field(default_factory=SinksConfig)
 
 

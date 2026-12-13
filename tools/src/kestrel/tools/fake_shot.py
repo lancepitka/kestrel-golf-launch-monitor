@@ -6,8 +6,11 @@ hardware exists. Angles on the command line use kestrel's own convention:
     --hla   positive = the ball starts LEFT of the target line
     --axis  positive = the ball curves LEFT (a draw for a right-hander)
 
-Watch the shot in the simulator. If it starts or curves the wrong way, flip
-hla_positive or spin_axis_positive under [sinks.opengolfsim] in config/analysis.toml.
+Watch the shot in the simulator, on a screen where balls fly (OpenGolfSim's hitting
+range; its shot data screen takes the shot but shows no flight). If it starts or
+curves the wrong way, flip hla_positive or spin_axis_positive under
+[sinks.opengolfsim] in config/analysis.toml. Both were confirmed for OpenGolfSim on
+2026-12-13.
 
 --sink gspro sends to GSPro (Open Connect v1, port 921) instead; its settings are
 under [sinks.gspro].
@@ -121,6 +124,11 @@ async def run(args: argparse.Namespace) -> int:
             f"  spin axis        {ball.spin_axis_deg:+.1f} deg = curves {_side(ball.spin_axis_deg)}"
             f"   (sent {sent_axis})"
         )
+        if not to_gspro:
+            if sink.acknowledged:
+                print("OpenGolfSim took the shot (it repeated it back).")
+            else:
+                print("OpenGolfSim did NOT acknowledge the shot; it may not have been taken.")
         try:
             await asyncio.wait_for(got_reply.wait(), args.wait)
             if to_gspro:
@@ -128,7 +136,8 @@ async def run(args: argparse.Namespace) -> int:
             else:
                 print(f"Simulator result: {replies[-1].get('result')}")
         except TimeoutError:
-            print(f"No answer from {name} within {args.wait:.0f} s.")
+            what = "answer" if to_gspro else "result message"
+            print(f"No {what} from {name} within {args.wait:.0f} s.")
         if sink.club is not None:
             print(f"Club selected in the simulator: {sink.club.name} ({sink.club.id})")
         return 0

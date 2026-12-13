@@ -38,7 +38,7 @@
         "version": {
           "default": [
             1,
-            0
+            2
           ],
           "items": false,
           "maxItems": 2,
@@ -72,6 +72,10 @@
           "type": "integer"
         },
         "offset": {
+          "type": "integer"
+        },
+        "scale": {
+          "default": 1,
           "type": "integer"
         },
         "w": {
@@ -157,7 +161,7 @@
         "version": {
           "default": [
             1,
-            0
+            2
           ],
           "items": false,
           "maxItems": 2,
@@ -182,9 +186,13 @@
       "type": "object"
     },
     "Replay": {
-      "description": "A short downsampled clip for the impact replay. The payload is n_frames * w * h.",
+      "description": "A short reduced clip of a shot, for people to watch. Sent after the shot.\n\nThe payload is n_frames * width * height bytes of Mono8, frame after frame.",
       "properties": {
         "camera": {
+          "type": "integer"
+        },
+        "first_frame": {
+          "default": 0,
           "type": "integer"
         },
         "fps": {
@@ -193,11 +201,23 @@
         "height": {
           "type": "integer"
         },
+        "impact": {
+          "default": 0,
+          "type": "integer"
+        },
         "n_frames": {
+          "type": "integer"
+        },
+        "scale": {
+          "default": 1,
           "type": "integer"
         },
         "shot_id": {
           "type": "string"
+        },
+        "stride": {
+          "default": 1,
+          "type": "integer"
         },
         "type": {
           "enum": [
@@ -207,7 +227,7 @@
         "version": {
           "default": [
             1,
-            0
+            2
           ],
           "items": false,
           "maxItems": 2,
@@ -223,6 +243,14 @@
           "type": "array"
         },
         "width": {
+          "type": "integer"
+        },
+        "x": {
+          "default": 0,
+          "type": "integer"
+        },
+        "y": {
+          "default": 0,
           "type": "integer"
         }
       },
@@ -257,7 +285,7 @@
         "version": {
           "default": [
             1,
-            0
+            2
           ],
           "items": false,
           "maxItems": 2,
@@ -320,7 +348,7 @@
         "version": {
           "default": [
             1,
-            0
+            2
           ],
           "items": false,
           "maxItems": 2,
@@ -378,7 +406,7 @@
         "version": {
           "default": [
             1,
-            0
+            2
           ],
           "items": false,
           "maxItems": 2,

@@ -13,7 +13,9 @@ objects written one after another, with nothing in between.
 NOT VERIFIED against GSPro. Units and signs are not in GSPro's own description; the
 defaults here follow the convention other launch monitor connectors use (mph, rpm,
 degrees, HLA positive = right, SpinAxis positive = right). Check with
-`kestrel-fake-shot --sink gspro` before trusting them. Club data is not sent yet.
+`kestrel-fake-shot --sink gspro` before trusting them. Club data goes in the same
+message as the ball when the shot has it; path and face are taken to have the same
+sign as the launch direction, which is as unconfirmed as the rest.
 """
 
 import asyncio
@@ -25,7 +27,7 @@ from collections.abc import Callable
 from typing import Any
 
 from kestrel.protocol.messages import MODE_PUTT
-from kestrel.protocol.result import MPS_PER_MPH, ShotResult
+from kestrel.protocol.result import MPS_PER_MPH, ClubDelivery, ShotResult
 
 from ..config import GSProConfig
 from .base import ClubSelection, ShotSink, SinkError
@@ -35,10 +37,10 @@ log = logging.getLogger(__name__)
 _BUFFER_LIMIT = 1024 * 1024
 
 
-def options(*, ball: bool, ready: bool, heartbeat: bool) -> dict[str, bool]:
+def options(*, ball: bool, ready: bool, heartbeat: bool, club: bool = False) -> dict[str, bool]:
     return {
         "ContainsBallData": ball,
-        "ContainsClubData": False,
+        "ContainsClubData": club,
         "LaunchMonitorIsReady": ready,
         "LaunchMonitorBallDetected": ready,
         "IsHeartBeat": heartbeat,
@@ -54,6 +56,27 @@ def envelope(cfg: GSProConfig, shot_number: int) -> dict[str, Any]:
     }
 
 
+def club_data(club: ClubDelivery, cfg: GSProConfig) -> dict[str, float]:
+    """Open Connect club data (mph, degrees). What was not measured is sent as zero."""
+    sign = 1.0 if cfg.hla_positive == "left" else -1.0
+    speed = 0.0 if club.speed_mps is None else round(club.speed_mps / MPS_PER_MPH, 2)
+    face = club.face_deg
+    if club.face_estimated and not cfg.estimated_face:
+        face = None
+    return {
+        "Speed": speed,
+        "AngleOfAttack": 0.0 if club.attack_deg is None else round(club.attack_deg, 2),
+        "FaceToTarget": 0.0 if face is None else round(sign * face, 2),
+        "Lie": 0.0,
+        "Loft": 0.0,
+        "Path": 0.0 if club.path_deg is None else round(sign * club.path_deg, 2),
+        "SpeedAtImpact": speed,
+        "VerticalFaceImpact": 0.0,
+        "HorizontalFaceImpact": 0.0,
+        "ClosureRate": 0.0,
+    }
+
+
 def shot_message(result: ShotResult, cfg: GSProConfig, shot_number: int) -> dict[str, Any]:
     """Convert a result to an Open Connect shot (mph, degrees, rpm)."""
     ball = result.ball
@@ -65,8 +88,10 @@ def shot_message(result: ShotResult, cfg: GSProConfig, shot_number: int) -> dict
     else:
         spin = ball.total_spin_rpm
         axis = ball.spin_axis_deg if cfg.spin_axis_positive == "left" else -ball.spin_axis_deg
+    club = result.club if cfg.club_data and result.mode != MODE_PUTT else None
     return {
         **envelope(cfg, shot_number),
+        **({} if club is None else {"ClubData": club_data(club, cfg)}),
         "BallData": {
             "Speed": round(ball.speed_mps / MPS_PER_MPH, 2),
             "SpinAxis": round(axis, 2),
@@ -76,7 +101,7 @@ def shot_message(result: ShotResult, cfg: GSProConfig, shot_number: int) -> dict
             "HLA": round(hla, 2),
             "VLA": round(ball.vla_deg, 2),
         },
-        "ShotDataOptions": options(ball=True, ready=True, heartbeat=False),
+        "ShotDataOptions": options(ball=True, ready=True, heartbeat=False, club=club is not None),
     }
 
 

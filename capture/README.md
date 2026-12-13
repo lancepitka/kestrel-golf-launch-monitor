@@ -28,11 +28,12 @@ Settings are in `config/capture.toml`. The daemon needs the unit's calibration f
 | `ring.py` | A ring buffer of frames per camera, indexed by trigger number, and the numbering of frames. |
 | `detect.py` | Finding a ball at rest, and noticing that it has been disturbed. |
 | `monitor.py` | The state machine: no ball, settling, ready, tracking a struck ball. No threads and no I/O, so it is tested on drawn frames. |
-| `shot.py` | Cutting the crops for a shot bundle out of the ring buffers. |
+| `shot.py` | Cutting the crops for a shot bundle out of the ring buffers: the ball, the background, and the club's approach. |
 | `link.py` | The TCP link to the analysis service, with reconnects. |
 | `daemon.py` | Threads and the main loop that tie the above together. |
 | `geometry.py` | Where the rest point and a ball appear in each camera's strip, from the calibration file. NumPy only, so the Pi does not need OpenCV. |
 | `backends/galaxy.py` | The Daheng cameras as `FrameSource`s, set up as notes 10.6 say, and the control board's serial port. **Not yet run against a camera.** |
+| `clip.py` | The impact replay clip: one camera's strip, reduced, sent to the PC after the shot for the replay page. |
 | `record.py` | Keeping the raw strips around a shot: the recording's format, and copying it out of the ring buffers. |
 | `backends/replay.py` | A recording played back as the hardware: two cameras and a stand-in control board. |
 | `grab.py` | `kestrel-grab`: still pictures for calibration (`view`, `room`: the full sensor, into a session folder) and for the ball check (`strip`). |
@@ -47,9 +48,15 @@ Settings are in `config/capture.toml`. The daemon needs the unit's calibration f
 
 **Shot.** A shot is closed when the ball has been out of both views for three frames, or 60 ms after impact, whichever comes first. The bundle holds frames from 30 ms before impact: three crops of the ball at rest, a crop around the ball in every flight frame, and one averaged background crop per camera. A drive is sent about 35 ms after impact.
 
+**Club crops.** The club is kept out of the ball crops, so a full shot carries its approach separately, for club data: the ground from 300 mm behind the ball to 30 mm past it, 110 mm to each side, at half size (`[club]` in the config). The daemon looks at the eight frames before impact, keeps those in which both cameras show something there, and sends at most four, spread from the earliest to the last, plus the same ground as it was 100 ms before impact. A driver head is in view for two frames, a chip for all four. They add a quarter to half a megabyte to a bundle. Nothing is sent unless that earlier ground was still and at least two frames show the club in both cameras.
+
 **Flash mode.** The PC passes on the club selected in the golf simulator. Wedges get one flash per frame, everything else two (`[modes]` in the config). Changing mode restarts the trigger train. A putter switches to **putting mode**: one flash per frame at the usual frame rate, the ball followed for up to 600 ms instead of 60 (or until it has left both views), and only every 8th frame after impact sent to the PC (`[putt]` in the config). Lowering the frame rate for putts, which the notes allow, is not done.
 
 **Faults.** A latched fault on the control board (the strobe's overcurrent trip) stops the daemon reporting ready. It is not cleared automatically, except once at startup. The PC can clear it with a `Config` message containing `clear_fault`.
+
+## The replay clip
+
+After each shot the daemon sends a short film of it for the replay page on the PC (`analysis/README.md`): camera 0's whole strip at half size, from 8 frames before impact to 16 after, 25 frames and about 4 MB. A putt is thinned to every Nth frame to stay within 32. It is cut from the ring after the shot bundle has gone, in the background, so it never delays the ball data. `[clip]` in `config/capture.toml` sets the camera, the reduction and the length, or turns it off. Not yet timed on the Pi.
 
 ## Raw recordings and replay
 
@@ -74,7 +81,7 @@ On the simulated rig only `strip` works (the simulated cameras deliver strips; `
 ## Not done yet
 
 - `--backend galaxy` has never met a camera. The list of things to check on the first one is at the top of `backends/galaxy.py`: feature names and values, the timestamp's unit, that FrameID counts every exposed frame, and the OffsetY step. It needs `gxipy`, which comes with the Galaxy SDK from VA Imaging's customer downloads page, and `controller_port` set in `config/capture.toml`.
-- Club crops, for club data. The club is kept out of the ball crops and nothing else is sent of it.
+- Club crops for a putt: the putter stands over the ball from address, so there is no picture of the ground without it.
 - Anything that leads the ball (a tee, a piece of mat) or a struck object that is not a ball is followed like a ball; the analysis has to reject it.
 - Replay requests from the PC.
 - Putting has only met a simulated ball, alone or with the simulator's putter following it.

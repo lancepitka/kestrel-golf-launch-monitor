@@ -4,6 +4,14 @@ when the real app is not running.
 It listens like the app does (TCP, one JSON object per line), records what it
 receives, sends `player` events, and answers each shot with a `result`. The carry
 in that result is a drag-free estimate, not a ball-flight model.
+
+Two things are copied from the app itself (seen 2026-12-13), not from its
+documentation: it reads whatever arrives together as one JSON document, and answers
+{"status": 400, "error": "Unable to parse payload"} when that is two messages; and
+it repeats a shot it has taken, with the ball speed in mph. The shapes of `player`
+and `result` are the app's too. One difference is deliberate: this sends `player`
+when a client connects and `result` at once, where the app sends both when the ball
+has come to rest, so that tests do not have to wait for a ball to land.
 """
 
 import asyncio
@@ -77,10 +85,21 @@ class FakeOpenGolfSim:
         return {
             "type": "player",
             "data": {
-                "playerId": 1,
-                "currentPosition": {"x": 0.0, "y": 0.0, "z": 0.0},
-                "club": {"name": name, "id": club_id, "distance": distance_m},
+                "player": {"name": "Player 1", "id": "fake-player", "clubs": []},
+                "currentPosition": [0, 0, 0],
+                "club": FakeOpenGolfSim._club(name, club_id, distance_m),
             },
+        }
+
+    @staticmethod
+    def _club(name: str, club_id: str, distance_m: float = 0.0) -> dict[str, Any]:
+        """A club as the app describes one: `name` is its short code."""
+        return {
+            "fullName": name,
+            "name": club_id,
+            "id": club_id,
+            "distance": distance_m,
+            "angle": 0.0,
         }
 
     async def _broadcast(self, message: dict[str, Any]) -> None:
@@ -101,8 +120,9 @@ class FakeOpenGolfSim:
             if self.club is not None:
                 writer.write(json.dumps(self._player_message(*self.club)).encode() + b"\n")
                 await writer.drain()
-            while line := await reader.readline():
-                await self._handle(line, writer)
+            # Like the app: each read is taken as one message, not split into lines.
+            while chunk := await reader.read(65536):
+                await self._handle(chunk, writer)
         except OSError:
             pass
         finally:
@@ -117,6 +137,8 @@ class FakeOpenGolfSim:
                 raise ValueError("not an object")
         except ValueError:
             self.bad_lines += 1
+            writer.write(b'{"status":400,"error":"Unable to parse payload"}\n')
+            await writer.drain()
             await self._notify()
             return
         self.received.append(message)
@@ -126,9 +148,18 @@ class FakeOpenGolfSim:
             self.device_status = message.get("status")
         elif message.get("type") == "shot":
             self.shots.append(message)
-            writer.write(json.dumps(self._result_message(message)).encode() + b"\n")
+            for reply in (self._echo(message), self._result_message(message)):
+                writer.write(json.dumps(reply).encode() + b"\n")
             await writer.drain()
         await self._notify()
+
+    @staticmethod
+    def _echo(message: dict[str, Any]) -> dict[str, Any]:
+        """The shot as the app repeats it: the same numbers, the ball speed in mph."""
+        shot = dict(message.get("shot", {}))
+        if message.get("unit", "imperial") == "metric" and "ballSpeed" in shot:
+            shot["ballSpeed"] = round(float(shot["ballSpeed"]) / 0.44704, 4)
+        return {"type": "shot", "shot": shot}
 
     def _result_message(self, message: dict[str, Any]) -> dict[str, Any]:
         shot = message.get("shot", {})
@@ -143,15 +174,15 @@ class FakeOpenGolfSim:
             "type": "result",
             "data": {
                 "result": {
+                    "apex": round((speed * math.sin(vla)) ** 2 / (2 * _G), 2),
+                    "lateral": round(carry * math.sin(hla), 2),  # negative = left, as sent
                     "carry": round(carry, 2),
-                    "height": round((speed * math.sin(vla)) ** 2 / (2 * _G), 2),
-                    "roll": 0.0,
                     "total": round(carry, 2),
-                    "lateral": round(carry * math.sin(hla), 2),
+                    "roll": 0.0,
                 },
-                "club": {"name": name, "id": club_id, "distance": 0.0},
-                "shot": shot,
-                "sessionId": "fake",
+                "club": self._club(name, club_id),
+                "shot": self._echo(message)["shot"] | {"id": len(self.shots)},
+                "sessionId": 1,
             },
         }
 

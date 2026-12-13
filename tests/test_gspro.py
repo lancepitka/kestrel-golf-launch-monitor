@@ -14,7 +14,8 @@ from kestrel.analysis.service import build_sinks
 from kestrel.analysis.sinks import gspro
 from kestrel.analysis.sinks.base import SinkError
 from kestrel.analysis.sinks.gspro import GSProSink
-from kestrel.protocol.result import BallLaunch, ShotResult
+from kestrel.protocol.messages import MODE_PUTT
+from kestrel.protocol.result import BallLaunch, ClubDelivery, ShotResult
 from kestrel.sim.gspro_server import FakeGSPro
 from kestrel.tools import fake_shot
 
@@ -60,6 +61,39 @@ def test_shot_message_units_and_signs():
     flipped = GSProConfig(hla_positive="left", spin_axis_positive="left")
     ball = gspro.shot_message(a_shot(), flipped, 1)["BallData"]
     assert ball["HLA"] == pytest.approx(3.0, abs=0.01) and ball["SideSpin"] > 0
+
+
+def test_club_data_goes_with_the_shot_when_it_was_measured():
+    shot = a_shot()
+    shot.club = ClubDelivery(
+        speed_mps=44.704, path_deg=2.0, attack_deg=-3.5, face_deg=1.5, face_estimated=True
+    )
+    message = gspro.shot_message(shot, GSProConfig(), 3)
+    assert message["ShotDataOptions"]["ContainsClubData"] is True
+    club = message["ClubData"]
+    assert club["Speed"] == pytest.approx(100.0, abs=0.01)  # mph
+    assert club["SpeedAtImpact"] == club["Speed"]
+    assert club["AngleOfAttack"] == pytest.approx(-3.5)
+    # Left is positive in kestrel; the convention assumed for GSPro is positive = right.
+    assert club["Path"] == pytest.approx(-2.0) and club["FaceToTarget"] == pytest.approx(-1.5)
+    # What kestrel does not measure is sent as zero.
+    assert club["Loft"] == club["Lie"] == club["ClosureRate"] == 0.0
+    json.dumps(message)
+
+    same_way = gspro.shot_message(shot, GSProConfig(hla_positive="left"), 3)["ClubData"]
+    assert same_way["Path"] == pytest.approx(2.0) and same_way["FaceToTarget"] == pytest.approx(1.5)
+
+    # The estimated face can be kept back, and so can all of it.
+    no_guess = gspro.shot_message(shot, GSProConfig(estimated_face=False), 3)["ClubData"]
+    assert no_guess["FaceToTarget"] == 0.0 and no_guess["Path"] == pytest.approx(-2.0)
+    without = gspro.shot_message(shot, GSProConfig(club_data=False), 3)
+    assert "ClubData" not in without and without["ShotDataOptions"]["ContainsClubData"] is False
+
+    # An attack angle that was left out goes as zero; a putt carries no club data.
+    shot.club = ClubDelivery(speed_mps=44.704, path_deg=2.0, face_deg=1.5, face_estimated=True)
+    assert gspro.shot_message(shot, GSProConfig(), 3)["ClubData"]["AngleOfAttack"] == 0.0
+    shot.mode = MODE_PUTT
+    assert "ClubData" not in gspro.shot_message(shot, GSProConfig(), 3)
 
 
 def test_a_shot_without_measured_spin_sends_the_fallback():

@@ -38,7 +38,12 @@ class ShotBundle:
         for cam in self.shot.cameras:
             for frame in cam.frames:
                 for crop in frame.crops:
-                    if crop.w <= 0 or crop.h <= 0 or crop.length != crop.w * crop.h:
+                    if (
+                        crop.scale < 1
+                        or crop.w <= 0
+                        or crop.h <= 0
+                        or crop.length != crop.w * crop.h
+                    ):
                         raise BundleError(f"crop {crop} has an inconsistent size")
                     if crop.offset < 0 or crop.offset + crop.length > size:
                         raise BundleError(f"crop {crop} runs outside the {size} byte payload")
@@ -105,13 +110,25 @@ class BundleBuilder:
         self._cameras[camera].frames.append(frame)
         return frame
 
-    def add_crop(self, frame: Frame, kind: str, x: int, y: int, pixels: np.ndarray) -> Crop:
-        """Append a patch. `x`, `y` are the patch's top-left in full-sensor coordinates."""
+    def add_crop(
+        self, frame: Frame, kind: str, x: int, y: int, pixels: np.ndarray, scale: int = 1
+    ) -> Crop:
+        """Append a patch. `x`, `y` are the patch's top-left in full-sensor coordinates.
+
+        `scale`: sensor pixels per pixel of the patch, for a patch that was reduced.
+        """
         if pixels.ndim != 2 or pixels.dtype != np.uint8:
             raise BundleError("patches must be 2-D uint8 (Mono8)")
         h, w = pixels.shape
         crop = Crop(
-            kind=kind, x=int(x), y=int(y), w=w, h=h, offset=len(self._payload), length=w * h
+            kind=kind,
+            x=int(x),
+            y=int(y),
+            w=w,
+            h=h,
+            offset=len(self._payload),
+            length=w * h,
+            scale=int(scale),
         )
         self._payload += np.ascontiguousarray(pixels).tobytes()
         frame.crops.append(crop)

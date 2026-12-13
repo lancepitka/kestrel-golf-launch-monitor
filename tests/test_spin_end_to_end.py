@@ -37,10 +37,10 @@ def test_driver_spin_two_flashes(sim, driver):
     # The whole vector, which includes spin about the direction of travel.
     assert np.linalg.norm(np.array(analysis.result.ball.spin_rpm) - launch.spin_rpm) < 150
 
-    # It reaches the simulator with OpenGolfSim's signs: axis positive = curving left.
+    # It reaches the simulator with OpenGolfSim's signs: axis positive = curving right.
     sent = shot_message(analysis.result, OpenGolfSimConfig())["shot"]
     assert sent["spinSpeed"] == pytest.approx(2800, rel=0.05)
-    assert sent["spinAxis"] == pytest.approx(5.0, abs=2.0)
+    assert sent["spinAxis"] == pytest.approx(-5.0, abs=2.0)
 
 
 def shot(sim, *, speed, vla, spin, axis, mode, seed, hla=0.0):

@@ -322,6 +322,7 @@ class BallMonitor:
                 calibration_id=self.calibration_id,
                 meta={"flight_frames": flying},
                 stride=self.cfg.putt.frame_stride if self.mode == MODE_PUTT else 1,
+                club=self.cfg.club,
             )
         except RingOverrun as exc:
             log.error("shot lost: %s", exc)

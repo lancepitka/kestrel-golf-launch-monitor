@@ -26,6 +26,7 @@ from datetime import UTC, datetime
 from kestrel.protocol import calibfile, messages
 from kestrel.protocol import controller as wire
 
+from .clip import build_clip, clip_indices
 from .config import CaptureConfig, ModeConfig
 from .controller import ControllerClient, ControllerError
 from .geometry import camera_views
@@ -104,6 +105,8 @@ class CaptureDaemon:
         self.last_shots: deque = deque(maxlen=max(1, cfg.shot.keep_last))
         self.recorder = Recorder(cfg.record)
         self._recording: asyncio.Task | None = None
+        self._clip: asyncio.Task | None = None
+        self.clips_sent = 0
         self._disturbances = 0
         # Called in the asyncio loop with every monitor event, before it is acted on.
         self.on_event = None
@@ -341,6 +344,7 @@ class CaptureDaemon:
                 await self._send_status(event)
             elif isinstance(event, ShotCaptured):
                 await self._deliver(event)
+                self._film(event)
                 self._record(
                     "shot", event.bundle.shot.shot_id, event.impact_index, event.closed_index
                 )
@@ -385,6 +389,53 @@ class CaptureDaemon:
                 log.exception("raw recording of %s failed", name)
 
         self._recording = asyncio.create_task(asyncio.to_thread(work), name="recording")
+
+    def _film(self, event: ShotCaptured) -> None:
+        """Send the replay clip of a shot, after the shot itself. Does not wait for it."""
+        cfg = self.cfg.clip
+        if not cfg.enabled or not self.link.connected:
+            return
+        if self._clip is not None and not self._clip.done():
+            log.warning("no replay clip of this shot: the last one is still being made")
+            return
+        camera = min(max(cfg.camera, 0), len(self.rings) - 1)
+        ring, view = self.rings[camera], self.views[camera]
+        shot_id = event.bundle.shot.shot_id
+        period_us = event.bundle.shot.timing.period_us
+        impact, closed = event.impact_index, event.closed_index
+        last = clip_indices(impact, closed, cfg)[0][-1]
+
+        async def work() -> None:
+            # The club is still going through when the ball has gone: wait for it.
+            deadline = time.monotonic() + cfg.wait_s
+            while ring.latest < last and time.monotonic() < deadline:
+                await asyncio.sleep(0.005)
+            try:
+                clip = await asyncio.to_thread(
+                    build_clip,
+                    ring,
+                    view,
+                    cfg,
+                    shot_id=shot_id,
+                    camera=camera,
+                    impact=impact,
+                    closed=closed,
+                    period_us=period_us,
+                )
+            except Exception:
+                log.exception("replay clip of %s failed", shot_id)
+                return
+            if clip is None:
+                log.warning("no replay clip of %s: its frames are no longer held", shot_id)
+            elif await self.link.send(*clip):
+                self.clips_sent += 1
+                log.debug(
+                        "replay clip of %s: %d frames of %d x %d, %.0f kB",
+                        shot_id, clip[0].n_frames, clip[0].width, clip[0].height,
+                        len(clip[1]) / 1024,
+                    )  # fmt: skip
+
+        self._clip = asyncio.create_task(work(), name="clip")
 
     async def _deliver(self, event: ShotCaptured) -> None:
         bundle = event.bundle
@@ -508,6 +559,9 @@ class CaptureDaemon:
                     camera.stop()
             for thread in self._threads:
                 await asyncio.to_thread(thread.join, 2.0)
-            if self._recording is not None:
-                await asyncio.gather(self._recording, return_exceptions=True)
+            if self._clip is not None:
+                self._clip.cancel()
+            for pending in (self._recording, self._clip):
+                if pending is not None:
+                    await asyncio.gather(pending, return_exceptions=True)
             self.controller.close()

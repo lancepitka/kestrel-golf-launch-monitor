@@ -21,13 +21,14 @@ import msgspec
 from kestrel.calibration.model import StereoRig
 from kestrel.protocol import calibfile, framing, messages
 from kestrel.protocol.bundle import BundleError, ShotBundle
-from kestrel.protocol.result import ShotResult
+from kestrel.protocol.result import MPS_PER_MPH, ShotResult
 
 from .config import AnalysisConfig
 from .pipeline import ShotRejected, analyse
 from .sinks.base import ClubSelection, ShotSink, SinkError
 from .sinks.gspro import GSProSink
 from .sinks.opengolfsim import OpenGolfSimSink
+from .viewer import Viewer
 
 log = logging.getLogger(__name__)
 
@@ -91,12 +92,14 @@ class AnalysisService:
         *,
         executor: Executor | None = None,
         on_result: Callable[[ShotResult | None, ShotBundle], None] | None = None,
+        viewer: Viewer | None = None,
     ) -> None:
         self.cfg = cfg
         self.rig = rig
         self.sinks = sinks
         self.executor = executor
         self.on_result = on_result
+        self.viewer = viewer  # the replay page, if there is one; started and stopped by the caller
         self.club: ClubSelection | None = None
         self.results: list[ShotResult] = []
         self._server: asyncio.Server | None = None
@@ -107,6 +110,8 @@ class AnalysisService:
         self._told_ready: bool | None = None
         for sink in sinks:
             sink.on_club = self._on_club
+            if viewer is not None and getattr(sink, "on_result", self) is None:
+                sink.on_result = self._on_flight  # what the simulator made of a shot
 
     @property
     def port(self) -> int:
@@ -160,8 +165,12 @@ class AnalysisService:
             result = analysis.result
         except ShotRejected as exc:
             log.warning("shot %s rejected: %s", shot_id, exc)
+            if self.viewer is not None:
+                self.viewer.shot_rejected(shot_id, str(exc))
         except Exception:
             log.exception("shot %s: the analysis failed", shot_id)
+            if self.viewer is not None:
+                self.viewer.shot_rejected(shot_id, "the analysis failed (see the service's log)")
         analysed = time.perf_counter()
 
         if result is not None:
@@ -171,11 +180,22 @@ class AnalysisService:
             spin = "no spin"
             if ball.spin_rpm is not None:
                 spin = f"spin {ball.total_spin_rpm:.0f} rpm, axis {ball.spin_axis_deg:+.1f} deg"
+            if result.club is not None:
+                club = result.club
+                attack = "not measured"
+                if club.attack_deg is not None:
+                    attack = f"{club.attack_deg:+.1f} deg"
+                spin += (
+                    f"; club {club.speed_mps / MPS_PER_MPH:.1f} mph, path {club.path_deg:+.1f} deg,"
+                    f" attack {attack}, face about {club.face_deg:+.1f} deg"
+                )
             log.info(
                 "shot %s: %.1f mph, launch %.1f deg, direction %+.1f deg, %s%s",
                 shot_id, ball.speed_mph, ball.vla_deg, ball.hla_deg, spin,
                 "" if result.quality.ok else f"  DOUBTFUL {result.quality.flags}",
             )  # fmt: skip
+            if self.viewer is not None:
+                self.viewer.shot_measured(result)
             if self.cfg.service.save_shots:
                 await loop.run_in_executor(None, self._save_result, result)
             if result.quality.ok:
@@ -219,8 +239,15 @@ class AnalysisService:
     def _on_club(self, club: ClubSelection) -> None:
         self.club = club
         log.info("club selected in the simulator: %s (%s)", club.name, club.id)
+        if self.viewer is not None:
+            self.viewer.set_club(club.name, club.id)
         for writer in list(self._peers):
             self._send(writer, self._set_mode())
+
+    def _on_flight(self, data: dict) -> None:
+        result = data.get("result")
+        if self.viewer is not None and isinstance(result, dict):
+            self.viewer.flight(result)
 
     def _set_mode(self) -> messages.SetMode:
         # The capture daemon picks the flash mode from the club (project notes 10.4).
@@ -236,6 +263,8 @@ class AnalysisService:
         """Tell the simulator whether a shot can be taken: the Pi is ready and no shot
         is still being measured. Sent only when it changes."""
         ready = self._pi_ready and self._measuring == 0
+        if self.viewer is not None:
+            self.viewer.set_ready(ready, bool(self._peers))
         if ready == self._told_ready:
             return
         self._told_ready = ready
@@ -276,6 +305,8 @@ class AnalysisService:
             if self.club is not None:
                 self._send(writer, self._set_mode())
             await writer.drain()
+            if self.viewer is not None:  # the page hears that the Pi is here
+                self.viewer.set_ready(self._pi_ready and self._measuring == 0, True)
 
             while True:
                 message, payload = await framing.read_frame(reader)
@@ -292,10 +323,15 @@ class AnalysisService:
                     # this moment, so the simulator is not told "ready" while the shot it
                     # is about to receive is still being worked out.
                     self._measuring += 1
+                    if self.viewer is not None:
+                        self.viewer.shot_received(message.shot_id, message.mode)
                     await self._update_ready()
                     task = asyncio.create_task(self._measure(bundle))
                     self._tasks.add(task)
                     task.add_done_callback(self._tasks.discard)
+                elif isinstance(message, messages.Replay):
+                    if self.viewer is not None:
+                        self.viewer.clip(message, bytes(payload))
                 else:
                     log.debug("ignoring %s from the Pi", type(message).__name__)
         except (asyncio.IncompleteReadError, ConnectionError):
@@ -313,11 +349,28 @@ class AnalysisService:
 async def run(cfg: AnalysisConfig, rig: StereoRig) -> None:
     """Run the service until cancelled."""
     pool = start_workers(cfg.service.workers)
-    service = AnalysisService(cfg, rig, build_sinks(cfg), executor=pool)
+    viewer = window = None  # window: the task that opens the replay window
+    if cfg.viewer.enabled:
+        viewer = Viewer(cfg.viewer)
+        try:
+            await viewer.start()
+        except OSError as exc:
+            log.error(
+                "no replay page: cannot listen on %s:%d (%s)",
+                cfg.viewer.host, cfg.viewer.port, exc,
+            )  # fmt: skip
+            viewer = None
+    service = AnalysisService(cfg, rig, build_sinks(cfg), executor=pool, viewer=viewer)
     await service.start()
+    if viewer is not None and cfg.viewer.open_window:
+        window = asyncio.create_task(viewer.ensure_window(), name="replay-window")
     try:
         await asyncio.Event().wait()
     finally:
+        if window is not None:
+            window.cancel()
         await service.stop()
+        if viewer is not None:
+            await viewer.stop()  # the replay window closes itself when told of this
         if pool is not None:
             pool.shutdown(cancel_futures=True)

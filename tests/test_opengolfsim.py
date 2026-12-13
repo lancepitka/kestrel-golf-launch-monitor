@@ -41,16 +41,17 @@ def test_shot_message_units_and_default_signs():
     assert shot["shot"]["ballSpeed"] == pytest.approx(70.0)
     assert shot["shot"]["verticalLaunchAngle"] == pytest.approx(12.0)
     assert shot["shot"]["spinSpeed"] == pytest.approx(2800.0)
-    # kestrel: +hla = left, +axis = curves left. Defaults: OpenGolfSim hla + = right, axis + = left.
+    # kestrel: +hla = left, +axis = curves left. OpenGolfSim: both positive = right
+    # (confirmed by watching fake shots in the app, 2026-12-13).
     assert shot["shot"]["horizontalLaunchAngle"] == pytest.approx(-3.0)
-    assert shot["shot"]["spinAxis"] == pytest.approx(8.0)
+    assert shot["shot"]["spinAxis"] == pytest.approx(-8.0)
 
 
 def test_shot_message_signs_follow_the_config():
-    cfg = OpenGolfSimConfig(hla_positive="left", spin_axis_positive="right")
+    cfg = OpenGolfSimConfig(hla_positive="left", spin_axis_positive="left")
     shot = shot_message(result(), cfg)["shot"]
     assert shot["horizontalLaunchAngle"] == pytest.approx(3.0)
-    assert shot["spinAxis"] == pytest.approx(-8.0)
+    assert shot["spinAxis"] == pytest.approx(8.0)
 
 
 def test_shot_message_clamps_to_the_documented_ranges():
@@ -59,7 +60,7 @@ def test_shot_message_clamps_to_the_documented_ranges():
     )
     assert shot["shot"]["verticalLaunchAngle"] == 0.0
     assert shot["shot"]["horizontalLaunchAngle"] == -45.0
-    assert shot["shot"]["spinAxis"] == -45.0
+    assert shot["shot"]["spinAxis"] == 45.0  # curving right, clamped
 
 
 def test_unmeasured_spin_uses_the_fallback():
@@ -114,7 +115,107 @@ def test_ready_shot_club_and_result_over_tcp():
     assert server.bad_lines == 0
     assert server.shots[0] == shot_message(result(), OpenGolfSimConfig())
     assert [(c.name, c.id) for c in clubs] == [("Driver", "DR"), ("Putter", "PT")]
-    assert results[0]["result"]["carry"] > 0
+    assert results[0]["result"]["carry"] > 0 and results[0]["result"]["apex"] > 0
+    assert clubs[0].raw == {
+        "fullName": "Driver",
+        "name": "DR",
+        "id": "DR",
+        "distance": 0.0,
+        "angle": 0.0,
+    }
+
+
+def test_messages_are_sent_one_at_a_time_because_the_app_cannot_split_them():
+    """Found with the real app: two messages in one packet are both thrown away."""
+
+    async def scenario():
+        server = FakeOpenGolfSim(club=None)
+        await server.start()
+        # What the app does with two messages that arrive together.
+        reader, writer = await asyncio.open_connection("127.0.0.1", server.port)
+        writer.write(b'{"type":"device","status":"ready"}\n{"type":"device","status":"busy"}\n')
+        await writer.drain()
+        refusal = json.loads(await reader.readline())
+        writer.close()
+        await writer.wait_closed()
+        assert refusal == {"status": 400, "error": "Unable to parse payload"}
+        assert server.received == [] and server.bad_lines == 1
+
+        # The client never gives it two together, however fast it is asked to send.
+        sink = OpenGolfSimSink(OpenGolfSimConfig(port=server.port, reconnect_s=0.05))
+        await sink.start()
+        assert await sink.wait_connected(5)
+        started = asyncio.get_running_loop().time()
+        await asyncio.gather(sink.set_ready(True), sink.send_shot(result()), sink.set_ready(False))
+        took = asyncio.get_running_loop().time() - started
+        await server.wait_for(lambda: len(server.received) == 3)
+        await sink.stop()
+        await server.stop()
+        return server, sink, took
+
+    server, sink, took = run(scenario())
+    assert server.bad_lines == 1 and sink.rejected == 0  # only the two sent together above
+    assert [m["type"] for m in server.received] == ["device", "shot", "device"]
+    assert took >= 0.19  # two gaps of 0.1 s
+
+
+def app_that_answers(*answers: bytes):
+    """A server that answers each message it is sent with the next of `answers`."""
+    received: list[dict] = []
+
+    async def handle(reader, writer):
+        replies = list(answers)
+        while chunk := await reader.read(65536):
+            received.append(json.loads(chunk))
+            if replies and (reply := replies.pop(0)):
+                writer.write(reply)
+                await writer.drain()
+        writer.close()
+
+    return received, handle
+
+
+REFUSAL = b'{"status":400,"error":"Unable to parse payload"}\n'
+REPEATED = b'{"type":"shot","shot":{"ballSpeed":156.5858}}\n'
+
+
+def send_one_shot(*answers: bytes, **settings):
+    async def scenario():
+        received, handle = app_that_answers(*answers)
+        server = await asyncio.start_server(handle, "127.0.0.1", 0)
+        port = server.sockets[0].getsockname()[1]
+        sink = OpenGolfSimSink(OpenGolfSimConfig(port=port, send_gap_s=0.01, **settings))
+        await sink.start()
+        assert await sink.wait_connected(5)
+        error = None
+        try:
+            await sink.send_shot(result())
+        except SinkError as exc:
+            error = exc
+        await sink.stop()
+        server.close()
+        await server.wait_closed()
+        return received, sink, error
+
+    return run(scenario())
+
+
+def test_a_shot_the_app_rejects_is_sent_again():
+    received, sink, error = send_one_shot(REFUSAL, REPEATED)
+    assert error is None and sink.rejected == 1
+    assert [m["type"] for m in received] == ["shot", "shot"] and received[0] == received[1]
+
+
+def test_a_shot_rejected_twice_is_reported():
+    received, sink, error = send_one_shot(REFUSAL, REFUSAL)
+    assert "rejected the shot twice" in str(error) and len(received) == 2
+
+
+def test_a_shot_that_is_not_repeated_back_is_sent_once_and_warned_about(caplog):
+    # An app that says nothing: the shot is not sent twice, and it is not an error.
+    received, sink, error = send_one_shot(b"", ack_timeout_s=0.2)
+    assert error is None and len(received) == 1
+    assert "did not repeat it back" in caplog.text
 
 
 def test_send_fails_cleanly_when_not_connected_then_reconnects():
@@ -206,7 +307,7 @@ def test_fake_shot_command(capsys):
     sent = server.shots[0]["shot"]
     assert sent["ballSpeed"] == pytest.approx(150 * 0.44704, abs=1e-3)
     assert sent["horizontalLaunchAngle"] == pytest.approx(-5.0)
-    assert sent["spinAxis"] == pytest.approx(10.0)
+    assert sent["spinAxis"] == pytest.approx(-10.0)
     assert "= left" in out and "curves left" in out and "Simulator result" in out
     assert json.dumps(sent)  # plain JSON types only
 

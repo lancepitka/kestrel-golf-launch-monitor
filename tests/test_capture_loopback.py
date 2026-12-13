@@ -7,13 +7,16 @@ service and a stand-in OpenGolfSim, which is the whole chain on one machine.
 
 import asyncio
 import functools
+import urllib.request
+from urllib.parse import quote
 
 import numpy as np
 import pytest
 
-from kestrel.analysis.config import AnalysisConfig
+from kestrel.analysis.config import AnalysisConfig, ViewerConfig
 from kestrel.analysis.pipeline import analyse
 from kestrel.analysis.service import AnalysisService, build_sinks
+from kestrel.analysis.viewer import Viewer
 from kestrel.capture.config import CaptureConfig
 from kestrel.capture.daemon import CaptureDaemon, HardwareMismatch, choose_mode
 from kestrel.capture.geometry import camera_views
@@ -322,6 +325,13 @@ async def test_a_strobe_fault_stops_shots_until_it_is_cleared(sim):
         assert_measured(loop.measure(shot), truth)
 
 
+def fetch(url: str) -> bytes:
+    """GET a URL on this machine, whatever proxy the system is set up with."""
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    with opener.open(url, timeout=5) as response:
+        return response.read()
+
+
 @scenario
 async def test_the_whole_chain_from_mat_to_simulator(sim, tmp_path):
     """Simulated rig -> capture daemon -> analysis service -> stand-in OpenGolfSim."""
@@ -334,8 +344,14 @@ async def test_the_whole_chain_from_mat_to_simulator(sim, tmp_path):
     cfg.sinks.opengolfsim.port = ogs.port
     cfg.sinks.opengolfsim.reconnect_s = 0.1
     results: list = []
+    viewer = Viewer(ViewerConfig(port=0))  # the replay page, on any free port
+    await viewer.start()
     service = AnalysisService(
-        cfg, sim.truth, build_sinks(cfg), on_result=lambda result, bundle: results.append(result)
+        cfg,
+        sim.truth,
+        build_sinks(cfg),
+        on_result=lambda result, bundle: results.append(result),
+        viewer=viewer,
     )
     await service.start()
     try:
@@ -360,7 +376,7 @@ async def test_the_whole_chain_from_mat_to_simulator(sim, tmp_path):
             assert sent["horizontalLaunchAngle"] == pytest.approx(-chip.hla_deg, abs=0.5)
             # Spin from the marks on the ball: 3000 rpm, axis tilted 4 degrees.
             assert sent["spinSpeed"] == pytest.approx(3000, rel=0.05)
-            assert sent["spinAxis"] == pytest.approx(4.0, abs=2.0)
+            assert sent["spinAxis"] == pytest.approx(-4.0, abs=2.0)  # curving left
             # The simulator was told "busy" before the shot arrived, and nothing else since.
             kinds = [(m["type"], m.get("status")) for m in ogs.received]
             assert kinds[kinds.index(("shot", None)) - 1] == ("device", "busy")
@@ -383,10 +399,47 @@ async def test_the_whole_chain_from_mat_to_simulator(sim, tmp_path):
             assert abs(sent["ballSpeed"] - drive.speed_mps) < 0.5 * MPS_PER_MPH
             assert sent["verticalLaunchAngle"] == pytest.approx(drive.vla_deg, abs=0.5)
             assert sent["spinSpeed"] == pytest.approx(3000, rel=0.05)
+            # The service reports a result once the simulator has acknowledged the shot.
+            for _ in range(300):
+                if len(results) == 2:
+                    break
+                await asyncio.sleep(0.01)
             assert [r.quality.ok for r in results] == [True, True]
             assert [r.mode for r in results] == ["single", "double"]
+
+            # The replay page has both shots: the numbers, the clip the daemon sent after
+            # each shot, and what the simulator made of it.
+            def complete() -> bool:
+                shots = viewer.state()["shots"]
+                return len(shots) == 2 and all("clip" in s and "flight" in s for s in shots)
+
+            for _ in range(300):
+                if complete():
+                    break
+                await asyncio.sleep(0.01)
+            assert complete(), viewer.state()
+            state = viewer.state()
+            newest, older = state["shots"]
+            assert state["pi_connected"] and state["club"] == {"name": "Driver", "id": "DR"}
+            assert [newest["status"], older["status"]] == ["measured", "measured"]
+            assert [newest["mode"], older["mode"]] == ["double", "single"]
+            assert newest["ball"]["speed_mps"] == pytest.approx(drive.speed_mps, abs=0.3)
+            assert newest["flight"]["carry_m"] > older["flight"]["carry_m"] > 0
+            film = newest["clip"]
+            # The whole strip at half size, from 8 frames before impact past the follow-through.
+            assert (film["width"], film["height"], film["impact"]) == (720, 240, 8)
+            assert film["frames"] >= 25 and film["fps"] == pytest.approx(487.8, abs=0.1)
+            url = f"http://127.0.0.1:{viewer.port}/clip/{quote(newest['id'])}"
+            frames = np.frombuffer(await asyncio.to_thread(fetch, url), dtype=np.uint8)
+            frames = frames.reshape(film["frames"], 240, 720)
+            # Something bright crosses the picture after impact that was not there before.
+            still = frames[0].astype(int)
+            assert np.abs(frames[2].astype(int) - still).max() < 40
+            assert np.abs(frames[film["impact"] + 2].astype(int) - still).max() > 60
+            assert daemon.clips_sent == 2
     finally:
         await service.stop()
+        await viewer.stop()
         await ogs.stop()
 
 

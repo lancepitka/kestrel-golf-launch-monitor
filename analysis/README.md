@@ -10,18 +10,19 @@ It receives each shot bundle the Pi sends, finds the ball in both cameras, works
 | `stereo.py`: pair images between cameras, 3D positions | Built |
 | `launch.py`: speed, launch angle, direction; a putt's speed, direction and slowing | Built |
 | `spin.py`: spin rate and axis from the marks on the ball | Built; any asymmetric markings, no pattern knowledge needed |
-| `pipeline.py`: shot bundle to shot result | Built for ball launch and spin |
+| `club.py`: club speed, path and attack angle from the head's outline; the face angle estimated | Built without stickers; measured on the simulator's plain club head only |
+| `pipeline.py`: shot bundle to shot result | Built for ball launch, spin and club |
 | `service.py`: receives bundles from the Pi, saves them, sends results on | Built; tested with the capture daemon on the simulated rig |
-| `sinks/opengolfsim.py`: OpenGolfSim output (Developer API, TCP port 3111) | Built; tested against the stand-in server, not yet against the real app |
+| `sinks/opengolfsim.py`: OpenGolfSim output (Developer API, TCP port 3111) | Built. The real app takes its shots and both signs are confirmed by eye (2026-12-13) |
 | `sinks/gspro.py`: GSPro Open Connect v1 | Built against a stand-in; off by default; not tried on GSPro |
-| Club data | Not started |
+| `viewer.py`, `web/index.html`: the replay page | Built: numbers and a slow-motion impact clip in a window of its own |
 
 Nothing here has seen a real camera frame yet. Accuracy figures in the project notes are from the simulator.
 
 ## Commands
 
 ```
-uv run kestrel-service                    # listen for the Pi on port 5378 until Ctrl+C
+uv run kestrel-service                    # listen for the Pi on port 5378 until Ctrl+C; opens the replay window
 uv run kestrel-analyse shot.kshot         # measure one saved shot bundle
 uv run kestrel-analyse shot.kshot --send  # ...and send the result to OpenGolfSim
 ```
@@ -29,6 +30,33 @@ uv run kestrel-analyse shot.kshot --send  # ...and send the result to OpenGolfSi
 Both need the unit's calibration file, by default `config/calibration.json` (`--calibration` overrides). For the simulated rig, write one with `uv run kestrel-sim calibration --out config/calibration.json`.
 
 The service keeps every bundle it receives in `captures/shots/` as `<shot id>.kshot`, with the result beside it as `<shot id>.result.json`, so any shot can be measured again later.
+
+## The replay page
+
+`kestrel-service` also serves a page at `http://127.0.0.1:5379/` and opens it in a bare Edge or Chrome window, at the position and size set under `[viewer]` in `config/analysis.toml`. It is one window that stays open; it changes when a shot arrives.
+
+- Top line: ready or not, the club selected in the simulator, the time of the shot.
+- The numbers: ball speed, launch angle, direction, spin and spin axis as measured, and the carry the simulator reports once the ball has landed.
+- Under them, when the club was measured: club speed, smash factor, path, face and attack angle. The face is marked "est.": it is worked out, not seen.
+- The film: the impact clip the capture unit sends after each shot, looping about 49 times slower than life. Click it to pause, use the arrow keys to step a frame, and pick an earlier shot from the row along the bottom.
+- A shot that could not be measured, or was too doubtful to send to the simulator, says why.
+
+The window closes itself when the service stops. If the service dies, the window stays, says so, and carries on by itself when the service is back. Set `open_window = false` to open the address in a browser of your own choosing instead. The page has no login and changes nothing; it listens on this PC only unless `host` is changed.
+
+The films need the capture daemon (`kestrel-capture`, on the Pi or on simulated cameras); a shot sent with `kestrel-sim send` has numbers but no film.
+
+## Club data
+
+There are no stickers on the club. With a full shot the capture unit sends reduced pictures of the ground behind the ball for the last frames before impact, and of the same ground before the swing. `club.py` subtracts the one from the other, keeps the head (the shaft is thin and is dropped), and follows it from frame to frame in both cameras.
+
+- **Measured:** club speed and path, and with them the smash factor.
+- **Measured when the head is seen in three or more frames:** attack angle. A head faster than about 40 m/s (90 mph) is in view for two frames only, and the height change between two frames is too uncertain to report (`attack_min_steps` under `[club]` in `config/analysis.toml`).
+- **Estimated:** the face angle, from the path and the direction the ball started in (`face_share`: the ball is taken to start 80 % of the way from the path to the face). The result says so (`face_estimated`).
+- **Not measured:** anything for a putt; loft, lie, where on the face the ball was struck.
+
+A club that cannot be followed, or whose speed does not go with the ball's, is left out of the result with a flag (`club_not_measured`, `club_unclear`); the ball's numbers are sent as usual. Club data is shown on the replay page and goes to GSPro (`club_data`, `estimated_face` under `[sinks.gspro]`). OpenGolfSim's API has no place for it.
+
+On the simulator's bare head, speed is within about 1 % and path within half a degree (project notes 10.9). That head is a plain bright slab. How a real one looks under the strobe is not known yet, so expect this to need work on the first recorded swings.
 
 ## Trying the whole PC side without hardware
 

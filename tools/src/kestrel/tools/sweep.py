@@ -52,6 +52,10 @@ class Row:
     axis_err_deg: float = float("nan")
     spin_vector_err_rpm: float = float("nan")  # includes spin about the direction of travel
     spin_score: float = float("nan")
+    club: bool = False  # the shot had a club
+    club_speed_err_pct: float = float("nan")  # nan: no club data was reported
+    club_path_err_deg: float = float("nan")
+    club_attack_err_deg: float = float("nan")
 
 
 def run_sweep(
@@ -88,8 +92,16 @@ def run_sweep(
             orientation=random_orientation(rng),
             drag_cd=drag_cd,
         )
+        swung = None
         if club:
-            shot = shot.with_club(club_for(sim.cfg.club, speed, face_deg=hla))
+            swung = club_for(
+                sim.cfg.club,
+                speed,
+                face_deg=hla,
+                path_deg=float(rng.uniform(-6, 6)),
+                attack_deg=float(rng.uniform(-6, 4)),
+            )
+            shot = shot.with_club(swung)
         # "auto" does what the service will do from the club in play: one flash per
         # frame for slow shots, where two images of the ball would overlap.
         shot_mode = mode
@@ -98,6 +110,7 @@ def run_sweep(
         bundle = make_bundle(sim, shot, mode=shot_mode, seed=seed + index, shot_id=f"sweep-{index}")
         row = Row(speed, vla, hla, shot_mode)
         row.spin_rpm, row.spin_axis_deg = launch.total_spin_rpm, launch.spin_axis_deg
+        row.club = swung is not None
         start = time.perf_counter()
         try:
             analysis = analyse(bundle, rig, cfg)
@@ -112,6 +125,12 @@ def run_sweep(
             row.rms_mm = analysis.fit.rms_mm
             if analysis.spin is not None:
                 row.spin_score = analysis.spin.score
+            found_club = analysis.result.club
+            if swung is not None and found_club is not None:
+                row.club_speed_err_pct = 100 * (found_club.speed_mps / swung.speed_mps - 1)
+                row.club_path_err_deg = found_club.path_deg - swung.path_deg
+                if found_club.attack_deg is not None:
+                    row.club_attack_err_deg = found_club.attack_deg - swung.attack_deg
             if ball.spin_rpm is not None:
                 # Angles are measured about the true launch direction, so that an error
                 # in direction is not counted again as an error in spin axis.
@@ -185,6 +204,28 @@ def report(rows: list[Row]) -> str:
             ]
         else:
             lines += ["", "spin was not reported for any shot."]
+        swung = [r for r in solved if r.club]
+        seen = [r for r in swung if not np.isnan(r.club_speed_err_pct)]
+        if seen:
+            # The attack angle is left out of a swing seen in too few frames.
+            club = np.array(
+                [[r.club_speed_err_pct, r.club_path_err_deg, r.club_attack_err_deg] for r in seen]
+            )
+            attack = int(np.sum(~np.isnan(club[:, 2])))
+            if attack == 0:
+                club = club[:, :2]
+            lines += [
+                "",
+                f"club reported for {len(seen)} of {len(swung)} shots (speed, path),"
+                f" attack angle for {attack}.",
+                "           speed %  path deg" + ("  attack deg" if attack else ""),
+                "mean      " + "  ".join(f"{value:+8.2f}" for value in np.nanmean(club, axis=0)),
+                "std       " + "  ".join(f"{value:8.2f}" for value in np.nanstd(club, axis=0)),
+                "worst     "
+                + "  ".join(f"{value:8.2f}" for value in np.nanmax(np.abs(club), axis=0)),
+            ]
+        elif swung:
+            lines += ["", "club data was not reported for any shot."]
         lines.append(f"analysis time: median {np.median([r.ms for r in solved]):.0f} ms per shot")
     return "\n".join(lines)
 
@@ -219,6 +260,11 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--club", action="store_true", help="draw a club head arriving and following through"
     )
+    parser.add_argument(
+        "--club-dots",
+        type=int,
+        help="dot stickers on the club head (default: the simulator config's; 0 = bare)",
+    )
     parser.add_argument("--sim-config", help="simulator config (default config/sim.toml)")
     parser.add_argument("--config", help="analysis config (default config/analysis.toml)")
     args = parser.parse_args(argv)
@@ -226,6 +272,8 @@ def main(argv: list[str] | None = None) -> None:
     sim_cfg = sim_config.load(args.sim_config)
     if args.pattern:
         sim_cfg.pattern = args.pattern
+    if args.club_dots is not None:
+        sim_cfg.club.dots = args.club_dots
     sim = SimRig.build(sim_cfg)
     rig = sim.nominal if args.nominal else sim.truth
     rows = run_sweep(

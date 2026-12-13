@@ -76,6 +76,10 @@
           ],
           "default": null
         },
+        "face_estimated": {
+          "default": false,
+          "type": "boolean"
+        },
         "path_deg": {
           "anyOf": [
             {

@@ -104,6 +104,31 @@ class ShotConfig(Section):
     keep_last: int = 5  # bundles kept in memory after sending
 
 
+class ClubCropConfig(Section):
+    """The club head on its way to the ball, sent with the shot for club data (shot.py).
+
+    For each camera: the ground the head comes through, in the last frames before
+    impact, reduced, and the same ground before the swing. Not sent for a putt.
+    """
+
+    enabled: bool = True
+    frames: int = 8  # frames before impact that are looked at
+    max_sent: int = 4  # of those showing the club, at most this many go in, spread out
+    # The picture of the ground before the swing: the mean of `ground_frames` frames
+    # from `ground_ms` before impact, when the club is still far away on its way down.
+    ground_ms: float = 100.0
+    ground_frames: int = 4
+    scale: int = 2  # sent reduced by this factor each way
+    reach_mm: float = 300.0  # the area starts this far uprange of the ball,
+    ahead_mm: float = 30.0  # ends this far past it,
+    half_width_mm: float = 110.0  # and is this wide to each side of it
+    # A frame goes in only if the club is in it: at least `min_changed_px` reduced
+    # pixels differ from the pre-swing picture by more than `threshold_dn`. By the
+    # same measure, nothing is sent if something was already moving in that picture.
+    threshold_dn: float = 8.0
+    min_changed_px: int = 60
+
+
 class PuttConfig(Section):
     """Putting mode (project notes 10.4): one flash, and a longer, thinner shot."""
 
@@ -122,6 +147,18 @@ class RecordConfig(Section):
     max_frames: int = 160  # per camera in one recording (220 MB); a slow putt is cut short
     # Recording stops when the folder holds this much. A shot is about 75 MB.
     max_total_mb: float = 2000.0
+
+
+class ClipConfig(Section):
+    """The impact replay clip sent to the PC after each shot (clip.py)."""
+
+    enabled: bool = True
+    camera: int = 0
+    scale: int = 2  # the strip is reduced by this much each way
+    pre_frames: int = 8  # before impact: the ball at rest and the club arriving
+    post_frames: int = 16  # at least this many after impact, for the follow-through
+    max_frames: int = 32  # a longer shot (a putt) is thinned to every Nth frame
+    wait_s: float = 0.3  # how long to wait for the last frames before giving up
 
 
 class ReplayConfig(Section):
@@ -153,7 +190,9 @@ class CaptureConfig(Section):
     shot: ShotConfig = msgspec.field(default_factory=ShotConfig)
     modes: ModeConfig = msgspec.field(default_factory=ModeConfig)
     putt: PuttConfig = msgspec.field(default_factory=PuttConfig)
+    club: ClubCropConfig = msgspec.field(default_factory=ClubCropConfig)
     record: RecordConfig = msgspec.field(default_factory=RecordConfig)
+    clip: ClipConfig = msgspec.field(default_factory=ClipConfig)
     replay: ReplayConfig = msgspec.field(default_factory=ReplayConfig)
 
 

@@ -13,7 +13,8 @@ from typing import Any
 
 import msgspec
 
-PROTOCOL_VERSION: tuple[int, int] = (1, 0)
+# 1.1: where a replay clip lies and its timing. 1.2: reduced crops, and the club's approach.
+PROTOCOL_VERSION: tuple[int, int] = (1, 2)
 
 # Shot modes. The capture daemon chooses the mode; the analysis follows it.
 MODE_DOUBLE = "double"  # two flashes per frame
@@ -27,6 +28,11 @@ CROP_CLUB = "club"
 # a few frames: mat only, apart from the ball at rest. The analysis subtracts it so the
 # mat's texture does not disturb the ball fit. One per camera, on the frame it came from.
 CROP_BACKGROUND = "background"
+# The ground the club head comes through on its way to the ball, in the last frames
+# before impact (CROP_CLUB, reduced: see Crop.scale), and the same ground before the
+# swing (CROP_CLUB_BACKGROUND, one per camera, on the bundle's first frame though it
+# was taken earlier). All of one camera's cover the same area.
+CROP_CLUB_BACKGROUND = "club_background"
 
 
 class _Msg(msgspec.Struct, kw_only=True):
@@ -54,13 +60,16 @@ class Timing(msgspec.Struct, kw_only=True, frozen=True):
 
 
 class Crop(msgspec.Struct, kw_only=True, frozen=True):
-    kind: str  # CROP_BALL, CROP_CLUB or CROP_BACKGROUND
+    kind: str  # CROP_BALL, CROP_BACKGROUND, CROP_CLUB or CROP_CLUB_BACKGROUND
     x: int  # left column, full-sensor coordinates
     y: int  # top row, full-sensor coordinates
     w: int
     h: int
     offset: int  # byte offset of the pixels in the payload area
     length: int  # w * h for Mono8
+    # Sensor pixels per crop pixel, each way. A reduced crop covers w * scale by
+    # h * scale sensor pixels from (x, y), and each of its pixels is the mean of a block.
+    scale: int = 1
 
 
 class Frame(msgspec.Struct, kw_only=True):
@@ -106,14 +115,23 @@ class Shot(_Msg, kw_only=True, tag="shot"):
 
 
 class Replay(_Msg, kw_only=True, tag="replay"):
-    """A short downsampled clip for the impact replay. The payload is n_frames * w * h."""
+    """A short reduced clip of a shot, for people to watch. Sent after the shot.
+
+    The payload is n_frames * width * height bytes of Mono8, frame after frame.
+    """
 
     shot_id: str
     camera: int
     width: int
     height: int
     n_frames: int
-    fps: float
+    fps: float  # frames of the clip per second of what happened
+    x: int = 0  # the clip's top left corner, full-sensor coordinates
+    y: int = 0
+    scale: int = 1  # sensor pixels per clip pixel, each way
+    first_frame: int = 0  # trigger counter of the clip's first frame
+    stride: int = 1  # captured frames from one clip frame to the next
+    impact: int = 0  # which frame of the clip is the frame of impact
 
 
 class SetMode(_Msg, kw_only=True, tag="set_mode"):

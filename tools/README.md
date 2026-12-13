@@ -10,7 +10,7 @@ Sends one made-up shot to the golf simulator. Use it to check the connection and
 uv run kestrel-fake-shot --speed 70 --vla 12 --hla 5 --spin 2800 --axis 10
 ```
 
-Angles use kestrel's convention: a positive `--hla` starts the ball **left** of the target line, and a positive `--axis` curves it **left**. If the simulator shows the opposite, flip `hla_positive` or `spin_axis_positive` under `[sinks.opengolfsim]` in `config/analysis.toml`.
+Angles use kestrel's convention: a positive `--hla` starts the ball **left** of the target line, and a positive `--axis` curves it **left**. For OpenGolfSim both were confirmed by eye on 2026-12-13 (watch on its hitting range; the shot data screen shows no flight). If the simulator shows the opposite, flip `hla_positive` or `spin_axis_positive` under `[sinks.opengolfsim]` in `config/analysis.toml`.
 
 `--mph` gives the speed in mph instead of m/s. `--host` and `--port` override the config.
 
@@ -53,7 +53,8 @@ uv run kestrel-sweep                                        # 54 shots, a few mi
 uv run kestrel-sweep --speeds 25,70 --vlas 12 --hlas=-5,5   # a quick one
 uv run kestrel-sweep --nominal                              # analyse with the design geometry, not the unit's own
 uv run kestrel-sweep --pattern dots12                       # try other marks on the ball: dots12, dots24, dots40, lines3, blank
-uv run kestrel-sweep --club                                 # with the simulator's club head in every shot
+uv run kestrel-sweep --club                                 # a club head in every shot; also reports club speed, path and attack angle
+uv run kestrel-sweep --club --club-dots 0                   # ...with no stickers on the head
 ```
 
 Shots below 36 m/s are rendered with one flash per frame, as the service will choose from the club. A list that starts with a minus sign needs `=`, as in `--hlas=-5,5`.

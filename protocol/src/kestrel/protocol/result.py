@@ -107,6 +107,9 @@ class ClubDelivery(msgspec.Struct, kw_only=True, frozen=True):
     path_deg: float | None = None  # direction of head travel; positive = to the left
     attack_deg: float | None = None  # positive = hitting up
     face_deg: float | None = None  # face to target; positive = pointing left
+    # True: the face angle was not seen. It was worked out from the path and the
+    # direction the ball started in.
+    face_estimated: bool = False
 
 
 class ShotQuality(msgspec.Struct, kw_only=True):

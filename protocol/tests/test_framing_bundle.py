@@ -102,6 +102,25 @@ def test_unknown_message_type_is_an_error():
         framing.decode_frame(struct.pack("<I", len(body)) + body)
 
 
+def test_a_reduced_crop_says_by_how_much():
+    builder = BundleBuilder(shot_id="t", mode=MODE_DOUBLE, timing=TIMING, serials=("A", "B"))
+    frame = builder.add_frame(0, frame_index=1, frame_id=1, timestamp_ns=1)
+    builder.add_frame(1, frame_index=1, frame_id=1, timestamp_ns=1)
+    small = np.arange(12, dtype=np.uint8).reshape(3, 4)
+    builder.add_crop(frame, CROP_CLUB, 200, 300, small, scale=2)
+    builder.add_crop(frame, CROP_BALL, 0, 0, small)
+    bundle = ShotBundle.from_bytes(builder.build().to_bytes())
+    club, ball = bundle.shot.cameras[0].frames[0].crops
+    # Four by three of its own pixels, covering eight by six of the sensor's from (200, 300).
+    assert (club.x, club.y, club.w, club.h, club.scale) == (200, 300, 4, 3, 2)
+    assert ball.scale == 1
+    assert np.array_equal(bundle.patch(club), small)
+
+    bundle.shot.cameras[0].frames[0].crops[0] = msgspec.structs.replace(club, scale=0)
+    with pytest.raises(BundleError):
+        bundle.validate()
+
+
 def test_crop_outside_the_payload_is_rejected():
     bundle, _ = make_bundle()
     with pytest.raises(BundleError):

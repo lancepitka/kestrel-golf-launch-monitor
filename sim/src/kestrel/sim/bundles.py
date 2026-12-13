@@ -1,7 +1,8 @@
 """Builds the shot bundle the capture daemon would send for a simulated shot.
 
-This skips the capture daemon: frames are rendered only where the ball is, and cut
-into crops the way the daemon will cut them. The ground truth goes in the bundle's
+This skips the capture daemon: frames are rendered only where the ball is (and, for a
+shot with a club, where the club comes in), and cut into crops the way the daemon
+will cut them. The ground truth goes in the bundle's
 meta["truth"], for tests and the viewer; the analysis does not read it.
 """
 
@@ -11,6 +12,8 @@ from dataclasses import dataclass
 import numpy as np
 
 from kestrel.calibration.model import StereoRig
+from kestrel.capture.config import ClubCropConfig
+from kestrel.capture.shot import ClubLook, add_club_crops, club_rect, look_for_club
 from kestrel.protocol.bundle import BundleBuilder, ShotBundle
 from kestrel.protocol.messages import CROP_BACKGROUND, CROP_BALL, MODE_DOUBLE, MODE_PUTT
 
@@ -91,8 +94,11 @@ def make_bundle(
     shot_id: str = "sim",
     seed: int = 0,
     noise: bool = True,
+    club_crops: ClubCropConfig | None = None,
 ) -> ShotBundle:
+    """`club_crops`: how the daemon cuts the club's approach; None = its defaults."""
     cfg = sim.cfg
+    club_crops = club_crops or ClubCropConfig()
     timing = cfg.timing.timing(mode)
     period_s = timing.period_us * 1e-6
     rng = np.random.default_rng(seed)
@@ -114,8 +120,10 @@ def make_bundle(
         calibration_id=sim.truth.calibration_id,
     )
     frame_id_base = int(rng.integers(1000, 100000))
+    looks: list[ClubLook | None] = []
     for cam_index, cam in enumerate(sim.truth.cameras):
         first_frame = None
+        frames = {}
         ball_rects: list[Rect] = []
         for frame_index in range(first, last + 1):
             if frame_index > impact_frame and (frame_index - impact_frame) % stride:
@@ -129,6 +137,7 @@ def make_bundle(
                 exposure_delay_us=round(delay, 3),
             )
             first_frame = first_frame or frame
+            frames[frame_index] = frame
             if frame_index < first_ball_frame:
                 continue
             images = _ball_images(sim, shot, cam_index, frame_index, timing)
@@ -160,6 +169,38 @@ def make_bundle(
             ]
             average = np.rint(np.mean(stack, axis=0)).astype(np.uint8)
             builder.add_crop(first_frame, CROP_BACKGROUND, x0, y0, average)
+
+        # The club on its way in, as the daemon sends it for club data.
+        if shot.club is not None and club_crops.enabled and not putt:
+            rest = shot.position(first * period_s)
+            at_rest, ahead = cam.project(np.array([rest, rest + [100.0, 0.0, 0.0]]))
+            area = club_rect(
+                cam.strip_rect,
+                (float(at_rest[0]), float(at_rest[1])),
+                float(np.linalg.norm(ahead - at_rest)) / 100.0,
+                bool(ahead[0] >= at_rest[0]),
+                club_crops,
+            )
+            if area is not None:
+                # The daemon takes impact to be the first frame in which the ball has
+                # moved: the first with a flash after the club met it.
+                disturbed = impact_frame
+                while timing.flash_times_s(disturbed)[-1] < shot.impact_time_s:
+                    disturbed += 1
+                looks.append(
+                    look_for_club(
+                        frames,
+                        area,
+                        club_crops,
+                        impact=disturbed,
+                        period_us=timing.period_us,
+                        pixels=lambda i, cam_index=cam_index, area=area: sim.renderer.render(
+                            cam_index, shot, i, timing, area, rng if noise else None
+                        )[0],
+                    )
+                )
+
+    add_club_crops(builder, looks, club_crops)
 
     builder.meta = {
         "truth": {

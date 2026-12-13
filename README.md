@@ -9,7 +9,7 @@
 
 kestrel is a ceiling-mounted stereo camera launch monitor for a home golf simulator. It reports ball speed, launch angle, direction, spin rate and spin axis, plus club speed and path, and sends each shot to a golf simulator: OpenGolfSim first, GSPro later. It sits overhead, so it works for right- and left-handed golfers.
 
-**Status:** design and early prototyping. The control PCB is in layout. The capture daemon and the analysis (ball speed, launch angles, spin) run end to end against a simulated rig, because no hardware has been built yet. The calibration tools are tested on rendered views of the board. The code for the real cameras (Daheng gxipy) and a GSPro output are written but have never met the real thing. Nothing has been checked on a real camera frame. Firmware has not started.
+**Status:** design and early prototyping. The control PCB is in layout. The capture daemon and the analysis (ball speed, launch angles, spin, and club speed and path without stickers on the club) run end to end against a simulated rig, because no hardware has been built yet. Simulated shots have been sent through it into the real OpenGolfSim app, and a replay page shows each shot's numbers and a slow-motion clip of impact. The calibration tools are tested on rendered views of the board. The code for the real cameras (Daheng gxipy) and a GSPro output are written but have never met the real thing. Nothing has been checked on a real camera frame. Firmware has not started.
 
 ## How it works
 
@@ -36,7 +36,7 @@ Ceiling unit ("kestrel")                                  Floor
 | [`PCB/`](PCB/) | KiCad 10 project for the control PCB, with its custom symbol and footprint libraries |
 | [`firmware/`](firmware/) | STM32G431 firmware (not started) |
 | [`protocol/`](protocol/) | Message formats shared by all components: Pi ↔ PC, Pi ↔ STM32, calibration file, shot result |
-| [`capture/`](capture/) | Raspberry Pi 5 capture daemon. Runs against the simulated rig; the real camera backend is not written |
+| [`capture/`](capture/) | Raspberry Pi 5 capture daemon. Runs against the simulated rig; the real camera backend is written but has never met a camera |
 | [`analysis/`](analysis/) | Analysis service for the golf sim PC, with the simulator outputs |
 | [`calibration/`](calibration/) | Camera model and the ChArUco calibration tools (`kestrel-calibrate`) |
 | [`sim/`](sim/) | Simulated rig, so the software runs end to end without hardware |
@@ -78,7 +78,7 @@ To run the whole chain on one PC, with simulated cameras and control board at th
 
 ```
 uv run kestrel-sim ogs-server    # a stand-in for OpenGolfSim; skip it if the real app is running
-uv run kestrel-service           # the analysis service
+uv run kestrel-service           # the analysis service; it opens the replay window
 uv run kestrel-capture           # the capture daemon on the simulated rig: a shot every 6 s
 uv run kestrel-capture --shots 1 --record    # also keep the raw camera frames of each shot, in captures/raw/
 uv run kestrel-capture --recording captures/raw/<shot id>   # play a recording back through the daemon

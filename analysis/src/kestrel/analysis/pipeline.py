@@ -2,21 +2,24 @@
 
 Steps: find the ball in every crop of both cameras, pair the images between cameras
 and triangulate them, work out which flash made each image, then fit the launch.
+Then the spin from the marks on the ball and, beside it, the club from the frames
+before impact.
 """
 
 import logging
 import math
-from concurrent.futures import Executor
+from concurrent.futures import Executor, ThreadPoolExecutor
 from dataclasses import dataclass, field
 
 import numpy as np
 
 from kestrel.calibration.model import StereoRig
 from kestrel.protocol.bundle import ShotBundle
-from kestrel.protocol.messages import CROP_BACKGROUND, CROP_BALL, MODE_PUTT, Crop
-from kestrel.protocol.result import BallLaunch, ShotQuality, ShotResult
+from kestrel.protocol.messages import CROP_BACKGROUND, CROP_BALL, CROP_CLUB, MODE_PUTT, Crop
+from kestrel.protocol.result import BallLaunch, ClubDelivery, ShotQuality, ShotResult
 
 from .ball import BallImage, detect_balls
+from .club import ClubFit, estimate_face, measure_club
 from .config import AnalysisConfig
 from .launch import LaunchError, LaunchFit, fit_launch, fit_putt
 from .spin import SpinFit, measure_spin
@@ -54,8 +57,18 @@ class Analysis:
     rest_mm: np.ndarray | None
     fit: LaunchFit
     spin: SpinFit | None = None  # None: not looked for, or the ball has no usable marks
+    club: ClubFit | None = None  # None: no club pictures, or the club could not be made out
     # (camera, frame_index) -> circles (u, v, radius) for the viewer
     overlays: dict[tuple[int, int], list[tuple[float, float, float]]] = field(default_factory=dict)
+
+
+def _has_club(bundle: ShotBundle) -> bool:
+    return any(
+        crop.kind == CROP_CLUB
+        for camera in bundle.shot.cameras
+        for frame in camera.frames
+        for crop in frame.crops
+    )
 
 
 def _under(crop: Crop, background: tuple[Crop, np.ndarray] | None) -> np.ndarray | None:
@@ -244,6 +257,38 @@ def _assign_by_search(observations: list[Observation], flash_times, flashes: int
             obs.flash, obs.t_s = flash, flash_times(obs.frame_index)[flash]
 
 
+def _club_delivery(
+    fit: ClubFit | None, ball: BallLaunch, cfg: AnalysisConfig, flags: list, metrics: dict
+) -> ClubDelivery | None:
+    """What is reported of the club, or None with a flag saying why not."""
+    if fit is None:
+        flags.append("club_not_measured")
+        return None
+    club = cfg.club
+    smash = ball.speed_mps / max(fit.speed_mps, 1e-9)
+    metrics["club_steps"] = float(len(fit.steps))
+    metrics["club_score"] = fit.score
+    metrics["club_spread"] = fit.spread
+    metrics["club_height_mm"] = fit.height_mm
+    metrics["smash"] = smash
+    believed = (
+        fit.velocity_mps[0] > 0
+        and club.min_speed_mps <= fit.speed_mps <= club.max_speed_mps
+        and club.min_smash <= smash <= club.max_smash
+        and fit.spread <= club.max_spread
+    )
+    if not believed:
+        flags.append("club_unclear")
+        return None
+    return ClubDelivery(
+        speed_mps=fit.speed_mps,
+        path_deg=fit.path_deg,
+        attack_deg=fit.attack_deg if len(fit.steps) >= club.attack_min_steps else None,
+        face_deg=estimate_face(fit.path_deg, ball.hla_deg, club.face_share),
+        face_estimated=True,
+    )
+
+
 def analyse(
     bundle: ShotBundle, rig: StereoRig, cfg: AnalysisConfig, executor: Executor | None = None
 ) -> Analysis:
@@ -339,12 +384,25 @@ def analyse(
         if lift > cfg.putt.max_lift_mm:
             flags.append("putt_left_the_mat")
 
+    # The club, if the bundle has pictures of it coming in. It needs nothing from the
+    # spin, so it is measured on a thread of its own while the spin is searched for.
+    club_pool = club_job = None
+    if cfg.club.enabled and not putt and _has_club(bundle):
+        club_pool = ThreadPoolExecutor(max_workers=1)
+        club_job = club_pool.submit(measure_club, bundle, rig, cfg.club, rest_for_fit)
+
     # Spin is reported only when the markings give a clear answer. Without it the
     # simulator output falls back to a typical spin, which is better than a wrong one.
     spin = None
     spin_rpm = None
+    try:
+        if cfg.spin.enabled and fit.velocity_mps[0] > 0 and not putt:
+            spin = measure_spin(bundle, rig, fit, rest_for_fit, cfg.spin, executor)
+        club_fit = club_job.result() if club_job is not None else None
+    finally:
+        if club_pool is not None:
+            club_pool.shutdown(wait=True)
     if cfg.spin.enabled and fit.velocity_mps[0] > 0 and not putt:
-        spin = measure_spin(bundle, rig, fit, rest_for_fit, cfg.spin, executor)
         if spin is None:
             flags.append("spin_not_measured")
         else:
@@ -357,15 +415,19 @@ def analyse(
             else:
                 flags.append("spin_unclear")
     ball = BallLaunch(velocity_mps=tuple(float(c) for c in fit.velocity_mps), spin_rpm=spin_rpm)
+    club = None
+    if club_job is not None:
+        club = _club_delivery(club_fit, ball, cfg, flags, metrics)
     quality = ShotQuality(
         ok=not ({"poor_fit", "moving_uprange"} & set(flags)), flags=flags, metrics=metrics
     )
-    result = ShotResult(shot_id=shot.shot_id, ball=ball, mode=shot.mode, quality=quality)
+    result = ShotResult(shot_id=shot.shot_id, ball=ball, mode=shot.mode, club=club, quality=quality)
     return Analysis(
         result=result,
         observations=observations,
         rest_mm=rest_mm,
         fit=fit,
         spin=spin,
+        club=club_fit,
         overlays=overlays,
     )

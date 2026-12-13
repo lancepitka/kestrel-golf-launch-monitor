@@ -17,7 +17,7 @@ from kestrel.capture.config import CaptureConfig
 from kestrel.capture.daemon import CaptureDaemon
 from kestrel.capture.detect import leading_box
 from kestrel.capture.monitor import Disturbed, ShotCaptured, State
-from kestrel.protocol.messages import CROP_BALL
+from kestrel.protocol.messages import CROP_BALL, CROP_CLUB, CROP_CLUB_BACKGROUND
 from kestrel.protocol.result import BallLaunch
 from kestrel.sim.backend import open_hardware
 from kestrel.sim.club import ClubTruth, club_for
@@ -242,6 +242,17 @@ async def test_shots_with_a_club_in_view_are_captured_and_measured(sim, name):
     assert abs(result.ball.hla_deg - truth.hla_deg) < 0.5
     if spin is not None:
         assert result.ball.total_spin_rpm == pytest.approx(spin, rel=0.05)
+
+    # The club's approach went with a full shot, and the club is measured from it.
+    kinds = [c.kind for cam in bundle.shot.cameras for f in cam.frames for c in f.crops]
+    if mode == "putt":
+        # A putter is over the ball from address on: there is no ground without it.
+        assert CROP_CLUB not in kinds and result.club is None
+    else:
+        assert kinds.count(CROP_CLUB_BACKGROUND) == 2 and kinds.count(CROP_CLUB) >= 4
+        assert result.club is not None, result.quality
+        assert result.club.speed_mps == pytest.approx(club.speed_mps, rel=0.02)
+        assert abs(result.club.path_deg) < 1.0 and result.club.face_estimated
 
 
 @scenario
