@@ -1,0 +1,21 @@
+[project]
+name = "kestrel-sim"
+version = "0.1.0"
+description = "kestrel: simulated rig (shot model, renderer, cameras, controller, golf simulator) for development without hardware"
+requires-python = ">=3.11"
+dependencies = [
+    "kestrel-protocol",
+    "kestrel-calibration",
+    "numpy>=1.26",
+    "opencv-python-headless>=4.9",
+]
+
+[project.scripts]
+kestrel-sim = "kestrel.sim.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/kestrel"]

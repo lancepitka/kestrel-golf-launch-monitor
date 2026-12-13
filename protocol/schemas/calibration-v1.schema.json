@@ -1,0 +1,146 @@
+{
+  "$defs": {
+    "Calibration": {
+      "properties": {
+        "calibration_id": {
+          "type": "string"
+        },
+        "cameras": {
+          "items": {
+            "$ref": "#/$defs/CameraCalibration"
+          },
+          "type": "array"
+        },
+        "created": {
+          "type": "string"
+        },
+        "notes": {
+          "default": "",
+          "type": "string"
+        },
+        "rms_px": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "default": {},
+          "type": "object"
+        },
+        "room_R": {
+          "items": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "room_t": {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "schema_version": {
+          "default": 1,
+          "type": "integer"
+        },
+        "square_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "stereo_R": {
+          "items": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "stereo_T": {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "calibration_id",
+        "created",
+        "cameras",
+        "stereo_R",
+        "stereo_T",
+        "room_R",
+        "room_t"
+      ],
+      "title": "Calibration",
+      "type": "object"
+    },
+    "CameraCalibration": {
+      "properties": {
+        "K": {
+          "items": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "dist": {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "image_size": {
+          "items": false,
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "type": "array"
+        },
+        "serial": {
+          "type": "string"
+        },
+        "strip_height": {
+          "default": 480,
+          "type": "integer"
+        },
+        "strip_offset_y": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "serial",
+        "image_size",
+        "K",
+        "dist",
+        "strip_offset_y"
+      ],
+      "title": "CameraCalibration",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/Calibration"
+    }
+  ],
+  "title": "kestrel calibration file"
+}

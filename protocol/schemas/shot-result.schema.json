@@ -1,0 +1,173 @@
+{
+  "$defs": {
+    "BallLaunch": {
+      "properties": {
+        "spin_rpm": {
+          "anyOf": [
+            {
+              "items": false,
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "velocity_mps": {
+          "items": false,
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "type": "array"
+        }
+      },
+      "required": [
+        "velocity_mps"
+      ],
+      "title": "BallLaunch",
+      "type": "object"
+    },
+    "ClubDelivery": {
+      "description": "Club data at impact. Every field is optional; None means not measured.",
+      "properties": {
+        "attack_deg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "face_deg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "path_deg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "speed_mps": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [],
+      "title": "ClubDelivery",
+      "type": "object"
+    },
+    "ShotQuality": {
+      "properties": {
+        "flags": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "metrics": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "default": {},
+          "type": "object"
+        },
+        "ok": {
+          "default": true,
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "title": "ShotQuality",
+      "type": "object"
+    },
+    "ShotResult": {
+      "properties": {
+        "ball": {
+          "$ref": "#/$defs/BallLaunch"
+        },
+        "club": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ClubDelivery"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "mode": {
+          "default": "double",
+          "type": "string"
+        },
+        "quality": {
+          "$ref": "#/$defs/ShotQuality"
+        },
+        "shot_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "shot_id",
+        "ball"
+      ],
+      "title": "ShotResult",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/ShotResult"
+    }
+  ],
+  "title": "kestrel shot result"
+}

@@ -8,17 +8,19 @@ desktop.ini
 *.swp
 .idea/
 
-# Python (pi/ and pc/)
+# Python
 __pycache__/
 *.py[cod]
 .venv/
 venv/
 *.egg-info/
 .pytest_cache/
+.ruff_cache/
 
 # Secrets and local config
 .env
 *.local
+*.local.toml
 .claude/settings.local.json
 
 # Captured frames and shot recordings

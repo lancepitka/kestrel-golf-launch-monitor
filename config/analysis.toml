@@ -1,0 +1,21 @@
+# Analysis service settings (kestrel.analysis.config.AnalysisConfig).
+# Every key is optional; the values here are the defaults.
+
+[sinks.opengolfsim]
+enabled = true
+host = "127.0.0.1"
+port = 3111
+
+# Which way OpenGolfSim treats a positive angle. NOT YET VERIFIED: its docs don't
+# give the sign of horizontalLaunchAngle, and show spinAxis only in an example
+# comment ("positive = hook/left"). Check with:
+#   uv run kestrel-fake-shot --hla 5 --axis 10
+# The ball should start left and curve left. If not, flip the value here.
+hla_positive = "right"
+spin_axis_positive = "left"
+
+# Sent when a shot has no measured spin.
+fallback_spin_rpm = 2500.0
+
+connect_timeout_s = 3.0
+reconnect_s = 2.0

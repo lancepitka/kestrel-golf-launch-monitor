@@ -1,0 +1,13 @@
+[project]
+name = "kestrel-protocol"
+version = "0.1.0"
+description = "kestrel: versioned message schemas shared by the capture daemon, analysis service, simulator and firmware"
+requires-python = ">=3.11"
+dependencies = ["msgspec>=0.19", "numpy>=1.26"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/kestrel"]

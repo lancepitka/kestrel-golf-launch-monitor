@@ -1,0 +1,1 @@
+"""Golf simulator outputs."""

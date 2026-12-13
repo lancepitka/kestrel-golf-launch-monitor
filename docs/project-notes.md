@@ -11,7 +11,7 @@ Companion sources (claude.ai project "Golf Sim Launch Monitor"):
 ---
 
 ## 1. Goals and requirements
-- Ball data (speed, launch angle, direction, spin rate and axis) and club data (speed, path, face where possible) for GSPro.
+- Ball data (speed, launch angle, direction, spin rate and axis) and club data (speed, path, face where possible) for a golf simulator: **OpenGolfSim first** (decided 2026-12-12), GSPro later as a second output.
 - Works for right- and left-handed golfers, so the unit is overhead on the ceiling, not beside the ball.
 - Impact replay from the strobed frames (a dedicated slow-motion camera is a possible later add-on, e.g. a Pi camera on a second Pi).
 - Room depth is limited. Lance is building everything himself, with the STM32 on a custom JLCPCB board.
@@ -21,14 +21,14 @@ Companion sources (claude.ai project "Golf Sim Launch Monitor"):
 ```
 Ceiling unit ("kestrel")                                  Floor
 ┌──────────────────────────────────────────┐
-│ 2 x Daheng MER2-160-227U3M (USB3) ──► Raspberry Pi 5 ──Ethernet──► GSPro PC
+│ 2 x Daheng MER2-160-227U3M (USB3) ──► Raspberry Pi 5 ──Ethernet──► Golf sim PC
 │        ▲ Line2 trigger │ Line3 exposure    ▲ USB 2.0              (analysis service
-│        └──── STM32G431 control PCB ────────┘                       + GSPro Open Connect)
+│        └──── STM32G431 control PCB ────────┘                       + OpenGolfSim / GSPro output)
 │              strobe (35 IR LEDs), laser, 24 V → 5 V buck
 └──────────────────────────────────────────┘ ◄── 24 V Mean Well brick
 ```
 - **Pi 5 (overhead):** captures both cameras continuously into a RAM ring buffer, detects impact, picks about 20–40 frames per camera around impact, crops 128 x 128 px patches around ball and club, and sends about 1.3 MB per shot over gigabit Ethernet (about 10 ms).
-- **GSPro PC:** runs a small analysis service: sub-pixel ball and marker centroids, stereo 3D solve, speed and launch angles, spin from marker rotation, club path. Sends the shot to GSPro on the same machine through the Open Connect API (TCP). Target: impact-to-ball-in-GSPro well under 0.5 s.
+- **Golf sim PC:** runs a small analysis service: sub-pixel ball and marker centroids, stereo 3D solve, speed and launch angles, spin from marker rotation, club path. Sends the shot to the golf simulator on the same machine over TCP: OpenGolfSim's Developer API first (10.15), GSPro Open Connect later (10.10). Target: impact-to-ball-in-the-simulator well under 0.5 s.
 - Define a versioned message format between Pi and PC so either side can be updated independently.
 - **STM32:** frame clock and camera triggers, double-flash strobe, hardware LED protection, laser, voltage monitoring, USB link to the Pi.
 - Superseded ideas: three-camera V1; running capture on the desktop PC over 10 m fibre USB3; Minisforum MS-01 SE overhead; separate PCIe USB card.
@@ -104,18 +104,23 @@ Status as of 2026-12-12: no software written yet and no hardware reported built;
 - Language split: Python + OpenCV/NumPy/SciPy for vision and calibration; C (STM32 HAL/LL) for firmware; Go and/or Next.js are a good fit for a later settings/replay UI.
 - Every component must run against recorded or synthetic data without hardware, so tests run in CI.
 
-### 10.2 Repository layout (proposed)
+### 10.2 Repository layout (adopted 2026-12-12)
 ```
 kestrel/
   firmware/        STM32G431CB (dev: NUCLEO-G491RE), STM32CubeIDE/CMake, HAL+LL, C
   capture/         Raspberry Pi 5 capture daemon (Python 3 + gxipy first; C/C++ or Rust only if Python can't hold 2 x 488 fps)
-  analysis/        GSPro-PC service (Windows): shot analysis + GSPro Open Connect client (Python)
-  calibration/     ChArUco capture and solve tools, calibration file schema
-  protocol/        Versioned message schemas shared by all components (Pi<->STM32, Pi<->PC)
-  sim/             Synthetic frame generator (ball, markers, club, double-flash composites)
-  tools/           Replay viewer, shot-bundle inspector, log tools
-  hardware/  docs/ PCB, drawings, these notes
+  analysis/        Golf-sim-PC service (Windows): shot analysis + simulator outputs (OpenGolfSim, GSPro) (Python)
+  calibration/     Camera model, ChArUco capture and solve tools
+  protocol/        Versioned message schemas shared by all components (Pi<->STM32, Pi<->PC, calibration file, shot result)
+  sim/             Simulated rig: shot model, renderer, cameras, controller, stand-in golf simulator
+  tools/           Fake-shot sender, shot-bundle viewer, accuracy sweeps
+  config/          TOML settings for each component
+  tests/           End-to-end tests that span components
+  PCB/  mechanical/  docs/   KiCad project, drawings, these notes
 ```
+- Python: one **uv** workspace at the repo root (`pyproject.toml`, `uv.lock`), one package per folder, imported as `kestrel.protocol`, `kestrel.capture`, and so on. Python 3.11 or newer. `uv sync` installs everything for development; on the Pi, `uv sync --package kestrel-capture` installs only the capture daemon.
+- Libraries: NumPy, OpenCV (headless build), SciPy, msgspec (message types, JSON, TOML config, JSON Schema), pyserial; pytest and ruff for development.
+- Every hardware boundary has an interface with a real backend and a simulated one, selected in config, so the capture daemon and analysis service run unchanged against the simulated rig in `sim/`.
 
 ### 10.3 Coordinate frames and units
 - **Room frame:** origin at the ball's rest point on the mat (the laser cross). +X downrange along the target line, +Y to the left when facing the target, +Z up. Right-handed. Millimetres, seconds, degrees internally.
@@ -131,7 +136,7 @@ kestrel/
   - **Double flash** (driver, woods, irons): as above.
   - **Single flash** (wedges, chips): one 20 µs flash per frame. Below about 36 m/s (80 mph) ball speed the two images in one frame overlap (43 mm in 1.2 ms), so single flash is cleaner; frame-to-frame motion is still more than a ball diameter above about 21 m/s.
   - **Putting:** single flash, optionally 120–200 fps, process every 5th–10th frame.
-  - The mode is chosen from the club GSPro reports (message 201, `Club`), with a manual override.
+  - The mode is chosen from the club the golf simulator reports (OpenGolfSim `player` event, `club`; GSPro message 201, `Club`), with a manual override.
 - Firmware safety limits (never exceed, whatever the Pi asks): flash width ≤ 50 µs, ≤ 2 flashes per frame, frame period ≥ 2.0 ms at 480 rows, flashes only inside the exposure window. Hardware also limits (RC pulse limiter about 70 µs; COMP1 at 6.5 A trips TIM8 break).
 - Frame matching: frame N on both cameras = trigger N. The STM32 counts triggers; each camera reports FrameID and a nanosecond timestamp. Start the trigger train only after both cameras are armed in trigger mode; detect drops from FrameID gaps and from the STM32's exposure-feedback captures.
 
@@ -145,6 +150,7 @@ kestrel/
 - **GPIO:** PB4 laser enable, PB5 status LED, PB9 fault LED.
 - **Host link:** USB CDC-ACM on PA11/PA12 (native USB; DFU bootloader via BOOT0 for updates). OPEN: BOM row 8 lists a CH340C UART bridge instead; if that is chosen, use a USART on free pins (not PA9, which is a trigger). Build the command layer so the transport is swappable.
 - **Protocol (Pi ↔ STM32):** binary frames, COBS-encoded, 0x00 delimiter, CRC-16 per frame, 1-byte message type, little-endian fields, protocol version in PING reply. Commands: PING, GET_STATUS, SET_TIMING {period_us, flash1_us, flash2_us, width_us, mode}, ARM/START/STOP triggers (with start frame counter = 0), LASER {on/off}, CLEAR_FAULT. Telemetry: per-frame or batched records {frame_counter, cam1_exposure_delay_ticks, cam2_exposure_delay_ticks, strobe_peak_adc}, periodic STATUS {vin_mV, v5_mV, pg, fault_flags, temperature}. Faults: COMP trip, undervoltage, exposure feedback missing, timing request rejected.
+- **Byte layout (decided 2026-12-12):** packet = COBS(type | payload | CRC) + 0x00; the CRC is **CRC-16/CCITT-FALSE** (poly 0x1021, init 0xFFFF), little-endian, over type and payload. Message type codes and field layouts are in `protocol/README.md`; the Python reference codec is `protocol/src/kestrel/protocol/controller.py`. `protocol/vectors/controller-v1.json` holds golden packets that the firmware's tests must decode and re-encode identically.
 
 ### 10.6 Camera configuration (Daheng gxipy / GenICam node names — verify exact names in the SDK)
 - PixelFormat Mono8; Width 1440; Height 480; OffsetX 0; OffsetY per camera (from calibration); ExposureAuto Off; ExposureTime 1300; GainAuto Off, Gain tuned once; BlackLevel fixed; AcquisitionFrameRateMode Off (frame rate comes from the triggers).
@@ -166,8 +172,13 @@ kestrel/
 - TCP, Pi is the client (connects to the PC service; discover by hostname/mDNS or configured IP). Each message: 4-byte little-endian length, then a header (JSON or MessagePack) with `type` and `version`, then optional binary payloads referenced by offset/length.
 - Messages: HELLO {versions, camera serials, calibration id}, STATUS {ready, ball_detected, fps, drops, stm32 faults}, SHOT {shot_id, mode, timing (period, flash offsets, widths), per-camera list of frames {frame_index, FrameID, timestamp_ns, exposure_delay_us, crops [{kind: ball|club, x, y, w, h in full-sensor coords}]}} + patch payloads (Mono8), REPLAY clip, and PC → Pi SET_MODE {club, mode} and CONFIG.
 - Schema files live in protocol/ with a version number; both ends reject unknown major versions.
+- **As built (2026-12-12):** frame = total length (u32 LE), header length (u32 LE), JSON header, raw Mono8 payload. A crop refers to its pixels by offset and length into the payload. A saved shot (`.kshot`) is exactly one SHOT frame, so any shot can be re-analysed from disk. Details in `protocol/README.md`; JSON Schema in `protocol/schemas/`.
 
-### 10.9 Analysis service on the GSPro PC (analysis/)
+### 10.8a Shot result conventions (decided 2026-12-12)
+- Inside kestrel a shot result is two room-frame vectors: ball velocity (m/s) and spin (rpm, right-hand rule). Angles are derived: VLA = elevation; **HLA positive = left of the target line** (+Y); **spin axis positive = ball curves left** (draw for a right-hander). Backspin is measured about the horizontal axis square to the launch direction; spin about the direction of travel is left out of the total.
+- Each simulator output converts to its own units and signs in one place (`analysis/src/kestrel/analysis/sinks/`). The signs each simulator expects are config values, not code.
+
+### 10.9 Analysis service on the golf sim PC (analysis/)
 1. Undistort patch coordinates with each camera's intrinsics; work in full-sensor pixel coordinates.
 2. **Ball detection:** in each patch find the ball image(s) (two per frame in double-flash mode, ordered by X since the ball always moves downrange); sub-pixel circle fit (edge-based least squares). Overlapping double images: fit two circles jointly or use single-flash mode.
 3. Assign a time to each ball image: trigger time of its frame + its flash offset (plus the measured exposure delay only matters for validating that the flash was inside the exposure).
@@ -178,7 +189,8 @@ kestrel/
 8. Quality checks: residuals, ball count, stereo consistency; reject or flag shots that fail.
 9. Save every shot bundle + results to disk for regression tests and replay.
 
-### 10.10 GSPro Open Connect client
+### 10.10 GSPro Open Connect client (second output, not built yet)
+- OpenGolfSim is the first output (10.15). OpenGolfSim also has a community plugin that accepts Open Connect v1 on port 921 (github.com/OpenGolfSim/ogs-plugin-openconnect), so this client can later be tested without a GSPro licence.
 - Connect to **127.0.0.1:921** (GSPro Connect running on the same PC). Send one JSON object per shot.
 - Shot fields: `DeviceID` (e.g. "kestrel"), `Units` ("Yards"), `ShotNumber` (increments), `APIversion` ("1"), `BallData` {`Speed`, `SpinAxis`, `TotalSpin`, `HLA`, `VLA`, optional `BackSpin`, `SideSpin`, `CarryDistance`}, `ClubData` {`Speed`, `AngleOfAttack`, `FaceToTarget`, `Lie`, `Loft`, `Path`, `SpeedAtImpact`, `VerticalFaceImpact`, `HorizontalFaceImpact`, `ClosureRate`}, `ShotDataOptions` {`ContainsBallData`, `ContainsClubData`, `LaunchMonitorIsReady`, `LaunchMonitorBallDetected`, `IsHeartBeat`}.
 - Required: `BallData` Speed, SpinAxis, TotalSpin, HLA, VLA (or BackSpin/SideSpin instead of TotalSpin); `ContainsBallData`, `ContainsClubData`.
@@ -191,6 +203,7 @@ kestrel/
 - Board: OpenCV CharucoBoard 16 x 8, square 40 mm (use the measured value), marker 30 mm, DICT_5X5_100, OpenCV default layout.
 - Steps: per-camera intrinsics at full frame (about 20 views, tilted and raised; target RMS < 0.3 px); stereo extrinsics (about 15 synchronized views); room frame from the board flat on the mat aligned to the laser line (subtract backer + board thickness); ball-on-laser-cross origin; strip offsets.
 - Output a versioned calibration file (JSON/YAML): image size, K, distortion, R/T camera-to-camera, unit-to-room transform, per-camera strip OffsetY, measured square size, date, camera serials, calibration id.
+- **As built (2026-12-12):** JSON, schema in `protocol/schemas/calibration-v1.schema.json`. Camera 0 stands in for the unit frame: the file stores room → camera 0 (`room_R`, `room_t`) and camera 0 → camera 1 (`stereo_R`, `stereo_T`), in mm. A bumped unit needs only the room transform solved again.
 - Static check tool: ball centre should read 21.35 mm above the mat; distance between two placed balls.
 
 ### 10.12 Synthetic data and testing (sim/)
@@ -199,11 +212,12 @@ kestrel/
 - Target accuracy to aim for (to be validated with the spin rig, launch ramp and tachometer): ball speed ±0.5 mph, VLA/HLA ±0.5°, spin ±5% (initial targets, not commitments).
 
 ### 10.13 Latency budget (targets)
-- Impact detection on the Pi: ≤ 100 ms after the ball leaves the view; transfer about 10 ms; analysis ≤ 100 ms; GSPro send ≤ 10 ms. Impact to ball flying in GSPro: under 0.5 s.
+- Impact detection on the Pi: ≤ 100 ms after the ball leaves the view; transfer about 10 ms; analysis ≤ 100 ms; send to the simulator ≤ 10 ms. Impact to ball flying in the simulator: under 0.5 s.
 
 ### 10.14 Suggested milestones
+Status 2026-12-12: the repo skeleton, protocol schemas and the OpenGolfSim client with fake shots are built and tested against a stand-in server. Not yet checked against the real OpenGolfSim app.
 1. Repo skeleton, protocol schemas, synthetic generator.
-2. GSPro Open Connect client with fake shots (needs only GSPro).
+2. Simulator client with fake shots: OpenGolfSim first (needs only the free app), GSPro later.
 3. STM32 timing firmware on the NUCLEO-G491RE (TIM1/TIM8/TIM2, COMP break, USB CDC), verified with a scope.
 4. Single-camera capture on the PC, then the Pi (trigger mode, strip, fps and drop counters).
 5. Calibration tools; calibrate with the ChArUco board.
@@ -211,12 +225,21 @@ kestrel/
 7. Spin from markers; validate on the spin rig.
 8. Club data; putting mode; impact replay viewer.
 
+### 10.15 OpenGolfSim client (first output, decided 2026-12-12)
+- OpenGolfSim (opengolfsim.com) is a free golf simulator for Windows and macOS. Its **Developer API** is documented at help.opengolfsim.com/desktop/apis/ and described there as early-stage. No API key or approval is documented.
+- kestrel is the TCP **client**; the app listens on **127.0.0.1:3111**. One JSON object per line.
+- We send `{"type":"device","status":"ready"|"busy"}` and `{"type":"shot","unit":"metric","shot":{ballSpeed, verticalLaunchAngle, horizontalLaunchAngle, spinSpeed, spinAxis}}`: m/s, degrees, rpm. Documented ranges: launch angle 0 to 45°, direction and spin axis −45 to 45°; the client clamps to these and logs a warning.
+- The app sends `player` (selected club: `name`, `id`, `distance` in metres) and `result` (carry, height, roll, total, lateral, in metres). The club drives mode selection (10.4).
+- Limits: the API takes **ball data only**, so club data has nowhere to go yet, and it does not report handedness.
+- **Verify** with `uv run kestrel-fake-shot --hla 5 --axis 10` (the ball should start left and curve left): the docs don't state the sign of `horizontalLaunchAngle`, and give `spinAxis` only in an example comment ("positive = hook/left"), which is the opposite of the GSPro community convention. Both signs are settings in `config/analysis.toml`.
+- For tests and for work without the app: `uv run kestrel-sim ogs-server` runs a stand-in that speaks the same protocol.
+
 ## 11. Test and build sequence
 1. Single camera on the HP Z4 G4 (rear USB 3.0 port, short cable): Galaxy Viewer, disable USB selective suspend, confirm 488 fps at 1440 x 480 without drops.
 2. Same camera on the Pi 5 at the strip size (gxipy and Aravis); then load the second Pi USB3 port with a fast SSD copy and confirm no drops before buying camera 2.
 3. Protoboard strobe on the Nucleo-G491RE: one string first on a current-limited bench supply, scope the 0.1 Ω (proto) shunt, then wire Line2 and judge brightness at 20 µs before building all five strings. Keep the RC pulse limiter fitted.
 4. Lighting uniformity check: frame of a plain white/grey sheet across the full view, strobe on. Adjust aiming plate angles if the ends are dim.
-5. Custom PCB, bar, enclosure, mount; calibration (section 9); dynamic checks; GSPro integration.
+5. Custom PCB, bar, enclosure, mount; calibration (section 9); dynamic checks; golf simulator integration.
 
 ## 12. Brand
 - Product name **kestrel** (lowercase). Dropped: "perch" (reads as a fish), "nadir", surname-based names.
@@ -241,6 +264,9 @@ kestrel/
 - [ ] Confirm LM61460 pin numbers and FB reference on the exact part number; RT value for 400 kHz from the datasheet.
 - [ ] Check TSHG6200 Fig. 3 pulse rating before raising LED current above about 1 A.
 - [ ] Trademark search for "kestrel".
+- [ ] Software: confirm OpenGolfSim's sign conventions (horizontalLaunchAngle, spinAxis) and its club ids with `kestrel-fake-shot` against the real app (10.15).
+- [ ] Software: OpenGolfSim's API accepts no club data and reports no handedness; ask on their Discord whether either is planned.
+- [ ] Ball marker pattern for spin, and a pen whose ink is dark at 850 nm. Many black inks are transparent in infrared, so test candidates under the strobe with the BP830 filter. The simulator can compare candidate patterns first.
 - [ ] Software: confirm GSPro Open Connect units and sign conventions (HLA, SpinAxis, club codes) with fake shots.
 - [ ] Software: confirm Daheng gxipy node names and OffsetY increment on the real camera; confirm 2 x 488 fps with zero drops on the Pi 5.
 - [ ] Choose CAD tool; model the assembly and check clearances (cables, 8 mm top-side gap, lenses through the bottom panel) before ordering acrylic.

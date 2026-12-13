@@ -1,0 +1,48 @@
+[project]
+name = "kestrel-workspace"
+version = "0.1.0"
+description = "kestrel launch monitor: development workspace (capture, analysis, calibration, simulator, tools)"
+requires-python = ">=3.11"
+dependencies = [
+    "kestrel-protocol",
+    "kestrel-calibration",
+    "kestrel-sim",
+    "kestrel-capture",
+    "kestrel-analysis",
+    "kestrel-tools",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.8"]
+
+# The root is not a package itself. `uv sync` installs every member in editable
+# mode for development. On the Pi, `uv sync --package kestrel-capture` installs
+# only the capture daemon and what it needs.
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["protocol", "calibration", "sim", "capture", "analysis", "tools"]
+
+[tool.uv.sources]
+kestrel-protocol = { workspace = true }
+kestrel-calibration = { workspace = true }
+kestrel-sim = { workspace = true }
+kestrel-capture = { workspace = true }
+kestrel-analysis = { workspace = true }
+kestrel-tools = { workspace = true }
+
+[tool.pytest.ini_options]
+addopts = "--import-mode=importlib -q"
+norecursedirs = [".venv", ".git", "PCB", "vendor", "captures", "firmware", "mechanical"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["PCB", "vendor"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["kestrel"]

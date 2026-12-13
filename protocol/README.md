@@ -1,0 +1,74 @@
+# protocol
+
+Message formats shared by every kestrel component. The Python package `kestrel.protocol` is the reference implementation; the files in `schemas/` and `vectors/` are generated from it and checked in.
+
+Change a format, then regenerate:
+
+```
+uv run python -m kestrel.protocol.export
+```
+
+A test fails if the generated files are out of date, so a wire-format change always shows up as a diff.
+
+## Pi ↔ PC (TCP, the Pi connects to the PC)
+
+One frame:
+
+| Field | Type | Notes |
+|---|---|---|
+| total length | u32 LE | bytes that follow this field |
+| header length | u32 LE | |
+| header | UTF-8 JSON | one message, with `type` and `version` `[major, minor]` |
+| payload | raw bytes | image patches, Mono8; may be empty |
+
+- Message types: `hello`, `status`, `shot`, `replay` (Pi → PC); `set_mode`, `config` (PC → Pi). Fields are defined in `src/kestrel/protocol/messages.py` and `schemas/pi-pc-v1.schema.json`.
+- A receiver rejects a major version it doesn't know. Within a major version, unknown fields are ignored, so a minor version may add fields.
+- In a `shot`, each crop gives `x`, `y`, `w`, `h` in **full-sensor pixel coordinates** and the `offset` and `length` of its pixels in the payload.
+- A `.kshot` file is exactly one `shot` frame. `kestrel.protocol.bundle.ShotBundle` loads and saves them.
+
+## Pi ↔ STM32 (USB CDC serial)
+
+One packet:
+
+```
+COBS( type:u8 | payload | crc16:u16 LE ) | 0x00
+```
+
+- CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF, no reflection, no final XOR) over type and payload. Check value: CRC of ASCII `123456789` is `0x29B1`.
+- Multi-byte fields are little-endian. A packet is at most 255 bytes before COBS.
+- Every command gets a reply: `PONG` for `PING`, `STATUS` for `GET_STATUS`, `ACK` for the rest.
+
+| Type | Name | Direction | Payload |
+|---|---|---|---|
+| 0x01 | PING | Pi → STM32 | none |
+| 0x02 | GET_STATUS | Pi → STM32 | none |
+| 0x03 | SET_TIMING | Pi → STM32 | period_us u32, flash1_us u16, flash2_us u16, width_us u16, mode u8 |
+| 0x04 | ARM | Pi → STM32 | none. Loads the timing and resets the frame counter to 0 |
+| 0x05 | START | Pi → STM32 | none. First trigger is frame 0 |
+| 0x06 | STOP | Pi → STM32 | none |
+| 0x07 | LASER | Pi → STM32 | on u8 |
+| 0x08 | CLEAR_FAULT | Pi → STM32 | none |
+| 0x81 | PONG | STM32 → Pi | protocol_version u8, fw_major u8, fw_minor u8, fw_patch u8 |
+| 0x82 | STATUS | STM32 → Pi | state u8, vin_mv u16, v5_mv u16, power_good u8, fault_flags u16, temperature_dc i16, frame_counter u32, laser u8 |
+| 0x83 | ACK | STM32 → Pi | cmd u8, result u8 |
+| 0x84 | TELEMETRY | STM32 → Pi | count u8, then count × {frame_counter u32, cam1_delay_ticks u16, cam2_delay_ticks u16, strobe_peak_adc u16}; at most 24 records |
+
+| Enum | Values |
+|---|---|
+| mode | 0 off (triggers only), 1 single flash, 2 double flash |
+| state | 0 idle, 1 armed, 2 running, 3 fault |
+| result | 0 ok, 1 invalid (out of range or over a safety limit), 2 bad state, 3 unknown command, 4 fault latched |
+| fault_flags (bits) | 0x01 comparator trip, 0x02 undervoltage, 0x04 exposure feedback missing, 0x08 timing rejected |
+
+- Flash offsets in SET_TIMING are measured from the camera trigger edge.
+- Exposure delays are TIM2 ticks at 170 MHz; `0xFFFF` means no ExposureActive edge was captured for that frame.
+- `temperature_dc` is in tenths of a degree C.
+
+`vectors/controller-v1.json` holds one example of each message as `raw_hex` (before COBS) and `wire_hex` (as sent). The firmware's tests should decode and re-encode the same vectors.
+
+## Other schemas
+
+| File | What it describes |
+|---|---|
+| `schemas/calibration-v1.schema.json` | Calibration file (`calibfile.py`) |
+| `schemas/shot-result.schema.json` | Solved shot (`result.py`), which also defines the sign conventions for launch direction and spin |

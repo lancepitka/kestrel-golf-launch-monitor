@@ -1,0 +1,456 @@
+{
+  "$defs": {
+    "CameraFrames": {
+      "properties": {
+        "camera": {
+          "type": "integer"
+        },
+        "frames": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Frame"
+          },
+          "type": "array"
+        },
+        "serial": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "camera",
+        "serial"
+      ],
+      "title": "CameraFrames",
+      "type": "object"
+    },
+    "Config": {
+      "description": "PC -> Pi. Capture settings to change at run time.",
+      "properties": {
+        "type": {
+          "enum": [
+            "config"
+          ]
+        },
+        "values": {
+          "default": {},
+          "type": "object"
+        },
+        "version": {
+          "default": [
+            1,
+            0
+          ],
+          "items": false,
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "type": "array"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "Config",
+      "type": "object"
+    },
+    "Crop": {
+      "properties": {
+        "h": {
+          "type": "integer"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "length": {
+          "type": "integer"
+        },
+        "offset": {
+          "type": "integer"
+        },
+        "w": {
+          "type": "integer"
+        },
+        "x": {
+          "type": "integer"
+        },
+        "y": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "x",
+        "y",
+        "w",
+        "h",
+        "offset",
+        "length"
+      ],
+      "title": "Crop",
+      "type": "object"
+    },
+    "Frame": {
+      "properties": {
+        "crops": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Crop"
+          },
+          "type": "array"
+        },
+        "exposure_delay_us": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "frame_id": {
+          "type": "integer"
+        },
+        "frame_index": {
+          "type": "integer"
+        },
+        "timestamp_ns": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "frame_index",
+        "frame_id",
+        "timestamp_ns"
+      ],
+      "title": "Frame",
+      "type": "object"
+    },
+    "Hello": {
+      "properties": {
+        "calibration_id": {
+          "default": "",
+          "type": "string"
+        },
+        "camera_serials": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "software_version": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "hello"
+          ]
+        },
+        "version": {
+          "default": [
+            1,
+            0
+          ],
+          "items": false,
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "type": "array"
+        }
+      },
+      "required": [
+        "type",
+        "software_version",
+        "camera_serials"
+      ],
+      "title": "Hello",
+      "type": "object"
+    },
+    "Replay": {
+      "description": "A short downsampled clip for the impact replay. The payload is n_frames * w * h.",
+      "properties": {
+        "camera": {
+          "type": "integer"
+        },
+        "fps": {
+          "type": "number"
+        },
+        "height": {
+          "type": "integer"
+        },
+        "n_frames": {
+          "type": "integer"
+        },
+        "shot_id": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "replay"
+          ]
+        },
+        "version": {
+          "default": [
+            1,
+            0
+          ],
+          "items": false,
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "type": "array"
+        },
+        "width": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "shot_id",
+        "camera",
+        "width",
+        "height",
+        "n_frames",
+        "fps"
+      ],
+      "title": "Replay",
+      "type": "object"
+    },
+    "SetMode": {
+      "description": "PC -> Pi. `club` is what the golf simulator reported; `mode` may be \"\" for automatic.",
+      "properties": {
+        "club": {
+          "default": "",
+          "type": "string"
+        },
+        "mode": {
+          "default": "",
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "set_mode"
+          ]
+        },
+        "version": {
+          "default": [
+            1,
+            0
+          ],
+          "items": false,
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "type": "array"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "SetMode",
+      "type": "object"
+    },
+    "Shot": {
+      "properties": {
+        "calibration_id": {
+          "default": "",
+          "type": "string"
+        },
+        "cameras": {
+          "items": {
+            "$ref": "#/$defs/CameraFrames"
+          },
+          "type": "array"
+        },
+        "captured_at": {
+          "default": "",
+          "type": "string"
+        },
+        "meta": {
+          "default": {},
+          "type": "object"
+        },
+        "mode": {
+          "type": "string"
+        },
+        "pixel_format": {
+          "default": "Mono8",
+          "type": "string"
+        },
+        "shot_id": {
+          "type": "string"
+        },
+        "timing": {
+          "$ref": "#/$defs/Timing"
+        },
+        "type": {
+          "enum": [
+            "shot"
+          ]
+        },
+        "version": {
+          "default": [
+            1,
+            0
+          ],
+          "items": false,
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "type": "array"
+        }
+      },
+      "required": [
+        "type",
+        "shot_id",
+        "mode",
+        "timing",
+        "cameras"
+      ],
+      "title": "Shot",
+      "type": "object"
+    },
+    "Status": {
+      "properties": {
+        "ball_detected": {
+          "type": "boolean"
+        },
+        "controller_faults": {
+          "default": 0,
+          "type": "integer"
+        },
+        "dropped_frames": {
+          "default": 0,
+          "type": "integer"
+        },
+        "fps": {
+          "default": 0.0,
+          "type": "number"
+        },
+        "mode": {
+          "default": "double",
+          "type": "string"
+        },
+        "ready": {
+          "type": "boolean"
+        },
+        "type": {
+          "enum": [
+            "status"
+          ]
+        },
+        "version": {
+          "default": [
+            1,
+            0
+          ],
+          "items": false,
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "type": "array"
+        }
+      },
+      "required": [
+        "type",
+        "ready",
+        "ball_detected"
+      ],
+      "title": "Status",
+      "type": "object"
+    },
+    "Timing": {
+      "description": "Strobe and exposure timing for a shot. Offsets are from the camera trigger edge.",
+      "properties": {
+        "exposure_us": {
+          "type": "number"
+        },
+        "flash_offsets_us": {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "flash_width_us": {
+          "type": "number"
+        },
+        "period_us": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "period_us",
+        "exposure_us",
+        "flash_offsets_us",
+        "flash_width_us"
+      ],
+      "title": "Timing",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/Hello"
+    },
+    {
+      "$ref": "#/$defs/Status"
+    },
+    {
+      "$ref": "#/$defs/Shot"
+    },
+    {
+      "$ref": "#/$defs/Replay"
+    },
+    {
+      "$ref": "#/$defs/SetMode"
+    },
+    {
+      "$ref": "#/$defs/Config"
+    }
+  ],
+  "title": "kestrel Pi <-> PC message headers"
+}
