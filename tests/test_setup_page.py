@@ -511,7 +511,14 @@ async def test_a_new_unit_is_calibrated_checked_and_then_measures_a_shot(sim, tm
         # Setup mode, from the page's own requests.
         assert await unit.post("start") == (200, {"ok": True})
         await unit.pi_state("setup")
-        await unit.until(lambda: tool.state()["sequence"] > 0)
+
+        # The first stills can come without a camera that has not delivered a full-sensor
+        # frame yet (the simulated rig is still working out its scene): wait for both.
+        def both_cameras_in() -> bool:
+            cameras = tool.state()["cameras"]
+            return len(cameras) == 2 and all(camera["present"] for camera in cameras)
+
+        await unit.until(both_cameras_in)
         status, picture = await request(unit.viewer.port, "GET", "/setup/frame/1.jpg?n=1")
         assert status == 200 and picture[:2] == b"\xff\xd8"
 

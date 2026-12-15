@@ -232,6 +232,26 @@ async def test_setup_mode_sends_the_full_sensor_and_shots_resume_afterwards(sim,
 
 
 @scenario
+async def test_what_the_page_waits_for_reaches_the_rig_only_in_setup_mode(sim, tmp_path):
+    """The PC names the page's step in every SETUP, also when it tells a daemon that has
+    just connected that setup mode is off. The simulated rig must not be handed that: it
+    would work out its setup scene beside the frames being rendered for the cameras."""
+    async with Rig(sim, tmp_path) as rig:
+        asked: list[str] = []
+        rig.hardware.expecting = asked.append
+        await rig.state("capture")
+        await rig.pc.send(messages.Setup(active=False, rate_hz=4.0, expecting="live"))
+        await rig.pc.send(messages.Setup(active=True, rate_hz=20.0, expecting="mat"))
+        await rig.state("setup")
+        await rig.until(lambda: asked != [])
+        assert asked == ["mat"]  # messages are taken in order: "live" was not passed on
+
+        await rig.pc.send(messages.Setup(active=False, expecting="live"))
+        await rig.state("capture")
+        assert asked == ["mat"]
+
+
+@scenario
 async def test_a_calibration_from_the_pc_is_stored_and_used(sim, tmp_path):
     async with Rig(sim, tmp_path) as rig:
         daemon, pc = rig.daemon, rig.pc

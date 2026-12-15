@@ -479,7 +479,11 @@ class CaptureDaemon:
         elif message.active == self._setup and self.setup_error:
             self.setup_error = ""
             await self._send_status()
-        if message.expecting:
+        # Only in setup mode. The PC names the page's step in every SETUP, also in the
+        # one that tells a daemon which has just connected that setup mode is off. A
+        # simulated rig handed that would work out its setup scene in a thread of its
+        # own while frames are being rendered for the cameras (notes 10.11a).
+        if message.expecting and self._setup:
             log.info("the Setup page is waiting for: %s", message.expecting)
             pose = getattr(self.hardware, "expecting", None)
             if pose is not None:  # the simulated rig puts that in front of its cameras
