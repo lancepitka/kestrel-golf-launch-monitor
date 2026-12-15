@@ -7,9 +7,65 @@
 
 # kestrel: DIY overhead golf launch monitor
 
-kestrel is a ceiling-mounted stereo camera launch monitor for a home golf simulator. It reports ball speed, launch angle, direction, spin rate and spin axis, plus club speed and path, and sends each shot to a golf simulator: OpenGolfSim first, GSPro later. It sits overhead, so it works for right- and left-handed golfers.
+kestrel is a ceiling-mounted stereo camera launch monitor for a home golf simulator, aimed at the high-end overhead units at a fraction of their price. It reports ball speed, launch angle, direction, spin rate and spin axis, plus club speed and path, and sends each shot to a golf simulator: OpenGolfSim first, GSPro later. It sits overhead, so it works for right- and left-handed golfers.
 
 **Status:** design and early prototyping. The control PCB is in layout. The capture daemon and the analysis (ball speed, launch angles, spin, and club speed and path without stickers on the club) run end to end against a simulated rig, because no hardware has been built yet. Simulated shots have been sent through it into the real OpenGolfSim app, and a replay page shows each shot's numbers and a slow-motion clip of impact. The calibration tools are tested on rendered views of the board. The code for the real cameras (Daheng gxipy) and a GSPro output are written but have never met the real thing. Nothing has been checked on a real camera frame. Firmware has not started.
+
+## Why kestrel
+
+The launch monitors that suit a permanent home simulator best hang from the ceiling, and they cost US$6,500 to US$17,000. kestrel is an attempt at the same class of numbers for about $1,900 CAD in parts.
+
+It is not meant to be the cheapest launch monitor you can build. The money goes where the measurement comes from: two industrial global-shutter cameras, good lenses and filters, and a strobe timed in hardware. The aim is ball data that stands beside the high-end overhead units, at a fraction of their price.
+
+It is also a build, not a product. You buy the parts, have the board made, assemble the unit and calibrate it. In return everything is open: the hardware, the firmware, the software and the working behind each figure.
+
+### Why overhead
+
+Where a launch monitor sits decides how much room it needs and how much there is to do before each session.
+
+- **Right- and left-handed golfers hit from the same spot.** A camera unit on the floor beside the ball faces the golfer, so a left-hander needs it moved to the other side of the mat and lined up again.
+- **Nothing to set up, aim or put away.** The unit is mounted and calibrated once. A floor unit that comes out for each session is set down and aimed each time.
+- **No extra room in front or behind.** A radar unit behind the ball follows the ball in flight, so it typically needs about 8 ft behind the ball and 8 ft or more of flight in front. An overhead unit needs no room behind the golfer, and none in front beyond what the screen or net already takes.
+- **Nothing on the floor** to stand on or hit.
+
+The trade is that it is permanent: it needs a ceiling to hang from, and it stays in one room. Floor units are portable, and radar is at its best outdoors.
+
+### How it compares with the commercial overhead units
+
+kestrel's figures below are design targets and simulated results, and stay that way until the hardware is built. The others are their makers' own, from their pages in December 2026.
+
+| | kestrel | [Uneekor EYE XO2](https://www.uneekor.com/golf-launch-monitors/eye-xo2) | [ProTee VX](https://proteegroup.com/the-power-of-vx/) | [Foresight Falcon](https://www.foresightsports.com/products/foresight-falcon-launch-monitor) |
+|---|---|---|---|---|
+| Price | About $1,900 CAD in parts, roughly US$1,400. You build it. | US$10,999 | US$6,500 | US$16,999 |
+| Cameras | 2, with an infrared strobe | 3 | 2 | 4 |
+| Where the ball goes | One spot, marked by a laser | Anywhere in 28 × 21 in | Anywhere in 25 × 21 in | Anywhere in 59 × 28 in |
+| Ball, for spin | Dots drawn on the ball | Any ball | No special ball | An ordinary ball, read from its dimples |
+| Club data | Speed and path; face angle estimated. No stickers. | Speed, path, face, attack, loft, lie and impact point. Club stickers recommended. | The same set, with no stickers | The same set and closure rate, with markers on the club |
+| Yearly fees | None | Optional tiers, US$199 to US$699. Other simulators need one. | None | Membership for the maker's simulator software |
+| Published accuracy | Targets of ±0.5 mph, ±0.5° and ±5 % spin, met in simulation only | None published | None published | None published |
+| Design | Open source, hardware and software | Closed | Closed | Closed |
+| Status | In development. No hardware built yet. | On sale | On sale | On sale |
+
+Prices are regular US prices. ProTee's is its dealers' price, and two of the three were on sale for less when this was written. kestrel's US figure is at about 1.40 Canadian dollars to the US dollar, and it buys parts: the assembly, the calibration and the support are yours.
+
+What you give up for the price:
+
+- **One ball spot.** The commercial units take a ball anywhere in a zone two feet or more across. kestrel wants it on the laser cross, give or take 60 mm.
+- **Marks on the ball.** kestrel reads spin from dots drawn on the ball, and an ink that shows up in infrared is still to be found. The commercial units read an ordinary ball.
+- **Less club data.** Club speed and path with nothing stuck to the club, and a face angle worked out from where the ball starts. The commercial units also measure face angle, loft, lie and where on the face the ball was struck.
+
+None of the three makers publishes an accuracy tolerance, so the fair test is a side-by-side once kestrel is built.
+
+### Other open source launch monitors
+
+kestrel is not the first open launch monitor, and for many people it is not the right one. Two established projects take different routes to the same shot:
+
+- **[PiTrac](https://docs.pitrac.org/)** uses cameras on the floor near the ball: a Raspberry Pi 5, two Raspberry Pi global-shutter cameras and infrared strobes. It measures ball speed, launch angles and spin in three axes, and plays into GSPro and E6. Its aim is a working launch monitor without expensive high-speed cameras, for a few hundred US dollars in parts. An overhead version is on its roadmap.
+- **[OpenFlight](https://openflight.dev/)** uses radar behind the ball: a Raspberry Pi 5 and a Doppler radar a few feet behind the tee measure ball and club speed, and a second, optional radar adds launch angle and direction. About US$540 in parts, with outputs for GSPro, OpenGolfSim and others.
+
+kestrel is overhead from the start, and built on industrial machine-vision cameras, a double flash timed in hardware and stereo measurement. That costs several times more in parts, on purpose: the target is the high-end overhead units, not the lowest price.
+
+Both of those projects are ahead of kestrel where it counts most: people have built them and hit real shots. If you want the least expensive way in, or something you can hit balls with now, start there.
 
 ## How it works
 

@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>kestrel: a DIY overhead golf launch monitor</title>
-  <meta name="description" content="kestrel is a ceiling-mounted stereo camera launch monitor for a home golf simulator. Two high-speed cameras and an infrared strobe measure the ball and club from above.">
+  <meta name="description" content="kestrel is an open source, ceiling-mounted stereo camera launch monitor for a home golf simulator. It aims at the numbers of the high-end overhead units for about $1,900 CAD in parts.">
   <meta name="color-scheme" content="light dark">
   <meta property="og:title" content="kestrel: a DIY overhead golf launch monitor">
-  <meta property="og:description" content="Two high-speed cameras and an infrared strobe measure the ball and club from the ceiling. In development: the software runs end to end on a simulated rig.">
+  <meta property="og:description" content="An open source overhead launch monitor aimed at the high-end units, at a fraction of their price. In development: the software runs end to end on a simulated rig.">
   <meta property="og:type" content="website">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
@@ -24,7 +24,9 @@
       </picture>
     </a>
     <nav aria-label="Sections">
+      <a href="#why">Why</a>
       <a href="#measures">What it measures</a>
+      <a href="#compare">Compared</a>
       <a href="#how">How it works</a>
       <a href="#hardware">Hardware</a>
       <a href="#software">Software</a>
@@ -38,9 +40,9 @@
 
   <section class="hero wrap">
     <div class="hero-text">
-      <p class="eyebrow">DIY launch monitor · in development</p>
+      <p class="eyebrow">Open source overhead launch monitor · in development</p>
       <h1>A launch monitor that watches from the ceiling.</h1>
-      <p class="lead">kestrel is a stereo camera launch monitor you can build for a home golf simulator. Two high-speed cameras and an infrared strobe look down at the ball, so it measures right- and left-handed golfers from the same spot, with nothing beside the ball.</p>
+      <p class="lead">kestrel is a stereo camera launch monitor you can build for a home golf simulator. It is aimed at the high-end overhead units, at a fraction of their price: about $1,900&nbsp;CAD in parts. Two high-speed cameras and an infrared strobe look down at the ball, so it measures right- and left-handed golfers from the same spot, with nothing beside the ball.</p>
       <div class="notice" role="note">
         <strong>Where it stands.</strong> The software runs end to end on a simulated rig, and simulated shots have been played into OpenGolfSim. No hardware has been built yet, so no figure on this page comes from a real camera.
       </div>
@@ -113,6 +115,52 @@
     </figure>
   </section>
 
+  <section id="why" class="wrap">
+    <h2>Why kestrel</h2>
+    <p class="section-lead">The launch monitors that suit a permanent simulator best hang from the ceiling, and they cost US$6,500 to US$17,000. kestrel is an attempt at the same class of numbers for about $1,900&nbsp;CAD in parts.</p>
+
+    <div class="prose">
+      <p>It is not meant to be the cheapest launch monitor you can build. The money goes where the measurement comes from: two industrial global-shutter cameras, good lenses and filters, and a strobe timed in hardware. The aim is ball data that stands beside the high-end overhead units, at a fraction of their price.</p>
+      <p>It is also a build, not a product. You buy the parts, have the board made, assemble the unit and calibrate it. In return everything is open: the hardware, the firmware, the software and the working behind each figure on this page.</p>
+    </div>
+
+    <h3 class="subhead">Why overhead</h3>
+    <p class="section-lead">Where a launch monitor sits decides how much room it needs and how much there is to do before each session.</p>
+    <div class="columns">
+      <div class="card">
+        <h3>Beside the ball</h3>
+        <p class="card-kind">Camera units on the floor</p>
+        <ul>
+          <li>The unit faces the golfer, so a left-hander needs it moved to the other side of the mat and lined up again</li>
+          <li>It sits on the floor at the hitting position, within reach of a foot or a bad strike</li>
+          <li>Portable: it can go to the range</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Behind the ball</h3>
+        <p class="card-kind">Radar units on the floor</p>
+        <ul>
+          <li>It follows the ball in flight, so it needs room at both ends: typically about 8&nbsp;ft behind the ball and 8&nbsp;ft or more of flight in front</li>
+          <li>Set down and aimed along the target line each time it comes out</li>
+          <li>Right- and left-handed golfers can share it</li>
+          <li>Portable, and at its best outdoors</li>
+        </ul>
+      </div>
+      <div class="card card-accent">
+        <h3>On the ceiling</h3>
+        <p class="card-kind">kestrel and the commercial overhead units</p>
+        <ul>
+          <li>Right- and left-handed golfers hit from the same spot, with nothing to move</li>
+          <li>Mounted and calibrated once. Nothing to set up, aim or put away</li>
+          <li>No room needed behind the golfer, and none in front beyond what the screen or net already takes</li>
+          <li>Nothing on the floor to stand on or hit</li>
+          <li>Permanent: it needs a ceiling to hang from, and it stays in one room</li>
+        </ul>
+      </div>
+    </div>
+    <p class="fine">The room figures for radar units are the published indoor requirements of the <a href="https://store.fullswinggolf.com/products/kit-launch-monitor">Full Swing KIT</a> and the <a href="https://flightscope.com/products/mevo-gen2">FlightScope Mevo Gen2</a>.</p>
+  </section>
+
   <section id="measures" class="wrap">
     <h2>What it measures</h2>
     <p class="section-lead">Everything a simulator needs to fly the ball, plus what the club was doing when it got there.</p>
@@ -135,6 +183,86 @@
     </ul>
 
     <p class="fine">On simulated shots, every ball figure is inside its target. Club speed is within 1.3 % and path within 0.4° on a simulated club head with nothing stuck to it. The face angle is worked out from the path and the direction the ball starts in. Putts are measured as a rolling ball.</p>
+  </section>
+
+  <section id="compare" class="wrap">
+    <h2>How it compares</h2>
+    <p class="section-lead">Against three overhead units you can buy today. Their figures are their makers' own. kestrel's are design targets and simulated results, and stay that way until the hardware is built.</p>
+
+    <h3 class="group">What it aims for</h3>
+    <div class="columns">
+      <div class="card">
+        <h3>A fraction of the price</h3>
+        <p>About $1,900&nbsp;CAD in parts, roughly US$1,400. The three units below list at US$6,500 to US$16,999. kestrel's figure buys parts: the assembly, the calibration and the support are yours.</p>
+      </div>
+      <div class="card">
+        <h3>The same ball numbers</h3>
+        <p>Speed, launch angle, direction, spin rate and spin axis, with targets of ±0.5&nbsp;mph, ±0.5° and ±5&nbsp;% on spin. None of the three makers publishes a tolerance, so the fair test is a side-by-side once kestrel is built.</p>
+      </div>
+      <div class="card">
+        <h3>Open all the way down</h3>
+        <p>Hardware, firmware and software are published under one licence. There are no software tiers and no yearly fees, and every shot can be saved and measured again.</p>
+      </div>
+    </div>
+
+    <h3 class="group">What you give up</h3>
+    <div class="columns">
+      <div class="card">
+        <h3>One ball spot</h3>
+        <p>The commercial units take a ball anywhere in a zone two feet or more across. kestrel wants it on the laser cross, give or take 60&nbsp;mm.</p>
+      </div>
+      <div class="card">
+        <h3>Marks on the ball</h3>
+        <p>kestrel reads spin from dots drawn on the ball, and an ink that shows up in infrared is still to be found. The commercial units read an ordinary ball.</p>
+      </div>
+      <div class="card">
+        <h3>Less club data</h3>
+        <p>Club speed and path with nothing stuck to the club, and a face angle worked out from where the ball starts. The commercial units also measure face angle, loft, lie and where on the face the ball was struck.</p>
+      </div>
+    </div>
+
+    <div class="table-scroll">
+      <table class="compare">
+        <thead>
+          <tr><td></td><th scope="col">kestrel</th><th scope="col">Uneekor EYE&nbsp;XO2</th><th scope="col">ProTee VX</th><th scope="col">Foresight Falcon</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Price</th><td>About $1,900&nbsp;CAD in parts, roughly US$1,400. You build it.</td><td>US$10,999</td><td>US$6,500</td><td>US$16,999</td></tr>
+          <tr><th scope="row">Cameras</th><td>2, with an infrared strobe</td><td>3</td><td>2</td><td>4</td></tr>
+          <tr><th scope="row">Where the ball goes</th><td>One spot, marked by a laser</td><td>Anywhere in 28 × 21&nbsp;in</td><td>Anywhere in 25 × 21&nbsp;in</td><td>Anywhere in 59 × 28&nbsp;in</td></tr>
+          <tr><th scope="row">Ball, for spin</th><td>Dots drawn on the ball</td><td>Any ball</td><td>No special ball</td><td>An ordinary ball, read from its dimples</td></tr>
+          <tr><th scope="row">Club data</th><td>Speed and path; face angle estimated. No stickers.</td><td>Speed, path, face, attack, loft, lie and impact point. Club stickers recommended.</td><td>The same set, with no stickers</td><td>The same set and closure rate, with markers on the club</td></tr>
+          <tr><th scope="row">Yearly fees</th><td>None</td><td>Optional tiers, US$199 to US$699. Other simulators need one.</td><td>None</td><td>Membership for the maker's simulator software</td></tr>
+          <tr><th scope="row">Published accuracy</th><td>Targets of ±0.5&nbsp;mph, ±0.5° and ±5&nbsp;% spin, met in simulation only</td><td>None published</td><td>None published</td><td>None published</td></tr>
+          <tr><th scope="row">Design</th><td>Open source, hardware and software</td><td>Closed</td><td>Closed</td><td>Closed</td></tr>
+          <tr><th scope="row">Status</th><td>In development. No hardware built yet.</td><td>On sale</td><td>On sale</td><td>On sale</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="fine">The commercial figures are from the makers' pages in December 2026: <a href="https://www.uneekor.com/golf-launch-monitors/eye-xo2">Uneekor</a>, <a href="https://proteegroup.com/the-power-of-vx/">ProTee</a> and <a href="https://www.foresightsports.com/products/foresight-falcon-launch-monitor">Foresight</a>. Prices are regular US prices. ProTee's is its dealers' price, and two of the three were on sale for less when this was written. kestrel's US figure is at about 1.40 Canadian dollars to the US dollar.</p>
+  </section>
+
+  <section id="open-source" class="wrap">
+    <h2>Other open source launch monitors</h2>
+    <p class="section-lead">kestrel is not the first open launch monitor, and for many people it is not the right one. Two established projects take different routes to the same shot.</p>
+    <div class="columns">
+      <div class="card">
+        <h3><a href="https://docs.pitrac.org/">PiTrac</a></h3>
+        <p class="card-kind">Cameras, on the floor near the ball</p>
+        <p>A Raspberry Pi 5, two Raspberry Pi global-shutter cameras and infrared strobes. It measures ball speed, launch angles and spin in three axes, and plays into GSPro and E6. Its aim is a working launch monitor without expensive high-speed cameras, for a few hundred US dollars in parts. An overhead version is on its roadmap.</p>
+      </div>
+      <div class="card">
+        <h3><a href="https://openflight.dev/">OpenFlight</a></h3>
+        <p class="card-kind">Radar, behind the ball</p>
+        <p>A Raspberry Pi 5 and a Doppler radar a few feet behind the tee measure ball and club speed. A second, optional radar adds launch angle and direction. About US$540 in parts, with outputs for GSPro, OpenGolfSim and others.</p>
+      </div>
+      <div class="card card-accent">
+        <h3>kestrel</h3>
+        <p class="card-kind">Cameras, on the ceiling</p>
+        <p>Overhead from the start, and built on industrial machine-vision cameras, a double flash timed in hardware and stereo measurement. That costs several times more in parts, on purpose: the target is the high-end overhead units, not the lowest price.</p>
+      </div>
+    </div>
+    <p class="fine">Both of those projects are ahead of kestrel where it counts most: people have built them and hit real shots. If you want the least expensive way in, or something you can hit balls with now, start there.</p>
   </section>
 
   <section id="how" class="wrap">
@@ -215,7 +343,7 @@
 
   <section id="hardware" class="wrap">
     <h2>Hardware</h2>
-    <p class="section-lead">One unit on the ceiling, one Ethernet cable to the PC. The core parts come to about $2,460&nbsp;CAD.</p>
+    <p class="section-lead">One unit on the ceiling, one Ethernet cable to the PC. The parts come to about $1,900&nbsp;CAD a unit.</p>
     <dl class="specs">
       <div><dt>Cameras</dt><dd>2 × Daheng MER2-160-227U3M: mono, global shutter, 1440 × 1080. Read as a 1440 × 480 strip at about 488 frames a second.</dd></div>
       <div><dt>Lenses</dt><dd>16 mm C-mount at f/2, each behind an 830 nm band-pass filter that blocks room light.</dd></div>
@@ -292,7 +420,7 @@
 <footer>
   <div class="wrap foot">
     <p>kestrel is a personal project, not a product. The <a href="https://github.com/lancepitka/kestrel-golf-launch-monitor">source is on GitHub</a> under the AGPL-3.0 licence: code, hardware design files and docs.</p>
-    <p class="fine">Not affiliated with OpenGolfSim, GSPro, Daheng Imaging or Raspberry Pi. Those names belong to their owners. The kestrel name and logo are not covered by that licence.</p>
+    <p class="fine">Not affiliated with OpenGolfSim, GSPro, Daheng Imaging, Raspberry Pi, Uneekor, ProTee, Foresight Sports, Full Swing, FlightScope, PiTrac or OpenFlight. Those names belong to their owners. The kestrel name and logo are not covered by that licence.</p>
   </div>
 </footer>
 </body>

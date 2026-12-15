@@ -251,6 +251,28 @@ tbody td:nth-child(2) { color: var(--muted); white-space: nowrap; }
 .dot-wait { background: var(--wait); }
 .dot-next { background: transparent; border: 2px solid var(--muted); }
 
+/* ---------------------------------------------------------------- why, compared */
+
+.prose { display: grid; gap: 1rem; max-width: 44em; margin-top: 1.6rem; }
+.subhead { font-size: 1.45rem; letter-spacing: -0.01em; margin-top: 3rem; }
+
+.card p { color: var(--muted); font-size: 0.98rem; }
+.card h3 a { color: inherit; }
+.card .card-kind { font: 400 0.82rem/1.4 var(--mono); margin: -0.5rem 0 0.9rem; }
+.card-accent { border-color: var(--accent); }
+
+.group + .columns { margin-top: 0; }
+.columns + .table-scroll { margin-top: 2.6rem; }
+
+/* the comparison table: kestrel's column is picked out, and every cell may wrap */
+.compare { table-layout: fixed; min-width: 900px; }
+.compare thead td { width: 17%; border-bottom: 1px solid var(--line); }
+.compare thead th { vertical-align: bottom; }
+.compare tbody th { white-space: normal; }
+.compare tbody td:nth-child(2) { color: var(--ink); white-space: normal; }
+.compare thead th:nth-child(2) { color: var(--accent); }
+.compare tr > :nth-child(2) { background: var(--accent-soft); }
+
 /* ---------------------------------------------------------------- footer */
 
 footer { border-top: 1px solid var(--line); padding-block: 2.5rem 3.5rem; }
