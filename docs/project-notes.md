@@ -1,16 +1,17 @@
 # kestrel — DIY overhead golf launch monitor: project notes
 
-Last updated: 2026-12-13.
+Last updated: 2026-12-14.
 Purpose of this file: a single, current summary of the design so a person or an AI agent can pick up the work. It states what is **decided**, what is **open**, and what still needs **verifying**. Where this file and an older note disagree, this file wins.
 
 Companion sources (claude.ai project "Golf Sim Launch Monitor"):
-- BOM: spreadsheet "Launch Monitor BOM", tab **BOM V2** (https://claude.ai/artifact/3grcrot2rBXmdEHugwGrqh). Core total about $2,460 CAD; optional extras $1,265.
+- BOM: spreadsheet "Launch Monitor BOM", tab **BOM V2** (https://claude.ai/artifact/3grcrot2rBXmdEHugwGrqh). Core total about $2,460 CAD; optional extras $1,265. Lance's estimate on 2026-12-14 is that a unit will cost more like **$1,900 CAD** to build, and that is the figure the website and README quote. The sheet has not been reconciled with it yet (15).
 - Project docs: `pcb-schematic-connections.md`, `daheng-camera-findings.md`, `camera-mounting-plate-v2.md`, `enclosure-v1.md` (describes Enclosure V2), `calibration-board.md`, `brand-perch.md` (now kestrel).
 - Vendor docs (not to be redistributed): Daheng MERCURY2 USB3 Vision manual V2.0.21, MER2-160-227U3M datasheet, Mercury2 frame rate calculator V2.06, VA Imaging Docker guide. Kept in Lance's `H:\My Drive\GolfSimBuild`; VA customer downloads page also has the MER2 STEP model and HR25 cable datasheets.
 
 ---
 
 ## 1. Goals and requirements
+- **Positioning (stated 2026-12-14):** kestrel is not meant to be a low-cost launch monitor. It is meant to compete with the high-end overhead units (Uneekor EYE XO2, ProTee VX, Foresight Falcon) on ball data, at a fraction of their price: about $1,900 CAD a unit in parts. Where money buys measurement (cameras, lenses, filters, strobe timing), spend it. Section 12 has how this is presented and where the comparison figures come from.
 - Ball data (speed, launch angle, direction, spin rate and axis) and club data (speed, path, face where possible) for a golf simulator: **OpenGolfSim first** (decided 2026-12-12), GSPro later as a second output.
 - Works for right- and left-handed golfers, so the unit is overhead on the ceiling, not beside the ball.
 - Impact replay from the strobed frames (a dedicated slow-motion camera is a possible later add-on, e.g. a Pi camera on a second Pi).
@@ -341,6 +342,10 @@ Status 2026-12-12: built and tested in simulation: the repo skeleton, protocol s
 - Product name **kestrel** (lowercase). Dropped: "perch" (reads as a fish), "nadir", surname-based names.
 - Logo: Poppins Medium wordmark (SIL OFL), a small bird standing on the final "l", dotted ball-flight arc under the word rising to a dimpled golf ball. Files: "Kestrel logo black.svg", "Kestrel logo white.svg", "Kestrel logo preview.png"; renders "Kestrel render 1/2/3".
 - Website (built 2026-12-13): one static page in `site/` (plain HTML and CSS; its pictures come from the simulator), published to GitHub Pages by `.github/workflows/pages.yml` whenever `site/` changes on `main`. Address: https://lancepitka.github.io/kestrel-golf-launch-monitor/. GitHub's free plan offers Pages only for public repositories.
+- **Motivation and comparisons on the website and in the README (added 2026-12-14).** Both now say why the project exists (section 1), why overhead (right- and left-handed golfers from one spot; nothing to set up, aim or put away; no extra room in front or behind), how kestrel differs from three commercial overhead units, and how it differs from the open source launch monitors PiTrac and OpenFlight. The tone toward other projects is to say what is different, not to talk them down; both of those have been built and have measured real shots, and the pages say so. The pages also state what kestrel gives up: one ball spot, marks on the ball, less club data.
+  - Every comparison figure is dated December 2026 and needs refreshing when it is next touched. Sources, the makers' own pages where they give the figure: Uneekor EYE XO2 (uneekor.com/golf-launch-monitors/eye-xo2 and its support spec page: 3 cameras, 28 x 21 in, US$10,999 regular, any ball, club stickers "recommended" on one page and "required" on the other, tiers US$199 to US$699 a year); ProTee VX (proteegroup.com/the-power-of-vx: 2 cameras, 25 x 21 in, no stickers, no recurring fees; the US$6,500 price is from its dealers, the maker's page gives none); Foresight Falcon (foresightsports.com product page: 4 cameras, 59 x 28 in, US$16,999 regular, dimple-read spin, club markers for full club data). None of the three publishes an accuracy tolerance.
+  - Radar room figures (about 8 ft behind the ball and 8 ft or more of flight) are the published indoor requirements of the Full Swing KIT and the FlightScope Mevo Gen2. PiTrac: docs.pitrac.org (GPL-2.0; one Pi 5, two Pi global-shutter cameras, infrared strobes; overhead mounting is on its roadmap). OpenFlight: openflight.dev (AGPL-3.0; OPS243-A radar 3 to 5 ft behind the tee, optional TI IWR6843 for angles; about US$534 to US$545 in parts).
+  - kestrel's US-dollar figure (roughly US$1,400) assumes about 1.40 CAD to the US dollar.
 - Before selling: trademark search for "kestrel" in golf and sports equipment (CIPO, USPTO); Kestrel Instruments uses the name for weather and wind meters.
 
 ## 13. Open source
@@ -352,6 +357,7 @@ Status 2026-12-12: built and tested in simulation: the repo skeleton, protocol s
 - Lance is doing the 3D modelling himself (knows AutoCAD; wants free software). Candidates: Fusion for Personal Use (+ Claude's Autodesk Fusion connector; confirm it works on the personal licence; non-commercial only), FreeCAD 26.3 (free, commercial OK; KiCad StepUp for the PCB), SolidCraft (open source, AI-native, early, no 2D drawings yet), Zoo Design Studio (free, AI-native). Claude can also generate STEP models in Python (build123d/CadQuery).
 
 ## 15. Open items and decisions to make
+- [ ] **Build cost:** the website and README quote about $1,900 CAD a unit (Lance's estimate, 2026-12-14); BOM V2's core total still reads about $2,460 CAD. Reconcile the sheet, then correct whichever figure is wrong.
 - [ ] **USB link on the PCB:** the schematic uses the STM32's native USB (DFU reflash from the Pi), but BOM row 8 still lists a CH340C USB-serial bridge with DTR/RTS auto-reset (stm32flash). Pick one and update the other.
 - [x] Filter: VA BP830 in M30.5 (decided 2026-12-12; BOM row 12 updated).
 - [ ] Reverse polarity: P-MOSFET or 5 A 60 V Schottky (section 6).
