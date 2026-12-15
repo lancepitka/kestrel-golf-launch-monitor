@@ -8,6 +8,9 @@ It behaves like a triggered machine-vision camera as the daemon sees one:
       error, different for each camera;
     - with a real-time clock, a reader that falls more than `buffer_frames` behind
       loses the oldest frames, as a full driver buffer would.
+
+It delivers its capture strip, or, when set to the full sensor for setup mode, the
+world's setup scene (scene.py).
 """
 
 import time
@@ -42,6 +45,7 @@ class SimCamera:
         self._drift = (
             clock_drift_ppm if clock_drift_ppm is not None else (18.0, -23.0)[index]
         ) / 1e6
+        self._full_sensor = False
         self._active = False
         self._started_ns = 0
         self._run_id = -1
@@ -57,6 +61,20 @@ class SimCamera:
 
     def close(self) -> None:
         self._active = False
+
+    def set_region(self, height: int, offset_y: int) -> None:
+        """The full sensor, or back to the simulated unit's own capture strip."""
+        cam = self.world.sim.truth.cameras[self.index]
+        if (height, offset_y) == (cam.image_size[1], 0):
+            self._full_sensor = True
+        elif (height, offset_y) == (cam.strip_height, cam.strip_offset_y):
+            self._full_sensor = False
+        else:
+            raise ValueError(
+                f"the simulated camera delivers the full sensor or rows "
+                f"{cam.strip_offset_y}+{cam.strip_height}, not rows {offset_y}+{height}"
+            )
+        self.height, self.offset_y = height, offset_y
 
     def read(self, timeout_s: float) -> CameraFrame | None:
         world = self.world
@@ -108,5 +126,9 @@ class SimCamera:
                 frame_id=self._frame_id,
                 timestamp_ns=self._offset_ns + round(exposed_ns * (1.0 + self._drift)),
                 host_ns=time.monotonic_ns(),
-                image=world.image(self.index, run, index),
+                image=(
+                    world.scene.image(self.index, index)
+                    if self._full_sensor
+                    else world.image(self.index, run, index)
+                ),
             )

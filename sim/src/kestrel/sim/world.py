@@ -37,6 +37,7 @@ import numpy as np
 
 from kestrel.protocol.messages import Timing
 from kestrel.protocol.result import BallLaunch
+from kestrel.protocol.workers import exit_with_parent
 
 from .bundles import SimRig
 from .config import SimConfig
@@ -156,6 +157,7 @@ _worker_sim: SimRig | None = None  # the helper process's own copy of the rig
 
 def _worker_start(cfg: SimConfig) -> None:
     global _worker_sim
+    exit_with_parent()  # a daemon stopped the hard way must not leave this process behind
     _worker_sim = SimRig.build(cfg)
     for camera in (0, 1):
         _worker_sim.renderer.background(camera)
@@ -294,6 +296,17 @@ class SimWorld:
             id=0, t0_ns=0, period_ns=round(sim.cfg.timing.period_us * 1000), timing=None
         )
         self._pools: dict[tuple[int, int], list[np.ndarray]] = {}
+        self._scene = None
+
+    @property
+    def scene(self):
+        """What the cameras see in setup mode (scene.py). Built when first asked for."""
+        with self._lock:  # camera threads and the daemon may ask at the same moment
+            if self._scene is None:
+                from .scene import SetupScene
+
+                self._scene = SetupScene(self.sim, seed=self._seed)
+            return self._scene
 
     # ------------------------------------------------------------------ clock and scene
 

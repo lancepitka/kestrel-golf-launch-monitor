@@ -25,6 +25,7 @@
   #dot.wait { background: var(--wait); }
   #status { color: var(--text); font-weight: 600; }
   #shotinfo { margin-left: auto; overflow: hidden; text-overflow: ellipsis; }
+  #setup { color: var(--dim); }
   #numbers { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1px; background: var(--line); }
   .tile { background: var(--panel); padding: 10px 6px 8px; text-align: center; min-width: 0; }
   .tile .label { color: var(--dim); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
@@ -66,6 +67,7 @@
   <span id="dot"></span><span id="status">Connecting</span>
   <span id="club"></span>
   <span id="shotinfo"></span>
+  <a id="setup" href="/setup" target="_blank" rel="noopener" hidden>Setup</a>
 </header>
 <section id="numbers"></section>
 <section id="clubnumbers"></section>
@@ -164,9 +166,11 @@ function render() {
   const dot = $("dot"), status = $("status");
   if (!state || !reachable) { dot.className = ""; status.textContent = "Service not reachable"; }
   else if (!state.pi_connected) { dot.className = ""; status.textContent = "Capture unit not connected"; }
+  else if (state.setup) { dot.className = "wait"; status.textContent = "Setup mode: no shots are taken"; }
   else if (state.ready) { dot.className = "ready"; status.textContent = "Ready"; }
   else { dot.className = "wait"; status.textContent = "Not ready"; }
   $("club").textContent = state && state.club ? state.club.name : "";
+  $("setup").hidden = !state || state.setup == null;
   $("shotinfo").textContent = shot ? shot.at + "  ·  " + shot.id : "";
 
   fill($("numbers"), tiles(shot));

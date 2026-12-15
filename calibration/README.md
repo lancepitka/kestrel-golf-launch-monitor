@@ -29,6 +29,10 @@ The calibration file format is defined in `protocol/` (`calibfile.py`, `schemas/
 - Measure `thickness_mm`: the printed surface above the mat when the board lies on it.
 - Run `uv run kestrel-calibrate board --out board.png` and hold it against the print. The markers must be in the same places. If they are not, the board was drawn with OpenCV's older layout: set `legacy_pattern = true`.
 
+## The quick way: the Setup page
+
+The analysis service serves a Setup page (`http://127.0.0.1:5379/setup`, see [`analysis/`](../analysis/README.md)) that does all of this with a live view from both cameras: it takes the views as you hold the board up, runs the solve below, shows the errors and installs the result on the PC and the Pi. It writes the same session folders, so everything here still applies and any session can be solved again with `kestrel-calibrate`.
+
 ## The capture session
 
 A folder of 8-bit greyscale PNGs of the **full sensor** (1440 x 1080), with a `session.json` naming the cameras:
@@ -44,7 +48,7 @@ room_cam1.png
 
 Camera 0 is the one left of the target line when facing the target. For the room view, put the board's centre (a corner where four squares meet) on the laser cross and its long centre line on the laser line. Which way round does not matter: downrange is taken to be toward the unit.
 
-The simulator writes this layout (`kestrel-sim calibration-session`). For the real cameras, `kestrel-grab view` and `kestrel-grab room` build it one capture at a time (see [`capture/`](../capture/README.md)); that path has not been run against a camera yet.
+The simulator writes this layout (`kestrel-sim calibration-session`), and so does the Setup page. For the real cameras without the page, `kestrel-grab view` and `kestrel-grab room` build it one capture at a time (see [`capture/`](../capture/README.md)); that path has not been run against a camera yet.
 
 ## Commands
 

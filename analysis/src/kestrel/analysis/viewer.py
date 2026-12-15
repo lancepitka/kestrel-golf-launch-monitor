@@ -21,15 +21,33 @@ it closes itself when the service says it is stopping. A window left over from a
 service that died reconnects by itself, and is used again and not doubled.
 
 It listens on 127.0.0.1 unless the config says otherwise. There is no login: whoever
-can reach the port can watch, and nothing can be changed through it.
+can reach the port can watch, and nothing can be changed through the replay page.
+
+The same server carries the Setup page (setup.py), if the service has one:
+
+    GET  /setup               the page (web/setup.html)
+    GET  /setup/events        its state, as above
+    GET  /setup/state
+    GET  /setup/frame/N.jpg   camera N's newest still, with what was found drawn on it;
+                              ?zoom=x,y shows the sensor at full size around that point
+    GET  /setup/whoami        may this browser change things?
+    POST /setup/do/<request>  a JSON object of arguments; see SetupTool.do
+
+The Setup page does change things: it stops shots being taken while it is used, and
+it can replace the calibration. So a POST is only taken from this PC, unless
+`setup.remote` is set, and only from the page itself: it must carry a header that a
+form on some other web site cannot send, and name this server by an address or a host
+name this PC knows as its own.
 """
 
 import asyncio
 import contextlib
+import ipaddress
 import json
 import logging
 import os
 import shutil
+import socket
 import subprocess
 import sys
 from collections import OrderedDict
@@ -41,6 +59,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 from kestrel.protocol import messages
 from kestrel.protocol.result import ShotResult
+from kestrel.protocol.servers import close_server
 
 from .config import ViewerConfig
 
@@ -48,11 +67,21 @@ log = logging.getLogger(__name__)
 
 _KEEP_ALIVE_S = 15.0
 _REQUEST_TIMEOUT_S = 5.0
-_REASONS = {200: "OK", 400: "Bad Request", 404: "Not Found", 405: "Method Not Allowed"}
+_REASONS = {
+    200: "OK",
+    400: "Bad Request",
+    403: "Forbidden",
+    404: "Not Found",
+    405: "Method Not Allowed",
+    409: "Conflict",
+    413: "Payload Too Large",
+}
+_MAX_BODY = 64 * 1024
+SETUP_HEADER = "x-kestrel"  # a POST must carry this, with the value "setup"
 
 
-def page_html() -> bytes:
-    return resources.files("kestrel.analysis").joinpath("web/index.html").read_bytes()
+def page_html(name: str = "index.html") -> bytes:
+    return resources.files("kestrel.analysis").joinpath(f"web/{name}").read_bytes()
 
 
 class Viewer:
@@ -68,6 +97,21 @@ class Viewer:
         self.window_pages = 0  # of those, pages in the window this service opens
         self._connections: set[asyncio.StreamWriter] = set()
         self._server: asyncio.Server | None = None
+        self.setup = None  # the service's SetupTool, if it has one
+        self._setup_watchers: set[asyncio.Event] = set()
+        self._setup_active = False
+
+    def attach_setup(self, setup) -> None:
+        self.setup = setup
+        setup.on_change = self._setup_changed
+
+    def _setup_changed(self) -> None:
+        for watcher in self._setup_watchers:
+            watcher.set()
+        active = bool(self.setup.active)
+        if active != self._setup_active:  # the replay page says when setup mode is on
+            self._setup_active = active
+            self._changed()
 
     # ------------------------------------------------------------------ what the service reports
 
@@ -179,6 +223,8 @@ class Viewer:
             "club": self.club,
             "units": self.cfg.units,
             "playback_fps": self.cfg.playback_fps,
+            # None: there is no Setup page. True: setup mode is on and no shots are taken.
+            "setup": None if self.setup is None else bool(self.setup.active),
             "shots": list(reversed(self._shots.values())),  # newest first
         }
 
@@ -211,24 +257,33 @@ class Viewer:
             with contextlib.suppress(ConnectionError, OSError):
                 writer.write(b"event: closing\ndata: {}\n\n")
                 await writer.drain()
-        for writer in list(self._connections):
-            writer.close()
-        self._changed()  # wakes the event streams, which then find their connection closed
-        await self._server.wait_closed()
+        await close_server(self._server, self._connections)
         self._server = None
+        self._changed()  # wakes the event streams, which then find their connection closed
+        for watcher in self._setup_watchers:
+            watcher.set()
 
     async def _serve(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         self._connections.add(writer)
         try:
             head = await asyncio.wait_for(reader.readuntil(b"\r\n\r\n"), _REQUEST_TIMEOUT_S)
-            words = head.split(b"\r\n", 1)[0].decode("latin-1").split(" ")
+            first, *lines = head.decode("latin-1").split("\r\n")
+            words = first.split(" ")
             if len(words) != 3:
                 await self._respond(writer, 400, "text/plain", b"bad request\n")
-            elif words[0] != "GET":
-                await self._respond(writer, 405, "text/plain", b"GET only\n")
-            else:
-                target = urlsplit(words[1])
+                return
+            target = urlsplit(words[1])
+            if words[0] == "GET":
                 await self._get(target.path, parse_qs(target.query), writer)
+            elif words[0] == "POST" and target.path.startswith("/setup/do/"):
+                headers = {}
+                for line in lines:
+                    name, colon, value = line.partition(":")
+                    if colon:
+                        headers[name.strip().lower()] = value.strip()
+                await self._post(target.path[len("/setup/do/") :], headers, reader, writer)
+            else:
+                await self._respond(writer, 405, "text/plain", b"not allowed\n")
         except (
             TimeoutError,
             asyncio.IncompleteReadError,
@@ -256,11 +311,125 @@ class Viewer:
                 await self._respond(writer, 404, "text/plain", b"no such clip\n")
             else:
                 await self._respond(writer, 200, "application/octet-stream", clip)
+        elif path == "/setup" or path.startswith("/setup/"):
+            await self._get_setup(path, query, writer)
         else:
             await self._respond(writer, 404, "text/plain", b"not found\n")
 
     def _json(self) -> bytes:
         return json.dumps(self.state(), separators=(",", ":")).encode()
+
+    # ------------------------------------------------------------------ the Setup page
+
+    def _setup_json(self) -> bytes:
+        return json.dumps(self.setup.state(), separators=(",", ":")).encode()
+
+    async def _get_setup(self, path: str, query: dict, writer: asyncio.StreamWriter) -> None:
+        setup = self.setup
+        if setup is None:
+            await self._respond(writer, 404, "text/plain", b"the Setup page is turned off\n")
+        elif path == "/setup":
+            await self._respond(writer, 200, "text/html; charset=utf-8", page_html("setup.html"))
+        elif path == "/setup/state":
+            await self._respond(writer, 200, "application/json", self._setup_json())
+        elif path == "/setup/whoami":
+            allowed = self._is_local(writer) or setup.setup.remote
+            body = json.dumps({"writable": allowed}).encode()
+            await self._respond(writer, 200, "application/json", body)
+        elif path == "/setup/events":
+            setup.pages += 1
+            try:
+                await self._events(writer, watchers=self._setup_watchers, body=self._setup_json)
+            finally:
+                setup.pages -= 1
+        elif path.startswith("/setup/frame/") and path.endswith(".jpg"):
+            name = path[len("/setup/frame/") : -len(".jpg")]
+            zoom = None
+            with contextlib.suppress(ValueError, LookupError):
+                x, y = query["zoom"][0].split(",")
+                zoom = (float(x), float(y))
+            data = None
+            if name in ("0", "1"):
+                data = await asyncio.to_thread(setup.jpeg, int(name), zoom)
+            if data is None:
+                await self._respond(writer, 404, "text/plain", b"no picture\n")
+            else:
+                await self._respond(writer, 200, "image/jpeg", data)
+        else:
+            await self._respond(writer, 404, "text/plain", b"not found\n")
+
+    @staticmethod
+    def _is_local(writer: asyncio.StreamWriter) -> bool:
+        peer = writer.get_extra_info("peername")
+        try:
+            address = ipaddress.ip_address(peer[0])
+        except (TypeError, ValueError, IndexError):
+            return False
+        mapped = getattr(address, "ipv4_mapped", None)
+        return (mapped or address).is_loopback
+
+    def _refusal(self, headers: dict[str, str], writer: asyncio.StreamWriter) -> str:
+        """Why a POST is not taken; "" if it is."""
+        setup = self.setup.setup
+        if not self._is_local(writer) and not setup.remote:
+            return "changes are taken from the PC that runs kestrel only (setup.remote is off)"
+        if headers.get(SETUP_HEADER) != "setup":
+            return "not sent by the Setup page"
+        host = headers.get("host", "")
+        name = host.rsplit(":", 1)[0] if host.count(":") == 1 or host.startswith("[") else host
+        name = name.strip("[]").lower()
+        known = {"localhost", socket.gethostname().lower(), *(h.lower() for h in setup.hostnames)}
+        if name not in known:
+            try:
+                ipaddress.ip_address(name)
+            except ValueError:
+                return f"this server is not known as '{name}' (see setup.hostnames)"
+        origin = headers.get("origin")
+        if origin and urlsplit(origin).netloc.lower() != host.lower():
+            return "sent from another web site"
+        return ""
+
+    async def _post(
+        self,
+        action: str,
+        headers: dict[str, str],
+        reader: asyncio.StreamReader,
+        writer: asyncio.StreamWriter,
+    ) -> None:
+        from .setup import SetupRefused
+
+        def answer(value: dict) -> bytes:
+            return json.dumps(value).encode()
+
+        if self.setup is None:
+            await self._respond(writer, 404, "text/plain", b"the Setup page is turned off\n")
+            return
+        refusal = self._refusal(headers, writer)
+        if refusal:
+            log.warning("setup request '%s' refused: %s", action, refusal)
+            await self._respond(writer, 403, "application/json", answer({"error": refusal}))
+            return
+        try:
+            length = int(headers.get("content-length", "0"))
+        except ValueError:
+            length = -1
+        if not 0 <= length <= _MAX_BODY:
+            await self._respond(writer, 413, "application/json", answer({"error": "too long"}))
+            return
+        try:
+            raw = await asyncio.wait_for(reader.readexactly(length), _REQUEST_TIMEOUT_S)
+            args = json.loads(raw) if raw else {}
+            if not isinstance(args, dict):
+                raise ValueError("not an object")
+        except ValueError:
+            await self._respond(writer, 400, "application/json", answer({"error": "bad JSON"}))
+            return
+        try:
+            result = await self.setup.do(unquote(action), args)
+        except SetupRefused as exc:
+            await self._respond(writer, 409, "application/json", answer({"error": str(exc)}))
+            return
+        await self._respond(writer, 200, "application/json", answer(result))
 
     @staticmethod
     async def _respond(
@@ -279,7 +448,11 @@ class Viewer:
         )
         await writer.drain()
 
-    async def _events(self, writer: asyncio.StreamWriter, own_window: bool = False) -> None:
+    async def _events(
+        self, writer: asyncio.StreamWriter, own_window: bool = False, *, watchers=None, body=None
+    ) -> None:
+        watchers = self._watchers if watchers is None else watchers
+        body = body or self._json
         writer.write(
             b"HTTP/1.1 200 OK\r\n"
             b"Content-Type: text/event-stream\r\n"
@@ -289,7 +462,7 @@ class Viewer:
         )
         changed = asyncio.Event()
         changed.set()  # the state as it is now, straight away
-        self._watchers.add(changed)
+        watchers.add(changed)
         self._streams.add(writer)
         self.window_pages += int(own_window)
         try:
@@ -300,10 +473,10 @@ class Viewer:
                     writer.write(b": still here\n\n")  # also how a closed browser is noticed
                 else:
                     changed.clear()
-                    writer.write(b"event: state\ndata: " + self._json() + b"\n\n")
+                    writer.write(b"event: state\ndata: " + body() + b"\n\n")
                 await writer.drain()
         finally:
-            self._watchers.discard(changed)
+            watchers.discard(changed)
             self._streams.discard(writer)
             self.window_pages -= int(own_window)
 

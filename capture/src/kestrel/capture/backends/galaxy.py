@@ -195,6 +195,17 @@ class GalaxyCamera:
         # showing in the lost-frame count.
         self.stream_features.set("StreamBufferHandlingMode", "OldestFirst", required=False)
 
+    def set_region(self, height: int, offset_y: int) -> None:
+        """Change the rows captured: the capture strip, or the full sensor for the Setup
+        page. The camera must be stopped. Unverified, like the rest of this file."""
+        if self._streaming:
+            raise CameraError(f"camera {self.serial} must be stopped to change its region")
+        # The offset goes to zero first: a camera refuses a height that does not fit
+        # below its present offset.
+        for name, value in (("OffsetY", 0), ("Height", height), ("OffsetY", offset_y)):
+            self.features.set(name, value)
+        self.height, self.offset_y = height, offset_y
+
     def start(self) -> None:
         self._device.stream_on()
         self._streaming = True
@@ -242,6 +253,24 @@ class GalaxyCamera:
         with contextlib.suppress(Exception):
             self.stop()
         self._device.close_device()
+
+
+def specs_without_calibration(cfg: CaptureConfig) -> list[CameraSpec]:
+    """For a unit with no calibration yet: the two cameras that are connected, in the
+    order of their serial numbers. The Setup page's solve finds out which is the left
+    one. Open them with `full_frame=True`."""
+    gx = load_gxipy()
+    count, found = gx.DeviceManager().update_device_list()
+    present = sorted(str(info.get("sn")) for info in found) if count else []
+    if len(present) != 2:
+        raise CameraError(
+            "with no calibration file to name them, exactly two cameras must be "
+            f"connected. Cameras found: {', '.join(present) or 'none'}"
+        )
+    height = cfg.camera.sensor_height
+    return [
+        CameraSpec(serial=serial, sensor_height=height, strip_height=height) for serial in present
+    ]
 
 
 def open_cameras(

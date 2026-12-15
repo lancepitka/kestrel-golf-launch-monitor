@@ -15,6 +15,8 @@ import logging
 from collections.abc import Callable
 from typing import Any
 
+from kestrel.protocol.servers import close_server
+
 log = logging.getLogger(__name__)
 
 
@@ -58,10 +60,7 @@ class FakeGSPro:
     async def stop(self) -> None:
         if self._server is None:
             return
-        self._server.close()
-        for writer in list(self._writers):
-            writer.close()
-        await self._server.wait_closed()
+        await close_server(self._server, self._writers)
         self._server = None
 
     async def wait_for(self, predicate: Callable[[], bool], timeout: float = 5.0) -> None:

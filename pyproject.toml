@@ -34,12 +34,13 @@ kestrel-tools = { workspace = true }
 
 [tool.pytest.ini_options]
 addopts = "--import-mode=importlib -q"
-norecursedirs = [".venv", ".git", "PCB", "vendor", "captures", "firmware", "mechanical"]
+# .claude: git worktrees of this repository are made there, each with its own copy of the tests.
+norecursedirs = [".venv", ".git", ".claude", "PCB", "vendor", "captures", "firmware", "mechanical"]
 
 [tool.ruff]
 line-length = 100
 target-version = "py311"
-extend-exclude = ["PCB", "vendor"]
+extend-exclude = ["PCB", "vendor", ".claude"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]

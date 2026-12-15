@@ -30,3 +30,6 @@ captures/
 
 # This unit's calibration (written by the calibration tools or `kestrel-sim calibration`)
 config/calibration.json
+
+# Calibrations replaced by the Setup page, kept in case one has to be put back
+config/calibration-history/

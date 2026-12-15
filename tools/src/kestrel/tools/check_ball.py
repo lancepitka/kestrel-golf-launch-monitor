@@ -16,100 +16,34 @@ its measured centre by up to a pixel, which is several millimetres of height.
 """
 
 import argparse
-import itertools
 import sys
 from datetime import datetime
 from pathlib import Path
 
-import numpy as np
-
 from kestrel.analysis import config as analysis_config
-from kestrel.analysis.ball import BallImage, detect_balls
-from kestrel.analysis.stereo import StereoPoint, match
-from kestrel.calibration.model import Camera, StereoRig
+from kestrel.analysis.ballcheck import (
+    BALL_RADIUS_MM,
+    CheckFailed,
+    find_balls,
+    image_origin,
+    measure,
+    report,
+    with_origin_at,
+)
+from kestrel.calibration.model import StereoRig
 from kestrel.calibration.session import SessionError, read_image
 from kestrel.protocol import calibfile
 
-BALL_RADIUS_MM = 21.335
-
-
-class CheckFailed(ValueError):
-    pass
-
-
-def image_origin(image: np.ndarray, cam: Camera) -> tuple[int, int]:
-    """Where the image's top-left pixel is on the sensor: full frame or the capture strip."""
-    height, width = image.shape
-    if (width, height) == tuple(cam.image_size):
-        return 0, 0
-    if (width, height) == (cam.image_size[0], cam.strip_height):
-        return 0, cam.strip_offset_y
-    raise CheckFailed(
-        f"an image of {width} x {height} is neither camera {cam.serial}'s full sensor "
-        f"({cam.image_size[0]} x {cam.image_size[1]}) nor its capture strip "
-        f"({cam.image_size[0]} x {cam.strip_height})"
-    )
-
-
-def find_balls(
-    image: np.ndarray, cam: Camera, cfg, mat: np.ndarray | None = None
-) -> list[BallImage]:
-    if mat is not None and mat.shape != image.shape:
-        raise CheckFailed(
-            f"the empty-mat image is {mat.shape[1]} x {mat.shape[0]} but the ball image is "
-            f"{image.shape[1]} x {image.shape[0]}"
-        )
-    expected_radius_px = cam.K[0, 0] * BALL_RADIUS_MM / (cam.centre[2] - BALL_RADIUS_MM)
-    found = detect_balls(
-        image, image_origin(image, cam), expected_radius_px, cfg.ball, background=mat
-    )
-    return [ball for ball in found if ball.ok]
-
-
-def measure(
-    rig: StereoRig,
-    image0: np.ndarray,
-    image1: np.ndarray,
-    cfg,
-    mats: tuple[np.ndarray, np.ndarray] | None = None,
-) -> tuple[list[StereoPoint], tuple[int, int]]:
-    """Balls seen by both cameras, sorted along the target line, and how many each saw.
-
-    `mats` are the same two views of the empty mat, which make the centres more exact.
-    """
-    balls0 = find_balls(image0, rig.cameras[0], cfg, None if mats is None else mats[0])
-    balls1 = find_balls(image1, rig.cameras[1], cfg, None if mats is None else mats[1])
-    return match(rig, balls0, balls1, cfg.stereo), (len(balls0), len(balls1))
-
-
-def with_origin_at(cal: calibfile.Calibration, point_mm: np.ndarray, new_id: str, created: str):
-    """A copy of `cal` whose origin is on the mat under `point_mm` (the old room frame)."""
-    shift = np.array([point_mm[0], point_mm[1], 0.0])
-    moved = calibfile.loads(calibfile.dumps(cal))  # a deep copy
-    # x_cam0 = R @ (x_new + shift) + t
-    moved.room_t = (np.array(cal.room_t) + np.array(cal.room_R) @ shift).tolist()
-    moved.calibration_id = new_id
-    moved.created = created
-    moved.notes = (
-        f"{cal.notes} Origin moved {shift[0]:+.1f}, {shift[1]:+.1f} mm to a ball on the "
-        f"laser cross (was {cal.calibration_id})."
-    ).strip()
-    return moved
-
-
-def report(points: list[StereoPoint]) -> list[str]:
-    lines = []
-    for number, point in enumerate(points, start=1):
-        x, y, z = point.position_mm
-        lines.append(
-            f"ball {number}: {x:+.1f} mm downrange, {y:+.1f} mm left, centre {z:.1f} mm above "
-            f"the mat ({z - BALL_RADIUS_MM:+.1f} mm from a ball resting on it); "
-            f"the two cameras' rays pass {point.gap_mm:.2f} mm apart"
-        )
-    for (a, first), (b, second) in itertools.combinations(enumerate(points, start=1), 2):
-        distance = float(np.linalg.norm(first.position_mm - second.position_mm))
-        lines.append(f"ball {a} to ball {b}: {distance:.1f} mm")
-    return lines
+__all__ = [
+    "BALL_RADIUS_MM",
+    "CheckFailed",
+    "find_balls",
+    "image_origin",
+    "main",
+    "measure",
+    "report",
+    "with_origin_at",
+]
 
 
 def main(argv: list[str] | None = None) -> None:

@@ -7,6 +7,7 @@ Pi which club the player has selected.
 """
 
 import asyncio
+import contextlib
 import logging
 import os
 import re
@@ -22,9 +23,12 @@ from kestrel.calibration.model import StereoRig
 from kestrel.protocol import calibfile, framing, messages
 from kestrel.protocol.bundle import BundleError, ShotBundle
 from kestrel.protocol.result import MPS_PER_MPH, ShotResult
+from kestrel.protocol.servers import close_server
+from kestrel.protocol.workers import exit_with_parent
 
 from .config import AnalysisConfig
 from .pipeline import ShotRejected, analyse
+from .setup import SetupRefused, SetupTool
 from .sinks.base import ClubSelection, ShotSink, SinkError
 from .sinks.gspro import GSProSink
 from .sinks.opengolfsim import OpenGolfSimSink
@@ -40,8 +44,8 @@ def load_rig(path: str | Path) -> StereoRig:
     path = Path(path)
     if not path.exists():
         raise FileNotFoundError(
-            f"no calibration file at {path}. For a simulated rig, write one with "
-            f"`kestrel-sim calibration --out {path}`."
+            f"no calibration file at {path}. Make one with the Setup page, or for a "
+            f"simulated rig write one with `kestrel-sim calibration --out {path}`."
         )
     return StereoRig.from_calibration(calibfile.load(path))
 
@@ -71,7 +75,8 @@ def start_workers(count: int) -> ProcessPoolExecutor | None:
     # Workers inherit this; libraries already loaded in this process are not affected.
     os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
     os.environ.setdefault("OMP_NUM_THREADS", "1")
-    pool = ProcessPoolExecutor(max_workers=count)
+    # A service stopped the hard way must not leave its workers behind (workers.py).
+    pool = ProcessPoolExecutor(max_workers=count, initializer=exit_with_parent)
     started = time.perf_counter()
     pids = set(pool.map(_warm, range(count * 4)))
     log.info("%d analysis workers ready in %.1f s", len(pids), time.perf_counter() - started)
@@ -87,15 +92,21 @@ class AnalysisService:
     def __init__(
         self,
         cfg: AnalysisConfig,
-        rig: StereoRig,
+        rig: StereoRig | None,
         sinks: list[ShotSink],
         *,
         executor: Executor | None = None,
         on_result: Callable[[ShotResult | None, ShotBundle], None] | None = None,
         viewer: Viewer | None = None,
+        calibration: calibfile.Calibration | None = None,
+        calibration_path: str | Path | None = None,
     ) -> None:
         self.cfg = cfg
+        # The calibration in use. None: there is none yet, and shots cannot be measured
+        # until the Setup page has made one. `install` replaces it while running.
         self.rig = rig
+        self._calibration = calibration
+        self.calibration_path = Path(calibration_path or cfg.service.calibration_file)
         self.sinks = sinks
         self.executor = executor
         self.on_result = on_result
@@ -108,6 +119,15 @@ class AnalysisService:
         self._pi_ready = False
         self._measuring = 0  # shots received and not yet dealt with
         self._told_ready: bool | None = None
+        # The capture daemon that connected last, for the Setup page.
+        self.pi_hello: messages.Hello | None = None
+        self.pi_status: messages.Status | None = None
+        self._pi: asyncio.StreamWriter | None = None
+        self._status_arrived = asyncio.Event()
+        self.setup: SetupTool | None = None
+        if cfg.setup.enabled and viewer is not None:
+            self.setup = SetupTool(cfg, self)
+            viewer.attach_setup(self.setup)
         for sink in sinks:
             sink.on_club = self._on_club
             if viewer is not None and getattr(sink, "on_result", self) is None:
@@ -120,24 +140,126 @@ class AnalysisService:
             raise RuntimeError("the service has not been started")
         return self._server.sockets[0].getsockname()[1]
 
+    # ------------------------------------------------------------------ for the Setup page
+
+    @property
+    def calibration(self) -> calibfile.Calibration | None:
+        """The calibration in use, as a file's contents."""
+        if self._calibration is None and self.rig is not None:
+            self._calibration = self.rig.to_calibration(created="")
+        return self._calibration
+
+    @property
+    def calibration_id(self) -> str:
+        return self.rig.calibration_id if self.rig is not None else ""
+
+    @property
+    def pi_connected(self) -> bool:
+        return self._pi is not None and not self._pi.is_closing()
+
+    @property
+    def pi_supports_setup(self) -> bool:
+        hello = self.pi_hello
+        return hello is not None and tuple(hello.version) >= messages.SETUP_SINCE
+
+    @property
+    def pi_stats(self) -> dict | None:
+        return self.pi_status.stats if self.pi_status is not None else None
+
+    def simulators(self) -> list[dict]:
+        return [
+            {"name": sink.name, "connected": bool(getattr(sink, "connected", False))}
+            for sink in self.sinks
+        ]
+
+    def send_to_pi(self, message: messages.Message) -> bool:
+        if not self.pi_connected:
+            return False
+        self._send(self._pi, message)
+        return True
+
+    async def install(self, calibration: calibfile.Calibration) -> str:
+        """Use `calibration` from now on, here and on the Pi. Returns how the Pi's
+        half went, in words; raises SetupRefused if this PC's half failed."""
+        loop = asyncio.get_running_loop()
+        try:
+            rig = StereoRig.from_calibration(calibration)
+            kept = await loop.run_in_executor(
+                None, calibfile.install, calibration, self.calibration_path
+            )
+        except (OSError, ValueError) as exc:
+            raise SetupRefused(f"could not store the calibration on this PC: {exc}") from exc
+        self.rig, self._calibration = rig, calibration
+        log.warning(
+            "calibration '%s' installed in %s%s",
+            calibration.calibration_id,
+            self.calibration_path,
+            f"; the one before it is kept as {kept}" if kept else "",
+        )
+        return await self.send_calibration(calibration)
+
+    async def send_calibration(self, calibration: calibfile.Calibration) -> str:
+        """Give the Pi a calibration and wait for it to say that it is using it."""
+        if not self.pi_connected:
+            return (
+                "The capture unit is not connected: send it this calibration from the "
+                "Setup page when it is."
+            )
+        if not self.pi_supports_setup:
+            return (
+                "The capture unit's software is too old to be sent a calibration: copy "
+                "the file to it by hand."
+            )
+        wanted = calibration.calibration_id
+        before = self.pi_status
+        stale = before.error if before is not None else ""
+        self.send_to_pi(
+            messages.InstallCalibration(
+                calibration_id=wanted, document=calibfile.dumps(calibration).decode()
+            )
+        )
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + self.cfg.setup.install_timeout_s
+        while True:
+            status = self.pi_status
+            if status is not None and status is not before:
+                if status.calibration_id == wanted:
+                    return "The capture unit has it too."
+                if status.error and status.error != stale:
+                    raise SetupRefused(f"the capture unit did not take it: {status.error}")
+            remaining = deadline - loop.time()
+            if remaining <= 0 or not self.pi_connected:
+                said = f" It says: {status.error}" if status is not None and status.error else ""
+                raise SetupRefused(f"the capture unit did not confirm the calibration.{said}")
+            self._status_arrived.clear()
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(self._status_arrived.wait(), min(remaining, 1.0))
+
+    # ------------------------------------------------------------------ lifetime
+
     async def start(self) -> None:
         for sink in self.sinks:
             await sink.start()
+        if self.setup is not None:
+            await self.setup.start()
         await self._update_ready()
         self._server = await asyncio.start_server(
             self._serve, self.cfg.service.host, self.cfg.service.port
         )
         log.info(
-            "listening for the capture daemon on %s:%d, calibration '%s'",
-            self.cfg.service.host, self.port, self.rig.calibration_id,
+            "listening for the capture daemon on %s:%d, %s",
+            self.cfg.service.host, self.port,
+            f"calibration '{self.calibration_id}'" if self.rig is not None else "NO CALIBRATION",
         )  # fmt: skip
 
     async def stop(self) -> None:
+        if self.setup is not None:
+            await self.setup.stop()  # the Pi is told to leave setup mode
+            with contextlib.suppress(ConnectionError, OSError):
+                if self.pi_connected:
+                    await self._pi.drain()
         if self._server is not None:
-            self._server.close()
-            for writer in list(self._peers):
-                writer.close()
-            await self._server.wait_closed()
+            await close_server(self._server, self._peers)
             self._server = None
         for task in list(self._tasks):
             task.cancel()
@@ -158,6 +280,8 @@ class AnalysisService:
 
         result = None
         try:
+            if self.rig is None:
+                raise ShotRejected("there is no calibration yet: make one with the Setup page")
             # In a thread, so the connections stay served while the numbers are worked out.
             analysis = await loop.run_in_executor(
                 None, analyse, bundle, self.rig, self.cfg, self.executor
@@ -289,21 +413,24 @@ class AnalysisService:
             hello, _ = await framing.read_frame(reader)
             if not isinstance(hello, messages.Hello):
                 raise framing.FramingError(f"expected hello first, got {type(hello).__name__}")
-            if hello.calibration_id and hello.calibration_id != self.rig.calibration_id:
+            if hello.calibration_id != self.calibration_id:
                 log.warning(
                     "the Pi reports calibration '%s' but '%s' is loaded here",
-                    hello.calibration_id, self.rig.calibration_id,
+                    hello.calibration_id, self.calibration_id,
                 )  # fmt: skip
             self._send(
                 writer,
                 messages.Hello(
                     software_version=SOFTWARE_VERSION,
-                    camera_serials=[cam.serial for cam in self.rig.cameras],
-                    calibration_id=self.rig.calibration_id,
+                    camera_serials=[cam.serial for cam in self.rig.cameras] if self.rig else [],
+                    calibration_id=self.calibration_id,
                 ),
             )
+            self._pi, self.pi_hello, self.pi_status = writer, hello, None
             if self.club is not None:
                 self._send(writer, self._set_mode())
+            if self.setup is not None:
+                self.setup.pi_connected()
             await writer.drain()
             if self.viewer is not None:  # the page hears that the Pi is here
                 self.viewer.set_ready(self._pi_ready and self._measuring == 0, True)
@@ -312,7 +439,15 @@ class AnalysisService:
                 message, payload = await framing.read_frame(reader)
                 if isinstance(message, messages.Status):
                     self._pi_ready = message.ready
+                    if writer is self._pi:
+                        self.pi_status = message
+                        self._status_arrived.set()
+                        if self.setup is not None:
+                            self.setup.pi_status(message)
                     await self._update_ready()
+                elif isinstance(message, messages.Still):
+                    if self.setup is not None and writer is self._pi:
+                        self.setup.on_still(message, bytes(payload))
                 elif isinstance(message, messages.Shot):
                     try:
                         bundle = ShotBundle.from_message(message, bytes(payload))
@@ -341,12 +476,23 @@ class AnalysisService:
         finally:
             self._peers.discard(writer)
             writer.close()
+            if writer is self._pi:
+                self._pi = self.pi_hello = self.pi_status = None
+                self._status_arrived.set()
+                if self.setup is not None:
+                    self.setup.pi_gone()
             if not self._peers:
                 self._pi_ready = False
                 await self._update_ready()
 
 
-async def run(cfg: AnalysisConfig, rig: StereoRig) -> None:
+async def run(
+    cfg: AnalysisConfig,
+    rig: StereoRig | None,
+    *,
+    calibration: calibfile.Calibration | None = None,
+    calibration_path: str | Path | None = None,
+) -> None:
     """Run the service until cancelled."""
     pool = start_workers(cfg.service.workers)
     viewer = window = None  # window: the task that opens the replay window
@@ -360,8 +506,18 @@ async def run(cfg: AnalysisConfig, rig: StereoRig) -> None:
                 cfg.viewer.host, cfg.viewer.port, exc,
             )  # fmt: skip
             viewer = None
-    service = AnalysisService(cfg, rig, build_sinks(cfg), executor=pool, viewer=viewer)
+    service = AnalysisService(
+        cfg,
+        rig,
+        build_sinks(cfg),
+        executor=pool,
+        viewer=viewer,
+        calibration=calibration,
+        calibration_path=calibration_path,
+    )
     await service.start()
+    if service.setup is not None:
+        log.info("setup page at %ssetup", viewer.url)
     if viewer is not None and cfg.viewer.open_window:
         window = asyncio.create_task(viewer.ensure_window(), name="replay-window")
     try:

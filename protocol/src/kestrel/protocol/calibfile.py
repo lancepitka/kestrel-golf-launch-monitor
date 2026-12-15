@@ -10,6 +10,7 @@ Camera 0 stands in for the "unit frame": the stereo pair stays valid if the unit
 bumped, and only room_R / room_t need solving again.
 """
 
+import os
 from pathlib import Path
 
 import msgspec
@@ -74,3 +75,38 @@ def save(cal: Calibration, path: str | Path) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(dumps(cal))
     return path
+
+
+HISTORY_DIR = "calibration-history"
+
+
+def install(cal: Calibration, path: str | Path) -> Path | None:
+    """Write `cal` as the calibration in use, keeping the one it replaces.
+
+    The file there before, if it holds another calibration, is copied into a
+    `calibration-history` folder beside it under its own id. Returns where it went.
+    The new file appears whole or not at all.
+    """
+    path = Path(path)
+    kept = None
+    if path.is_file():
+        try:
+            old_id = load(path).calibration_id
+        except (CalibrationError, OSError):
+            old_id = "unreadable"
+        if old_id != cal.calibration_id:
+            history = path.parent / HISTORY_DIR
+            history.mkdir(parents=True, exist_ok=True)
+            kept = history / f"{_plain(old_id)}.json"
+            kept.write_bytes(path.read_bytes())
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fresh = path.with_name(path.name + ".new")
+    fresh.write_bytes(dumps(cal))
+    os.replace(fresh, path)
+    return kept
+
+
+def _plain(name: str) -> str:
+    """A file name from a calibration id, which may have come off the network."""
+    cleaned = "".join(c if c.isalnum() or c in "._-" else "_" for c in name)[:80].lstrip(".")
+    return cleaned or "calibration"

@@ -9,7 +9,7 @@
 
 kestrel is a ceiling-mounted stereo camera launch monitor for a home golf simulator, aimed at the high-end overhead units at a fraction of their price. It reports ball speed, launch angle, direction, spin rate and spin axis, plus club speed and path, and sends each shot to a golf simulator: OpenGolfSim first, GSPro later. It sits overhead, so it works for right- and left-handed golfers.
 
-**Status:** design and early prototyping. The control PCB is in layout. The capture daemon and the analysis (ball speed, launch angles, spin, and club speed and path without stickers on the club) run end to end against a simulated rig, because no hardware has been built yet. Simulated shots have been sent through it into the real OpenGolfSim app, and a replay page shows each shot's numbers and a slow-motion clip of impact. The calibration tools are tested on rendered views of the board. The code for the real cameras (Daheng gxipy) and a GSPro output are written but have never met the real thing. Nothing has been checked on a real camera frame. Firmware has not started.
+**Status:** design and early prototyping. The control PCB is in layout. The capture daemon and the analysis (ball speed, launch angles, spin, and club speed and path without stickers on the club) run end to end against a simulated rig, because no hardware has been built yet. Simulated shots have been sent through it into the real OpenGolfSim app, and a replay page shows each shot's numbers and a slow-motion clip of impact. The calibration tools, and a Setup page that walks through calibration with a live view from both cameras, are tested on rendered views of the board. The code for the real cameras (Daheng gxipy) and a GSPro output are written but have never met the real thing. Nothing has been checked on a real camera frame. Firmware has not started.
 
 ## Why kestrel
 
@@ -140,6 +140,8 @@ uv run kestrel-capture           # the capture daemon on the simulated rig: a sh
 uv run kestrel-capture --shots 1 --record    # also keep the raw camera frames of each shot, in captures/raw/
 uv run kestrel-capture --recording captures/raw/<shot id>   # play a recording back through the daemon
 ```
+
+With both running, `http://127.0.0.1:5379/setup` is the Setup page: a live view from both cameras, guided calibration with the board, a ball check and a health panel. Start `kestrel-service` and `kestrel-capture --session empty` with no calibration file to calibrate the simulated unit from scratch there.
 
 The folder READMEs have the details: [`capture/`](capture/README.md), [`analysis/`](analysis/README.md), [`calibration/`](calibration/README.md), [`sim/`](sim/README.md), [`tools/`](tools/README.md).
 

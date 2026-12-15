@@ -24,7 +24,7 @@ log = logging.getLogger("kestrel.capture")
 def open_hardware(
     cfg: config.CaptureConfig,
     args: argparse.Namespace,
-    calibration: calibfile.Calibration,
+    calibration: calibfile.Calibration | None,
     recording: record.Recording | None = None,
 ) -> Hardware:
     backend = cfg.hardware.backend
@@ -52,6 +52,9 @@ def open_hardware(
         from .backends import galaxy
 
         try:
+            if calibration is None:  # a new unit: whichever two cameras are connected
+                specs = galaxy.specs_without_calibration(cfg)
+                return galaxy.open_hardware(cfg, specs, full_frame=True)
             return galaxy.open_hardware(cfg, galaxy.specs_from_calibration(calibration))
         except galaxy.CameraError as exc:
             raise SystemExit(f"kestrel-capture: {exc}") from exc
@@ -159,10 +162,15 @@ def main(argv: list[str] | None = None) -> None:
         if recording is None:
             calibration = calibfile.load(cfg.hardware.calibration_file)
     except FileNotFoundError:
-        raise SystemExit(
-            f"kestrel-capture: no calibration file at {cfg.hardware.calibration_file}. For the "
-            "simulated rig, write one with: kestrel-sim calibration --out config/calibration.json"
-        ) from None
+        # A new unit. The daemon waits for the Setup page on the PC to make a
+        # calibration and send it; it is stored at this path.
+        calibration = None
+        log.warning(
+            "no calibration file at %s: starting without one. Make it with the Setup page "
+            "on the PC. (For the simulated rig, `kestrel-sim calibration --out "
+            "config/calibration.json` writes a perfect one.)",
+            cfg.hardware.calibration_file,
+        )
     except calibfile.CalibrationError as exc:
         raise SystemExit(f"kestrel-capture: {cfg.hardware.calibration_file}: {exc}") from exc
 

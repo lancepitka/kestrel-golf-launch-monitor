@@ -16,6 +16,8 @@ It receives each shot bundle the Pi sends, finds the ball in both cameras, works
 | `sinks/opengolfsim.py`: OpenGolfSim output (Developer API, TCP port 3111) | Built. The real app takes its shots and both signs are confirmed by eye (2026-12-13) |
 | `sinks/gspro.py`: GSPro Open Connect v1 | Built against a stand-in; off by default; not tried on GSPro |
 | `viewer.py`, `web/index.html`: the replay page | Built: numbers and a slow-motion impact clip in a window of its own |
+| `setup.py`, `web/setup.html`: the Setup page | Built: live view, guided calibration, ball check and health. Has only seen the simulator's pictures |
+| `ballcheck.py`: balls lying still on the mat | Built; used by the Setup page and `kestrel-check-ball` |
 
 Nothing here has seen a real camera frame yet. Accuracy figures in the project notes are from the simulator.
 
@@ -27,7 +29,7 @@ uv run kestrel-analyse shot.kshot         # measure one saved shot bundle
 uv run kestrel-analyse shot.kshot --send  # ...and send the result to OpenGolfSim
 ```
 
-Both need the unit's calibration file, by default `config/calibration.json` (`--calibration` overrides). For the simulated rig, write one with `uv run kestrel-sim calibration --out config/calibration.json`.
+Both use the unit's calibration file, by default `config/calibration.json` (`--calibration` overrides). For the simulated rig, write one with `uv run kestrel-sim calibration --out config/calibration.json`. `kestrel-service` also starts without one: no shot can be measured until the Setup page has made a calibration and installed it.
 
 The service keeps every bundle it receives in `captures/shots/` as `<shot id>.kshot`, with the result beside it as `<shot id>.result.json`, so any shot can be measured again later.
 
@@ -44,6 +46,32 @@ The service keeps every bundle it receives in `captures/shots/` as `<shot id>.ks
 The window closes itself when the service stops. If the service dies, the window stays, says so, and carries on by itself when the service is back. Set `open_window = false` to open the address in a browser of your own choosing instead. The page has no login and changes nothing; it listens on this PC only unless `host` is changed.
 
 The films need the capture daemon (`kestrel-capture`, on the Pi or on simulated cameras); a shot sent with `kestrel-sim send` has numbers but no film.
+
+## The Setup page
+
+`http://127.0.0.1:5379/setup`, linked from the replay page. It is for setting the unit up and calibrating it (project notes sections 9 and 10.11a), and needs the capture daemon connected.
+
+**Start setup mode** switches the cameras to the full sensor and shows both a few times a second. No shots are taken while it is on; **Back to golf** ends it, and so does leaving no Setup page open for 10 minutes.
+
+| Step | What you do | What the page does |
+|---|---|---|
+| Live view | Aim, focus, check the lighting | Draws the capture strip, target line and rest point; shows sharpness (turn the focus ring until it peaks), brightness, clipping and evenness. Click a picture for full size |
+| 1 · Board views | Hold the board up, tilted and raised, somewhere new each time | Finds the board, takes each view by itself once it is still, marks where it has not been seen yet |
+| 2 · Board on the mat | Lay the board on the laser cross and line; take the room view; solve | Solves, shows the errors against 0.3 px, and installs on this PC and the Pi when you say so |
+| 3 · Ball check | Take the empty mat, put a ball on the cross, measure | Height against 21.3 mm, position, and the distance between two balls |
+
+After a bump, only step 2 is needed: take the room view and choose **Solve the room only**. The calibration that was in use is kept in `config/calibration-history/`. The pictures go to `captures/calibration/<date-time>/`, in the format `kestrel-calibrate` reads, so a session can be solved again from the command line.
+
+Changes are taken only from the PC that runs the service, unless `remote = true` under `[setup]` in `config/analysis.toml`; there is no login. Other devices that can reach the page can watch.
+
+To try it without hardware, move `config/calibration.json` out of the way (or point both programs at files that do not exist yet), then:
+
+```
+uv run kestrel-service
+uv run kestrel-capture --session empty    # simulated unit with no calibration
+```
+
+Open the Setup page and start setup mode. The simulated rig holds up the board, lays it on the mat and puts a ball down as each step asks for it.
 
 ## Club data
 

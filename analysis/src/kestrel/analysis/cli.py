@@ -7,6 +7,7 @@ import logging
 import sys
 import time
 
+from kestrel.protocol import calibfile
 from kestrel.protocol.bundle import ShotBundle
 from kestrel.protocol.result import MPS_PER_MPH, BallLaunch, ShotResult
 
@@ -37,12 +38,23 @@ def service_main(argv: list[str] | None = None) -> None:
     cfg = analysis_config.load(args.config)
     if args.port is not None:
         cfg.service.port = args.port
+    path = args.calibration or cfg.service.calibration_file
+    rig = calibration = None
     try:
-        rig = load_rig(args.calibration or cfg.service.calibration_file)
-    except (FileNotFoundError, ValueError) as exc:
+        rig = load_rig(path)
+        calibration = calibfile.load(path)
+    except FileNotFoundError as exc:
+        if not (cfg.setup.enabled and cfg.viewer.enabled):
+            sys.exit(f"kestrel-service: {exc}")
+        # A new unit: the Setup page is how its first calibration is made.
+        logging.getLogger("kestrel.analysis").warning(
+            "no calibration file at %s: no shot can be measured until the Setup page has made one",
+            path,
+        )
+    except ValueError as exc:
         sys.exit(f"kestrel-service: {exc}")
     with contextlib.suppress(KeyboardInterrupt):
-        asyncio.run(run(cfg, rig))
+        asyncio.run(run(cfg, rig, calibration=calibration, calibration_path=path))
 
 
 def _report(result: ShotResult, bundle: ShotBundle, elapsed_ms: float) -> str:

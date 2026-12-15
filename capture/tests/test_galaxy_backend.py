@@ -244,6 +244,45 @@ def test_camera_time_is_scaled_from_its_tick_rate(gx):
     assert cam0.read(0.1).timestamp_ns == 8000
 
 
+def test_the_rows_captured_can_be_changed_while_the_camera_is_stopped(gx):
+    cam0, _ = galaxy.open_cameras(CaptureConfig(), specs())
+    strip = (cam0.height, cam0.offset_y)
+    control = gx["CAM-A"].control
+    control.sets.clear()
+
+    cam0.set_region(1080, 0)  # the whole sensor, for the Setup page
+    # The offset goes to zero before the height grows: a camera refuses a height that
+    # does not fit below its present offset.
+    assert [(name, value) for name, value, _ in control.sets] == [
+        ("OffsetY", 0),
+        ("Height", 1080),
+        ("OffsetY", 0),
+    ]
+    assert (cam0.height, cam0.offset_y) == (1080, 0)
+
+    cam0.set_region(*strip)  # and back to the capture strip
+    assert (control.values["Height"], control.values["OffsetY"]) == strip
+
+    cam0.start()
+    with pytest.raises(galaxy.CameraError, match="must be stopped"):
+        cam0.set_region(1080, 0)
+    cam0.stop()
+
+
+def test_with_no_calibration_the_two_cameras_connected_are_used(gx):
+    cfg = CaptureConfig()
+    found = galaxy.specs_without_calibration(cfg)
+    assert [spec.serial for spec in found] == ["CAM-A", "CAM-B"]  # in serial order
+    cam0, cam1 = galaxy.open_cameras(cfg, found, full_frame=True)
+    assert (cam0.height, cam0.offset_y) == (cfg.camera.sensor_height, 0)
+    assert (cam1.height, cam1.offset_y) == (cfg.camera.sensor_height, 0)
+
+    gx["CAM-C"] = FakeDevice("CAM-C")  # a third camera: which two are meant?
+    with pytest.raises(galaxy.CameraError) as failure:
+        galaxy.specs_without_calibration(cfg)
+    assert "exactly two" in str(failure.value) and "CAM-A, CAM-B, CAM-C" in str(failure.value)
+
+
 def test_a_camera_that_is_not_connected_is_named(gx):
     with pytest.raises(galaxy.CameraError) as failure:
         galaxy.open_cameras(CaptureConfig(), specs(("CAM-A", "CAM-Z")))

@@ -17,7 +17,7 @@ uv run kestrel-grab strip captures/still --name mat        # a still picture fro
 uv run kestrel-grab strip captures/still --name ball --ball 20 -15   # simulated rig: with a ball put down first
 ```
 
-Settings are in `config/capture.toml`. The daemon needs the unit's calibration file; for the simulated rig, write it once with `uv run kestrel-sim calibration --out config/calibration.json`. With `--backend sim` (the default) no hardware is needed: simulated cameras deliver frames at the real rate (2 x 488 a second), a simulated control board answers the real serial protocol, and a scripted session puts balls on the mat and strikes them. `--session` chooses what happens on the mat: `range`, `idle` or `empty`.
+Settings are in `config/capture.toml`. The daemon uses the unit's calibration file; for the simulated rig, write it once with `uv run kestrel-sim calibration --out config/calibration.json`. Without the file it still starts, takes no shots, and waits for the Setup page on the PC to make a calibration and send it (see [`analysis/`](../analysis/README.md)). With `--backend sim` (the default) no hardware is needed: simulated cameras deliver frames at the real rate (2 x 488 a second), a simulated control board answers the real serial protocol, and a scripted session puts balls on the mat and strikes them. `--session` chooses what happens on the mat: `range`, `idle` or `empty`.
 
 ## How it works
 
@@ -37,6 +37,7 @@ Settings are in `config/capture.toml`. The daemon needs the unit's calibration f
 | `record.py` | Keeping the raw strips around a shot: the recording's format, and copying it out of the ring buffers. |
 | `backends/replay.py` | A recording played back as the hardware: two cameras and a stand-in control board. |
 | `grab.py` | `kestrel-grab`: still pictures for calibration (`view`, `room`: the full sensor, into a session folder) and for the ball check (`strip`). |
+| `setup.py` | Setup mode, for the Setup page on the PC: full-sensor stills a few times a second, and taking a calibration sent by the PC into use. The daemon only sends pictures; the PC does all the looking. |
 
 **Frame numbering.** The trigger train is always started from stopped with the cameras already waiting, so the first frame from each camera is trigger 0. After that a frame's number advances by the camera timestamp difference in frame periods. That copes with a frame lost on the way to the host and with a trigger the camera ignored. The control board reports which triggers each camera really exposed. If a frame has been given the number of a trigger its camera never exposed, the numbering has slipped, and the daemon restarts the trigger train. This rests on two things that need checking on real cameras: the first frame after a start is always trigger 0, and camera timestamps are good to well under a frame period.
 
@@ -84,5 +85,6 @@ On the simulated rig only `strip` works (the simulated cameras deliver strips; `
 - Club crops for a putt: the putter stands over the ball from address, so there is no picture of the ground without it.
 - Anything that leads the ball (a tee, a piece of mat) or a struck object that is not a ball is followed like a ball; the analysis has to reject it.
 - Replay requests from the PC.
+- Setup mode on real cameras: changing a camera between its strip and the full sensor (`set_region` in `backends/galaxy.py`) is written from the manual and has not been run.
 - Putting has only met a simulated ball, alone or with the simulator's putter following it.
 - Running on the Pi. The simulated backend will run there too, to check the Pi keeps up before the cameras are connected.

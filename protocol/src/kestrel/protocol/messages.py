@@ -14,13 +14,20 @@ from typing import Any
 import msgspec
 
 # 1.1: where a replay clip lies and its timing. 1.2: reduced crops, and the club's approach.
-PROTOCOL_VERSION: tuple[int, int] = (1, 2)
+# 1.3: setup mode (stills of the full sensor), installing a calibration, more in Status.
+PROTOCOL_VERSION: tuple[int, int] = (1, 3)
+SETUP_SINCE: tuple[int, int] = (1, 3)  # a peer older than this knows no setup messages
 
 # Shot modes. The capture daemon chooses the mode; the analysis follows it.
 MODE_DOUBLE = "double"  # two flashes per frame
 MODE_SINGLE = "single"  # one flash per frame
 MODE_PUTT = "putt"
 MODES = (MODE_DOUBLE, MODE_SINGLE, MODE_PUTT)
+
+# What the capture daemon is doing (Status.state).
+STATE_CAPTURE = "capture"  # watching the mat for shots
+STATE_SETUP = "setup"  # setup mode: sending stills of the full sensor, no shots
+STATE_UNCALIBRATED = "uncalibrated"  # it has no calibration file: setup mode only
 
 CROP_BALL = "ball"
 CROP_CLUB = "club"
@@ -99,6 +106,11 @@ class Status(_Msg, kw_only=True, tag="status"):
     dropped_frames: int = 0
     controller_faults: int = 0  # kestrel.protocol.controller.Fault bits
     mode: str = MODE_DOUBLE
+    state: str = STATE_CAPTURE  # STATE_CAPTURE, STATE_SETUP or STATE_UNCALIBRATED
+    calibration_id: str = ""  # the calibration the daemon is using now; "" if none
+    error: str = ""  # why the last setup request or calibration could not be acted on
+    # Counters and readings for the Setup page's health panel: free-form, for people.
+    stats: dict[str, Any] = {}
 
 
 class Shot(_Msg, kw_only=True, tag="shot"):
@@ -134,6 +146,53 @@ class Replay(_Msg, kw_only=True, tag="replay"):
     impact: int = 0  # which frame of the clip is the frame of impact
 
 
+class CameraStill(msgspec.Struct, kw_only=True, frozen=True):
+    camera: int  # 0 or 1, in the order of Hello.camera_serials
+    serial: str
+    width: int
+    height: int
+    offset_y: int  # sensor row of the picture's first row: 0 for the full sensor
+    frame_id: int
+    offset: int  # byte offset of the pixels in the payload area
+    length: int  # width * height for Mono8; 0 if the camera delivered nothing in time
+
+
+class Still(_Msg, kw_only=True, tag="still"):
+    """Pi -> PC, in setup mode: one frame from each camera, taken at about the same time.
+
+    The triggers run slowly with one flash per frame. The payload is each camera's
+    pixels, Mono8, one after the other.
+    """
+
+    sequence: int  # counts the stills of one stay in setup mode, from 1
+    cameras: list[CameraStill]
+    timing: Timing
+
+
+class Setup(_Msg, kw_only=True, tag="setup"):
+    """PC -> Pi. Go into setup mode, change how it runs, or go back to watching for shots.
+
+    In setup mode the cameras deliver the full sensor and no shots are taken.
+    """
+
+    active: bool
+    rate_hz: float = 4.0  # stills sent per second
+    # What the Setup page is waiting to see ("views 7", "room", "mat", "balls"). The
+    # daemon only logs it; the simulated rig puts that in front of its cameras.
+    expecting: str = ""
+
+
+class InstallCalibration(_Msg, kw_only=True, tag="install_calibration"):
+    """PC -> Pi. Use this calibration from now on and keep it for the next start.
+
+    The daemon answers with a Status: its calibration_id is this one if it worked,
+    and otherwise `error` says why not.
+    """
+
+    calibration_id: str
+    document: str  # the calibration file's text (calibfile.dumps)
+
+
 class SetMode(_Msg, kw_only=True, tag="set_mode"):
     """PC -> Pi. `club` is what the golf simulator reported; `mode` may be "" for automatic."""
 
@@ -147,4 +206,4 @@ class Config(_Msg, kw_only=True, tag="config"):
     values: dict[str, Any] = {}
 
 
-Message = Hello | Status | Shot | Replay | SetMode | Config
+Message = Hello | Status | Shot | Replay | Still | Setup | InstallCalibration | SetMode | Config

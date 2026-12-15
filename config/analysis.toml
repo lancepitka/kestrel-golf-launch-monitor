@@ -18,6 +18,35 @@ browser = ""             # path of the browser; "" = find Edge, then Chrome
 window = [40, 40, 900, 560]   # x, y, width, height in pixels
 reuse_wait_s = 4.0       # at start, wait this long for a window left open from last time
 
+[setup]
+# The Setup page, at /setup beside the replay page: live view from both cameras,
+# guided calibration, ball check and health. While it is in setup mode no shots are
+# taken. Tested only on the simulator's pictures; real cameras have not been seen yet.
+enabled = true
+# Looking is open to whoever can reach the page. Changing anything (setup mode, taking
+# views, installing a calibration) is allowed from this PC only, unless `remote` is
+# true: then any device that can reach the page can do it. There is no login.
+remote = false
+hostnames = []               # other names the page may be opened under when changes are made
+rate_hz = 4.0                # stills the Pi sends per second in setup mode
+idle_timeout_s = 600.0       # no Setup page open for this long: back to taking shots
+session_dir = "captures/calibration"   # calibration pictures, one folder per session
+calibrate_config = ""        # the calibration tool's settings; "" = config/calibrate.toml
+preview_scale = 2            # the live view is the sensor reduced by this much each way
+jpeg_quality = 80
+views_wanted = 20            # tilted board views to take (the solve needs fewer)
+auto_take = true             # take a view by itself when the board is new and held still
+still_px = 1.0               # "still": the board's corners moved less than this between stills
+still_frames = 3             #   for this many stills in a row
+new_view_px = 40.0           # "new": at least this far from where they were in the last view
+average = 3                  # stills averaged into each picture that is kept
+change_dn = 12               # a reduced picture changing by more than this: the scene changed
+coverage_grid = [6, 4]       # columns, rows: where on the sensor the board has been seen
+clipped_dn = 250             # a pixel at or above this counts as clipped
+clipped_warn_pct = 1.0       # warn when more of the picture than this is clipped
+dim_dn = 60.0                # warn when the brightest part of the picture is below this
+install_timeout_s = 15.0     # how long the Pi has to confirm a calibration sent to it
+
 [club]
 # Club head speed and path from the frames before impact. No stickers on the club.
 # Tested only on the simulator's club; a real one has not been seen yet.

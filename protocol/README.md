@@ -21,8 +21,9 @@ One frame:
 | header | UTF-8 JSON | one message, with `type` and `version` `[major, minor]` |
 | payload | raw bytes | image patches, Mono8; may be empty |
 
-- Message types: `hello`, `status`, `shot`, `replay` (Pi → PC); `set_mode`, `config` (PC → Pi). Fields are defined in `src/kestrel/protocol/messages.py` and `schemas/pi-pc-v1.schema.json`.
+- Message types: `hello`, `status`, `shot`, `replay`, `still` (Pi → PC); `set_mode`, `config`, `setup`, `install_calibration` (PC → Pi). Fields are defined in `src/kestrel/protocol/messages.py` and `schemas/pi-pc-v1.schema.json`.
 - `replay` is the impact clip for the replay page: its header says which shot and camera, the size and number of frames, the clip's frame rate, where it lies on the sensor and by how much it is reduced, and which frame is impact; the payload is `n_frames * width * height` bytes of Mono8. It follows the `shot` it belongs to. (The place and timing fields came with version 1.1.)
+- Setup mode (version 1.3): `setup` turns it on and off on the Pi; while it is on the Pi sends `still`, one full-sensor frame per camera (raw Mono8, each camera's serial, size and place in the payload; length 0 for a camera that delivered nothing). `install_calibration` carries a calibration file's text in its header. `status` says which state the daemon is in (`capture`, `setup`, `uncalibrated`), which calibration it uses, the last setup error and a free-form health report. The PC sends these only to a daemon whose `hello` gave version 1.3 or later.
 - A receiver rejects a major version it doesn't know. Within a major version, unknown fields are ignored, so a minor version may add fields.
 - In a `shot`, each crop gives `x`, `y`, `w`, `h` in **full-sensor pixel coordinates** and the `offset` and `length` of its pixels in the payload. A crop's `kind` is `ball`, `club`, `club_background` or `background`. There is one `background` crop per camera: the region the ball crops cover, as it looked just before the shot (the average of a few frames). The analysis subtracts it, so it must cover every ball crop of that camera.
 - `club` crops show the ground the club head comes through in the last frames before impact, and `club_background` the same ground before the swing: one per camera, carried on the bundle's first frame though it was taken earlier. Both are reduced. A crop's `scale` is the number of sensor pixels per crop pixel each way, so the crop covers `w * scale` by `h * scale` sensor pixels from (`x`, `y`), and each of its pixels is the mean of a block. (Version 1.2. A crop without `scale` is at full size.)
@@ -67,6 +68,13 @@ COBS( type:u8 | payload | crc16:u16 LE ) | 0x00
 - `temperature_dc` is in tenths of a degree C.
 
 `vectors/controller-v1.json` holds one example of each message as `raw_hex` (before COBS) and `wire_hex` (as sent). The firmware's tests should decode and re-encode the same vectors.
+
+## Not a wire format
+
+Two small helpers shared by the other packages:
+
+- `workers.py`: a worker process that calls `exit_with_parent()` ends when the program that started it does, however that program was stopped. Used by the analysis service's workers and the simulator's render process.
+- `servers.py`: `close_server()` stops an asyncio TCP server and its connections, including one that arrived just before the stop. Used by the analysis service, its web pages and the stand-in simulators.
 
 ## Other schemas
 

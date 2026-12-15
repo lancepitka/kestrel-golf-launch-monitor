@@ -117,6 +117,14 @@ class SimHardware(Hardware):
     world: SimWorld | None = None
     board: SimController | None = None
     session: Session | None = None
+    # The simulated cameras deliver only the simulated unit's own strips (serial ->
+    # OffsetY). The Setup page's solve is told, and keeps them.
+    fixed_strips: dict[str, int] | None = None
+
+    def expecting(self, text: str) -> None:
+        """Setup mode: put in view what the PC's Setup page says it is waiting for."""
+        if self.world is not None:
+            self.world.scene.expecting(text)
 
     def close(self) -> None:
         if self.session is not None:
@@ -159,4 +167,5 @@ def open_hardware(
         world=world,
         board=board,
         session=script,
+        fixed_strips={cam.serial: cam.strip_offset_y for cam in sim.truth.cameras},
     )

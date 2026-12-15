@@ -223,6 +223,45 @@ class ViewerConfig(Section):
     reuse_wait_s: float = 4.0
 
 
+class SetupConfig(Section):
+    """The Setup page (setup.py): live view, guided calibration, ball check, health."""
+
+    enabled: bool = True
+    # The page is served with the replay page ([viewer] host and port). Looking is
+    # open to whoever can reach it. Changing anything (setup mode, taking views,
+    # installing a calibration) is allowed from this PC only, unless this is set:
+    # then any device that can reach the page can do it. There is no login.
+    remote: bool = False
+    # Host names, besides this PC's own name and plain addresses, that the page may
+    # be opened under when changes are made (a guard against hostile web pages).
+    hostnames: tuple[str, ...] = ()
+    rate_hz: float = 4.0  # stills the Pi sends per second in setup mode
+    # With no Setup page open for this long, setup mode is left and shots are taken again.
+    idle_timeout_s: float = 600.0
+    # A calibration session is a folder of pictures under this one. Not in git.
+    session_dir: str = "captures/calibration"
+    calibrate_config: str = ""  # the calibration tool's settings; "" = config/calibrate.toml
+    preview_scale: int = 2  # the live view is the sensor reduced by this much each way
+    jpeg_quality: int = 80
+    # Guided calibration.
+    views_wanted: int = 20  # tilted views to take (project notes section 9)
+    auto_take: bool = True  # take a view by itself when the board is new and held still
+    still_px: float = 1.0  # the board's corners moved less than this between two stills
+    still_frames: int = 3  # for this many stills in a row
+    new_view_px: float = 40.0  # and at least this far from where they were in the last view
+    average: int = 3  # stills averaged into each picture that is kept
+    # A much-reduced picture changing by more than this between two stills means
+    # something was put down, taken away or moved: the averaging starts again.
+    change_dn: int = 12
+    coverage_grid: tuple[int, int] = (6, 4)  # columns, rows: where the board has been seen
+    # Exposure warnings on the live view.
+    clipped_dn: int = 250  # a pixel at or above this counts as clipped
+    clipped_warn_pct: float = 1.0
+    dim_dn: float = 60.0  # the brightest part of the picture should be above this
+    # How long to wait for the Pi to confirm a calibration it was sent.
+    install_timeout_s: float = 15.0
+
+
 class ClubConfig(Section):
     """Club head speed and path from the frames before impact (club.py). No stickers."""
 
@@ -270,6 +309,7 @@ class ClubConfig(Section):
 class AnalysisConfig(Section):
     service: ServiceConfig = msgspec.field(default_factory=ServiceConfig)
     viewer: ViewerConfig = msgspec.field(default_factory=ViewerConfig)
+    setup: SetupConfig = msgspec.field(default_factory=SetupConfig)
     ball: BallDetectConfig = msgspec.field(default_factory=BallDetectConfig)
     stereo: StereoConfig = msgspec.field(default_factory=StereoConfig)
     launch: LaunchConfig = msgspec.field(default_factory=LaunchConfig)
