@@ -47,7 +47,14 @@ def alive(pid: int) -> bool:
         with open(f"/proc/{pid}/stat") as stat:
             return stat.read().rsplit(")", 1)[1].split()[0] != "Z"
     except OSError:
-        return True
+        pass
+    # Nothing to read: this system has no /proc, or the process was collected between
+    # the two looks. Looking again tells which.
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    return True
 
 
 def kill(pid: int) -> None:
