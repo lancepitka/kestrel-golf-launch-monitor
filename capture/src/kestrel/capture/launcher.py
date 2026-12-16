@@ -178,6 +178,19 @@ def _safe_parts(name: str) -> tuple[str, ...]:
     return path.parts
 
 
+def _rename(work: Path, final: Path) -> None:
+    """Put the unpacked release in its place. On Windows (the tests; a unit runs Linux)
+    that is refused while another program, such as a virus scanner, has one of the new
+    files open: try again for a moment."""
+    for _ in range(40 if os.name == "nt" else 0):
+        try:
+            os.replace(work, final)
+            return
+        except PermissionError:
+            time.sleep(0.05)
+    os.replace(work, final)
+
+
 def install(home: Path, bundle: Path, *, release: str = "", sha256: str = "") -> str:
     """Unpack `bundle` as a release under `home`. It is not yet the one in use.
 
@@ -246,7 +259,7 @@ def install(home: Path, bundle: Path, *, release: str = "", sha256: str = "") ->
         if hasattr(os, "sync"):
             os.sync()  # on the card before anything is told to use it
         shutil.rmtree(final, ignore_errors=True)
-        os.replace(work, final)
+        _rename(work, final)
     except (OSError, tarfile.TarError) as exc:
         shutil.rmtree(work, ignore_errors=True)
         raise InstallError(f"could not unpack the bundle: {exc}") from exc

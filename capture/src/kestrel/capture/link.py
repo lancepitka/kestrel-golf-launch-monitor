@@ -86,7 +86,9 @@ class PcLink:
     async def _session(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         framing.write_frame(writer, self._hello())
         await writer.drain()
-        peer, _ = await asyncio.wait_for(framing.read_frame(reader), 5.0)
+        # Not wait_for(): on Python 3.11 that can drop the cancel that stops this link.
+        async with asyncio.timeout(5.0):
+            peer, _ = await framing.read_frame(reader)
         if not isinstance(peer, messages.Hello):
             raise framing.FramingError(f"expected hello, got {type(peer).__name__}")
         self.peer = peer

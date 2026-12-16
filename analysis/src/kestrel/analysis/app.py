@@ -266,7 +266,7 @@ class App:
             self.service = service
             if service.viewer is not None:
                 service.viewer.on_replay_closed = self.replay_closed
-            service.app_update.on_quit = self._stop.set  # the installer replaces this app
+            service.app_update.on_quit = self.quit  # the installer replaces this app
             self._started.set()
 
         await analysis_service.run(

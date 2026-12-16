@@ -6,9 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from kestrel.analysis.config import AnalysisConfig, OpenGolfSimConfig
+from kestrel.analysis.config import AnalysisConfig, GSProConfig, OpenGolfSimConfig
 from kestrel.analysis.config import load as load_analysis_config
 from kestrel.analysis.sinks.base import SinkError
+from kestrel.analysis.sinks.gspro import GSProSink
 from kestrel.analysis.sinks.opengolfsim import OpenGolfSimSink, shot_message
 from kestrel.calibration.config import CalibrateConfig
 from kestrel.calibration.config import load as load_calibrate_config
@@ -156,7 +157,8 @@ def test_messages_are_sent_one_at_a_time_because_the_app_cannot_split_them():
     server, sink, took = run(scenario())
     assert server.bad_lines == 1 and sink.rejected == 0  # only the two sent together above
     assert [m["type"] for m in server.received] == ["device", "shot", "device"]
-    assert took >= 0.19  # two gaps of 0.1 s
+    # Two gaps of 0.1 s, each short by at most a tick of the clock (15.6 ms on Windows).
+    assert took >= 0.165
 
 
 def app_that_answers(*answers: bytes):
@@ -324,3 +326,36 @@ def test_fake_shot_command_reports_no_simulator(capsys):
 
     assert run(scenario()) == 1
     assert "Could not connect" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "make",
+    [
+        lambda: OpenGolfSimSink(OpenGolfSimConfig(port=1, reconnect_s=0.2)),
+        lambda: GSProSink(GSProConfig(port=1, reconnect_s=0.2)),
+    ],
+)
+def test_a_sink_stops_even_as_a_connection_attempt_fails(monkeypatch, make):
+    """Python 3.11's wait_for() drops a cancel that arrives just as what it waits for
+    ends. The sink then kept retrying and the service never finished stopping."""
+
+    async def scenario():
+        attempt = asyncio.get_running_loop().create_future()
+
+        async def refused(*args, **kwargs):
+            await attempt
+            raise ConnectionRefusedError("nobody is listening")
+
+        monkeypatch.setattr(asyncio, "open_connection", refused)
+        sink = make()
+        await sink.start()
+        await asyncio.sleep(0.05)
+        task = sink._task
+        attempt.set_result(None)
+        await asyncio.sleep(0)  # the attempt fails in this turn, or the next
+        stopping = asyncio.ensure_future(sink.stop())
+        done, _ = await asyncio.wait([stopping], timeout=3)
+        task.cancel()  # so that a failure here does not hang the test
+        return bool(done)
+
+    assert run(scenario())
