@@ -40,13 +40,13 @@ kestrel's figures below are design targets and simulated results, and stay that 
 | Cameras | 2, with an infrared strobe | 3 | 2 | 4 |
 | Where the ball goes | One spot, marked by a laser | Anywhere in 28 × 21 in | Anywhere in 25 × 21 in | Anywhere in 59 × 28 in |
 | Ball, for spin | Dots drawn on the ball | Any ball | No special ball | An ordinary ball, read from its dimples |
-| Club data | Speed and path; face angle estimated. No stickers. | Speed, path, face, attack, loft, lie and impact point. Club stickers recommended. | The same set, with no stickers | The same set and closure rate, with markers on the club |
-| Yearly fees | None | Optional tiers, US$199 to US$699. Other simulators need one. | None | Membership for the maker's simulator software |
+| Club data | Speed and path; face angle estimated. Stickers optional. | Speed, path, face, attack, loft, lie and impact point. Club stickers recommended. | The same set, with no stickers | The same set and closure rate, with markers on the club |
+| Subscription | None | A free tier comes with the unit. Paid tiers are US$199 to US$699 a year, and another maker's simulator needs one. | None: "no recurring software fees" | There is a free tier. Membership is US$199 or US$599 a year, and another maker's simulator needs the US$599 one. Its own courses are US$295 or US$595 a year more. |
 | Published accuracy | Targets of ±0.5 mph, ±0.5° and ±5 % spin, met in simulation only | None published | None published | None published |
 | Design | Open source, hardware and software | Closed | Closed | Closed |
 | Status | In development. No hardware built yet. | On sale | On sale | On sale |
 
-Prices are regular US prices. ProTee's is its dealers' price, and two of the three were on sale for less when this was written. kestrel's US figure is at about 1.40 Canadian dollars to the US dollar, and it buys parts: the assembly, the calibration and the support are yours.
+Prices are regular US prices. ProTee's is its dealers' price, and two of the three were on sale for less when this was written. Subscription prices are from [Uneekor's](https://uneekor.com/golf-simulator-software) and [Foresight's](https://plus.foresightsports.com/) membership pages; both give a trial with a new unit. None of this counts the simulator you play on, which kestrel does not include either: [GSPro's](https://gsprogolf.com/) licence is US$250 a year. kestrel's US figure is at about 1.40 Canadian dollars to the US dollar, and it buys parts: the assembly, the calibration and the support are yours.
 
 What you give up for the price:
 

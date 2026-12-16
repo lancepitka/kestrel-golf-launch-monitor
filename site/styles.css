@@ -273,6 +273,11 @@ tbody td:nth-child(2) { color: var(--muted); white-space: nowrap; }
 .compare thead th:nth-child(2) { color: var(--accent); }
 .compare tr > :nth-child(2) { background: var(--accent-soft); }
 
+/* club figures with and without stickers: two columns of equal standing, free to wrap */
+.club { table-layout: fixed; }
+.club thead th:first-child { width: 24%; }
+.club tbody td:nth-child(2) { color: inherit; white-space: normal; }
+
 /* ---------------------------------------------------------------- footer */
 
 footer { border-top: 1px solid var(--line); padding-block: 2.5rem 3.5rem; }
