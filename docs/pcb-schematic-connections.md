@@ -9,10 +9,10 @@ Board: 200 x 56 mm, hangs under the bar on 8 mm M3 standoffs at bar holes C (45 
 |---|---|---|---|
 | 1 | VBAT | | 3V3 |
 | 5, 6 | PF0 / PF1 | HSE OSC_IN / OSC_OUT | 8 MHz crystal, load caps to GND (per crystal CL) |
-| 7 | PG10-NRST | Reset | 100 nF to GND, SWD header, optional reset button |
+| 7 | PG10-NRST | Reset | 100 nF to GND, SWD header, optional reset button. Proposed: drain of the PI_NRST N-FET (see Link to the Pi) |
 | 9 | PA1 | COMP1_INP + ADC1_IN2 | STROBE_ISENSE: shunt top via 100 ohm, 1 nF to GND (Kelvin trace) |
-| 10 | PA2 | LPUART1_TX (AF12) | Debug UART header |
-| 11 | PA3 | LPUART1_RX (AF12) | Debug UART header |
+| 10 | PA2 | USART2_TX (AF7) or LPUART1_TX (AF12) | Proposed: STM_TX, 1k series to the Pi's RXD (J2 pin 10); 3-pin bench header |
+| 11 | PA3 | USART2_RX (AF7) or LPUART1_RX (AF12) | Proposed: STM_RX, 1k series from the Pi's TXD (J2 pin 8); 3-pin bench header |
 | 16 | PB0 | ADC1_IN15 | VIN_SENSE: 24 V via 100k / 10k, 100 nF |
 | 19 | VSSA | | GND |
 | 20 | VREF+ | | VDDA, 1 uF + 100 nF |
@@ -23,8 +23,6 @@ Board: 200 x 56 mm, hangs under the bar on 8 mm M3 standoffs at bar holes C (45 
 | 27 | PB13 | GPIO in | BUCK_PG (LM61460 PG), 100k pull-up to 3V3 |
 | 30 | PA8 | TIM1_CH1 (AF6) | CAM1_TRIG, 100 ohm series to camera 1 Line2 |
 | 31 | PA9 | TIM1_CH2 (AF6) | CAM2_TRIG, 100 ohm series to camera 2 Line2 |
-| 33 | PA11 | USB_DM | USB-C D- (A7/B7) via USBLC6-2SC6 |
-| 34 | PA12 | USB_DP | USB-C D+ (A6/B6) via USBLC6-2SC6 (internal pull-up, no external 1.5k) |
 | 37 | PA13 | SWDIO | SWD header |
 | 38 | PA14 | SWCLK | SWD header |
 | 40 | PB3 | SWO | SWD header |
@@ -32,11 +30,11 @@ Board: 200 x 56 mm, hangs under the bar on 8 mm M3 standoffs at bar holes C (45 
 | 42 | PB5 | GPIO out | Status LED (green) via 1k |
 | 43 | PB6 | TIM8_CH1 (AF5) | STROBE: to pulse limiter, then gate driver |
 | 44 | PB7 | TIM8_BKIN (AF5), spare | Optional external fault input (test pad) |
-| 45 | PB8-BOOT0 | | 10k to GND + push button to 3V3 (USB DFU from the Pi) |
+| 45 | PB8-BOOT0 | | 10k to GND + push button to 3V3. Proposed: PI_BOOT0 through 1k (see Link to the Pi) |
 | 46 | PB9 | GPIO out | Fault LED (red) via 1k |
 | 23, 35, 47 | VSS | | GND |
 | 24, 36, 48 | VDD | | 3V3, 100 nF each at the pin, plus 4.7 uF bulk |
-| 2, 8, 12-15, 17, 18, 28, 29, 32, 39 | PC13, PA0, PA4-PA7, PB1, PB2, PB14, PB15, PA10, PA15 | Spare | Test pads or header |
+| 2, 8, 12-15, 17, 18, 28, 29, 32-34, 39 | PC13, PA0, PA4-PA7, PB1, PB2, PB14, PB15, PA10, PA11, PA12, PA15 | Spare | Test pads or header. PA11/PA12 were USB until 2026-12-15. Proposed: 10k from PA10 to 3V3 (see Debug) |
 
 Internal (no pins): TIM1 TRGO -> TIM8 trigger (double flash, one-pulse mode, RCR = 1). TIM2 reset from TIM1 so exposure captures are relative to the trigger edge. COMP1 INM = internal DAC3_CH1 threshold (about 0.33 V = 6.5 A on the 0.05 ohm shunt). COMP1 output -> TIM8 break (BKCMP1E): hardware LED shutdown in tens of ns.
 
@@ -53,7 +51,7 @@ Internal (no pins): TIM1 TRGO -> TIM8 trigger (double flash, one-pulse mode, RCR
   - EN: divider from +24V (about 100k over 7.5k) so it starts above about 18 V.
   - PG: to PB13 with 100k pull-up to 3V3.
   - Output: 4 x 22 uF 10 V X7R. AGND joins PGND at one point under the IC.
-- +5V out: J_5V_PI (2-pin, 5 A, e.g. JST VH or Micro-Fit) to the Pi 5 USB-C pigtail or 5 V header pins. Laser +5V.
+- +5V out: to the Pi 5 through the 40-pin header J2, pins 2 and 4, as the schematic has it on 2026-12-15 (see Link to the Pi; this was a 2-pin J_5V_PI to a USB-C pigtail or the header pins). The Pi and both cameras take 3 A or more through those two pins. Laser +5V.
 - 3V3: AP2112K-3.3 from +5V, 1 uF in and out. Feeds MCU, VDDA (via ferrite), pull-ups.
 - 12 V gate supply: 78L12 (SOT-89) from +24V, 330 nF in, 100 nF out; 10 uF + 100 nF at the gate driver VDD.
 
@@ -80,7 +78,7 @@ Energy storage on +24V (after the reverse-polarity diode and TVS):
 
 Layout:
 - Smallest loop: bulk caps + -> LED anodes -> resistors -> DRAIN -> Q1 -> shunt -> bulk caps -. Use a solid PGND pour on the layer next to the LED layer.
-- Join PGND to logic GND at one point near the bulk caps; keep the MCU, comparator RC and USB on logic GND.
+- Join PGND to logic GND at one point near the bulk caps; keep the MCU, comparator RC and the UART to the Pi on logic GND.
 - Optional DNP footprint: RC snubber DRAIN to PGND (for example 100 ohm + 1 nF) in case turn-off ringing shows on the scope.
 - Test points: STROBE_IN, GATE, DRAIN, SHUNT_TOP, +12V_GATE.
 
@@ -96,15 +94,33 @@ Per camera, a 3-pin JST-PH (or similar under 7 mm) on the board:
 - Camera settings: Line2 LineMode = Input, TriggerMode = On, TriggerSource = Line2, TriggerActivation = RisingEdge. Line3 LineMode = Output, LineSource = ExposureActive.
 - Connect GND before driving Line2 (manual).
 
-## USB to the Pi (USB 2.0 device)
-- USB-C receptacle, USB 2.0 only (16-pin). CC1 and CC2 each 5.1k to GND. A6+B6 to D+, A7+B7 to D-. USBLC6-2SC6 at the connector.
-- VBUS from the Pi is NOT connected to the +5V rail (the board is self-powered). Leave it on a 1 uF cap or a divider to a spare pin.
-- Plug into one of the Pi's USB 2.0 ports (both USB 3.0 ports are for the cameras).
+## Link to the Pi (40-pin header J2)
+Decided 2026-12-15: the board talks to the Pi over a UART on the Pi's 40-pin header, not over USB. The USB-C receptacle, its CC resistors and the USBLC6-2SC6 are gone, and PA11/PA12 are spare.
+
+As drawn in the schematic on 2026-12-15 (J2, 2x20 pin header, 2.54 mm, Raspberry Pi pinout):
+- +5V on pins 2 and 4. GND on pins 6, 9, 14, 20, 25, 30, 34 and 39.
+- The Pi's own 3V3 pins (1 and 17) are joined to each other and to nothing else. Keep them off the board's 3V3: two regulators must not share a rail.
+- Every other pin is unconnected so far.
+
+Proposed 2026-12-15, not yet drawn:
+
+| J2 pin | Pi signal | Board net | Connects to |
+|---|---|---|---|
+| 8 | GPIO14, TXD0 | STM_RX | 1k series to PA3 |
+| 10 | GPIO15, RXD0 | STM_TX | 1k series from PA2 |
+| 11 | GPIO17 | PI_BOOT0 | 1k to PB8-BOOT0 (the 10k to GND stays) |
+| 13 | GPIO27 | PI_NRST | Gate of an N-FET (e.g. AO3400A), 100k gate to GND; drain to NRST, source to GND |
+
+- PA2/PA3 because the chip's built-in bootloader listens there as USART2, so the Pi can reflash the board over the same two wires. Its other UARTs are USART1 on PA9/PA10 (PA9 is CAM2_TRIG) and USART3 on PC10/PC11 (not on the LQFP-48). Verify in ST's AN2606, current revision.
+- PI_BOOT0 high plus a pulse on PI_NRST starts the bootloader whatever the firmware is doing. PI_NRST is high for reset: while the Pi's pin is not driven (the Pi booting), the 100k keeps the FET off and the board runs.
+- GPIO17 and GPIO27 are examples: any GPIO whose default is pull-down (GPIO9 to 27) will do. Verify the defaults on the Pi 5.
+- Pi side: `dtparam=uart0=on` in config.txt, device `/dev/ttyAMA0` (to verify on the Pi).
 
 ## Laser
 - J_LASER 2-pin: +5V and LASER_LOW. LASER_LOW = drain of AO3400A; source to GND; gate from PB4 via 100 ohm, 100k to GND.
 
 ## Debug
 - SWD: 6-pin 2.54 mm header matching the Nucleo CN4 (1 VDD_TARGET, 2 SWCLK, 3 GND, 4 SWDIO, 5 NRST, 6 SWO), so the Nucleo-G491RE's ST-LINK can program it (remove the Nucleo's CN2 jumpers).
-- UART: 3-pin header GND, PA2 TX, PA3 RX.
-- BOOT0 button lets the Pi reflash over USB DFU (dfu-util) without the ST-LINK.
+- UART: 3-pin header GND, PA2 TX, PA3 RX, on the MCU side of the 1k resistors. These are the nets of the link to the Pi (proposed), so the header is for a USB-serial cable on the bench when no Pi is fitted. Debug text goes out on SWO.
+- BOOT0 (the button, or PI_BOOT0) with a reset starts the chip's built-in bootloader, and the board is reflashed through it over the same UART (USART2 on PA2/PA3, 8 data bits, even parity; ST AN3155) without the ST-LINK.
+- Proposed: 10k from PA10 to 3V3. PA10 is the bootloader's USART1 receive pin, and AN2606 asks that the receive pins of the interfaces not in use be held at a known level when the bootloader starts (check the current revision).

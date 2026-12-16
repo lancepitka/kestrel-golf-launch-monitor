@@ -47,6 +47,20 @@ clipped_warn_pct = 1.0       # warn when more of the picture than this is clippe
 dim_dn = 60.0                # warn when the brightest part of the picture is below this
 install_timeout_s = 15.0     # how long the Pi has to confirm a calibration sent to it
 
+[update]
+# Software updates, both started from the Setup page's health panel and never by
+# themselves: the capture unit's, sent from this PC, and this app's own, from GitHub.
+# Nothing is signed. A SHA-256 hash catches a damaged file, not a forged one.
+pi_bundle = ""               # the unit's release bundle: a file, or a folder of kestrel-pi-*.tar.gz.
+                             #   "" = the installed app's pi folder, or dist/ in a source tree
+chunk_bytes = 1048576        # the bundle goes to the unit in pieces of this size
+reply_timeout_s = 15.0       # the unit must say that it will take a bundle within this
+restart_timeout_s = 240.0    # and be back on the new release within this (its own limit is 120 s)
+# Where this app asks for its newest release. "" = it never asks.
+releases_url = "https://api.github.com/repos/lancepitka/kestrel-golf-launch-monitor/releases/latest"
+download_dir = "updates"     # where a downloaded installer is put
+http_timeout_s = 15.0
+
 [club]
 # Club head speed and path from the frames before impact. No stickers on the club.
 # Tested only on the simulator's club; a real one has not been seen yet.

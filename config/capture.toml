@@ -17,9 +17,11 @@ status_interval_s = 1.0
 backend = "sim"
 calibration_file = "config/calibration.json"
 
-# Serial port of the control board, for example COM5 or /dev/ttyACM0. Any pyserial
-# URL works, such as socket://127.0.0.1:5380. Not used by the simulated rig.
+# Serial port of the control board: /dev/ttyAMA0 on the Pi (the UART on its 40-pin
+# header), or the COM port of a Nucleo's ST-LINK. Any pyserial URL works, such as
+# socket://127.0.0.1:5380. Not used by the simulated rig.
 controller_port = ""
+controller_baud = 460800     # proposed for the UART link; the firmware must use the same
 controller_timeout_s = 0.5
 
 ring_seconds = 1.0           # how much of each camera's past is kept in memory (about 340 MB each)

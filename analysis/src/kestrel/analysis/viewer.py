@@ -66,6 +66,7 @@ from .config import ViewerConfig
 log = logging.getLogger(__name__)
 
 _KEEP_ALIVE_S = 15.0
+_CLOSED_GRACE_S = 2.0  # a page that is only being reloaded is back within this
 _REQUEST_TIMEOUT_S = 5.0
 _REASONS = {
     200: "OK",
@@ -95,6 +96,11 @@ class Viewer:
         self._watchers: set[asyncio.Event] = set()
         self._streams: set[asyncio.StreamWriter] = set()  # pages listening on /events
         self.window_pages = 0  # of those, pages in the window this service opens
+        self.replay_pages = 0  # replay pages listening: that window, and any other tab
+        # Called when the last replay page has been closed and none has come back.
+        self.on_replay_closed = None
+        self._closed_timer: asyncio.TimerHandle | None = None
+        self._stopping = False
         self._connections: set[asyncio.StreamWriter] = set()
         self._server: asyncio.Server | None = None
         self.setup = None  # the service's SetupTool, if it has one
@@ -246,12 +252,15 @@ class Viewer:
         return f"http://{host}:{self.port}/"
 
     async def start(self) -> None:
+        self._stopping = False
         self._server = await asyncio.start_server(self._serve, self.cfg.host, self.cfg.port)
         log.info("replay page at %s", self.url)
 
     async def stop(self) -> None:
         if self._server is None:
             return
+        self._stopping = True  # pages that go now are not somebody closing the window
+        self._replay_page_opened()
         self._server.close()
         for writer in list(self._streams):  # the service's own window closes itself on this
             with contextlib.suppress(ConnectionError, OSError):
@@ -274,7 +283,7 @@ class Viewer:
                 return
             target = urlsplit(words[1])
             if words[0] == "GET":
-                await self._get(target.path, parse_qs(target.query), writer)
+                await self._get(target.path, parse_qs(target.query), writer, reader)
             elif words[0] == "POST" and target.path.startswith("/setup/do/"):
                 headers = {}
                 for line in lines:
@@ -298,13 +307,25 @@ class Viewer:
             with contextlib.suppress(ConnectionError, OSError):
                 await writer.wait_closed()
 
-    async def _get(self, path: str, query: dict, writer: asyncio.StreamWriter) -> None:
+    async def _get(
+        self,
+        path: str,
+        query: dict,
+        writer: asyncio.StreamWriter,
+        reader: asyncio.StreamReader | None = None,
+    ) -> None:
         if path == "/":
             await self._respond(writer, 200, "text/html; charset=utf-8", page_html())
         elif path == "/state":
             await self._respond(writer, 200, "application/json", self._json())
         elif path == "/events":
-            await self._events(writer, own_window="window" in query)
+            self.replay_pages += 1
+            self._replay_page_opened()
+            try:
+                await self._events(writer, own_window="window" in query, reader=reader)
+            finally:
+                self.replay_pages -= 1
+                self._replay_page_closed()
         elif path.startswith("/clip/"):
             clip = self._clips.get(unquote(path[len("/clip/") :]))
             if clip is None:
@@ -448,9 +469,40 @@ class Viewer:
         )
         await writer.drain()
 
+    def _replay_page_opened(self) -> None:
+        if self._closed_timer is not None:
+            self._closed_timer.cancel()
+            self._closed_timer = None
+
+    def _replay_page_closed(self) -> None:
+        """A replay page's stream has ended. If it was the last one, and none is back
+        shortly (a reloaded page is), the replay window has been closed: say so."""
+        if self.replay_pages > 0 or self._stopping or self.on_replay_closed is None:
+            return
+        self._replay_page_opened()  # one timer at a time
+        loop = asyncio.get_running_loop()
+        self._closed_timer = loop.call_later(_CLOSED_GRACE_S, self._replay_still_closed)
+
+    def _replay_still_closed(self) -> None:
+        self._closed_timer = None
+        if self.replay_pages == 0 and not self._stopping and self.on_replay_closed is not None:
+            self.on_replay_closed()
+
     async def _events(
-        self, writer: asyncio.StreamWriter, own_window: bool = False, *, watchers=None, body=None
+        self,
+        writer: asyncio.StreamWriter,
+        own_window: bool = False,
+        *,
+        watchers=None,
+        body=None,
+        reader: asyncio.StreamReader | None = None,
     ) -> None:
+        """Send the state now and at every change, until the page goes.
+
+        With `reader`, a page that is closed is noticed at once. A page sends nothing
+        more on this connection, so the end of what it sends is the page going.
+        Without it, that is noticed at the next keep-alive.
+        """
         watchers = self._watchers if watchers is None else watchers
         body = body or self._json
         writer.write(
@@ -462,20 +514,35 @@ class Viewer:
         )
         changed = asyncio.Event()
         changed.set()  # the state as it is now, straight away
+        left = False
+
+        async def watch() -> None:
+            nonlocal left
+            with contextlib.suppress(ConnectionError, OSError):
+                while await reader.read(1024):
+                    pass
+            left = True
+            changed.set()
+
+        watching = asyncio.create_task(watch()) if reader is not None else None
         watchers.add(changed)
         self._streams.add(writer)
         self.window_pages += int(own_window)
         try:
-            while self._server is not None and not writer.is_closing():
+            while self._server is not None and not writer.is_closing() and not left:
                 try:
                     await asyncio.wait_for(changed.wait(), _KEEP_ALIVE_S)
                 except TimeoutError:
                     writer.write(b": still here\n\n")  # also how a closed browser is noticed
                 else:
                     changed.clear()
+                    if left:
+                        break
                     writer.write(b"event: state\ndata: " + body() + b"\n\n")
                 await writer.drain()
         finally:
+            if watching is not None:
+                watching.cancel()
             watchers.discard(changed)
             self._streams.discard(writer)
             self.window_pages -= int(own_window)

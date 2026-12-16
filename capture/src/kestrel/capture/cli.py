@@ -14,7 +14,7 @@ import sys
 from kestrel.protocol import calibfile
 from kestrel.protocol.config import ConfigError
 
-from . import config, record
+from . import config, launcher, record
 from .daemon import CaptureDaemon, HardwareMismatch
 from .interfaces import Hardware
 
@@ -195,6 +195,8 @@ def main(argv: list[str] | None = None) -> None:
         f"({s['shots_sent']} sent), false alarms {s['false_alarms']}, "
         f"trigger restarts {s['resyncs']}"
     )
+    if daemon.restart_requested:
+        sys.exit(launcher.RESTART_CODE)  # a release was installed: the launcher starts it
     if args.duration is not None and lost:
         sys.exit(1)  # a timed run is a soak test: any lost frame fails it
 

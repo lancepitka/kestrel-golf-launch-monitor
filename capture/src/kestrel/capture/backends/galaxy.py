@@ -319,11 +319,11 @@ def open_hardware(
     if not cfg.hardware.controller_port:
         raise CameraError(
             "hardware.controller_port is not set: the control board's serial port, "
-            "for example COM5 or /dev/ttyACM0"
+            "for example /dev/ttyAMA0 on the Pi"
         )
     cameras = open_cameras(cfg, specs, full_frame=full_frame)
     try:
-        link = SerialLink(cfg.hardware.controller_port)
+        link = SerialLink(cfg.hardware.controller_port, baudrate=cfg.hardware.controller_baud)
     except Exception as exc:
         for camera in cameras:
             camera.close()

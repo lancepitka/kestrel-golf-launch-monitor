@@ -63,7 +63,7 @@ class ControllerClient:
         while not self._closing.is_set():
             try:
                 data = self._link.read(4096)
-            except Exception as exc:  # a pulled USB cable surfaces here
+            except Exception as exc:  # a port that has gone away surfaces here
                 if not self._closing.is_set():
                     log.error("control board link failed: %s", exc)
                     self._replies.put(exc)
@@ -146,13 +146,13 @@ class ControllerClient:
 
 
 class SerialLink:
-    """A pyserial port as a ByteLink. Opens any pyserial URL (COM5, /dev/ttyACM0, socket://...).
+    """A pyserial port as a ByteLink. Opens any pyserial URL (/dev/ttyAMA0, COM5, socket://...).
 
     Written from pyserial's documentation and tested over socket://; not yet run
-    against the board's USB serial port.
+    against the board's UART.
     """
 
-    def __init__(self, port: str, *, baudrate: int = 115200, wait_s: float = 0.02) -> None:
+    def __init__(self, port: str, *, baudrate: int = 460800, wait_s: float = 0.02) -> None:
         import serial  # pyserial
 
         self._port = serial.serial_for_url(port, baudrate=baudrate, timeout=wait_s)

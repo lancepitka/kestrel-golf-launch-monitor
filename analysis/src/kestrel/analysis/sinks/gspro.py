@@ -209,9 +209,10 @@ class GSProSink(ShotSink):
         reported_down = False
         while True:
             try:
-                reader, writer = await asyncio.wait_for(
-                    asyncio.open_connection(cfg.host, cfg.port), cfg.connect_timeout_s
-                )
+                # Not wait_for(): on Python 3.11 that drops a cancel which arrives just
+                # as the attempt ends, and stop() would then wait for this loop for ever.
+                async with asyncio.timeout(cfg.connect_timeout_s):
+                    reader, writer = await asyncio.open_connection(cfg.host, cfg.port)
             except (TimeoutError, OSError) as exc:
                 if not reported_down:
                     log.warning(

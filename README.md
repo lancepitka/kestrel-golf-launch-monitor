@@ -73,7 +73,7 @@ Both of those projects are ahead of kestrel where it counts most: people have bu
 Ceiling unit ("kestrel")                                  Floor
 ┌──────────────────────────────────────────┐
 │ 2 x Daheng MER2-160-227U3M (USB3) ──► Raspberry Pi 5 ──Ethernet──► Golf sim PC
-│        ▲ Line2 trigger │ Line3 exposure    ▲ USB 2.0              (analysis service
+│        ▲ Line2 trigger │ Line3 exposure    ▲ UART                 (analysis service
 │        └──── STM32G431 control PCB ────────┘                       + OpenGolfSim / GSPro output)
 │              strobe (35 IR LEDs), laser, 24 V → 5 V buck
 └──────────────────────────────────────────┘ ◄── 24 V Mean Well brick
@@ -99,6 +99,7 @@ Ceiling unit ("kestrel")                                  Floor
 | [`tools/`](tools/) | Command-line tools |
 | [`config/`](config/) | Settings for each component (TOML) |
 | [`tests/`](tests/) | End-to-end tests that span components |
+| [`packaging/`](packaging/) | Building a release: the Pi's bundle and setup script, the Windows app and its installer |
 | [`site/`](site/) | The project website: one static page, published to GitHub Pages |
 | [`mechanical/`](mechanical/) | Camera bar, mount plate, enclosure and calibration board drawings |
 | [`assets/brand/`](assets/brand/) | Logo files |
@@ -145,7 +146,9 @@ With both running, `http://127.0.0.1:5379/setup` is the Setup page: a live view 
 
 The folder READMEs have the details: [`capture/`](capture/README.md), [`analysis/`](analysis/README.md), [`calibration/`](calibration/README.md), [`sim/`](sim/README.md), [`tools/`](tools/README.md).
 
-Nothing here needs the hardware. On the Pi, `uv sync --package kestrel-capture` installs only the capture daemon.
+Nothing here needs the hardware.
+
+A unit in use does not run from a source tree. The PC gets an installed app and the Pi gets a release bundle, and the PC app updates both when asked: see [`packaging/`](packaging/README.md). The installer has not been tried yet. For work on the Pi itself, `uv sync --package kestrel-capture` installs only the capture daemon.
 
 ## Website
 

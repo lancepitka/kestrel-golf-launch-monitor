@@ -3,6 +3,7 @@
 import asyncio
 import json
 
+from kestrel.analysis import viewer as viewer_module
 from kestrel.analysis.config import ViewerConfig
 from kestrel.analysis.viewer import Viewer, find_browser, window_command
 from kestrel.protocol import messages
@@ -260,3 +261,51 @@ def test_a_window_left_open_from_last_time_is_used_again():
     others, reused, counted, opened = run(scenario())
     assert others == 0 and reused and counted == 1
     assert not opened
+
+
+def test_the_last_replay_page_closing_is_noticed_and_a_reload_is_not(monkeypatch):
+    """What lets the app say that it is still running when its window is closed."""
+    monkeypatch.setattr(viewer_module, "_CLOSED_GRACE_S", 0.4)
+
+    async def scenario():
+        viewer = Viewer(ViewerConfig(port=0))
+        closed: list[int] = []
+        viewer.on_replay_closed = lambda: closed.append(viewer.replay_pages)
+        await viewer.start()
+
+        async def page() -> asyncio.StreamWriter:
+            reader, writer = await asyncio.open_connection("127.0.0.1", viewer.port)
+            writer.write(b"GET /events HTTP/1.1\r\nHost: localhost\r\n\r\n")
+            await writer.drain()
+            await reader.readuntil(b"\n\n")  # it has the state
+            return writer
+
+        async def settle() -> None:
+            await asyncio.sleep(1.2)  # far less than a keep-alive: the close itself is seen
+
+        window, tab = await page(), await page()
+        both = viewer.replay_pages
+        window.close()
+        await settle()
+        one_left = list(closed)
+
+        tab.close()  # a reload: gone, and back at once
+        await asyncio.sleep(0.1)
+        tab = await page()
+        await settle()
+        reloaded = list(closed)
+
+        tab.close()
+        await settle()
+        gone = list(closed)
+
+        last = await page()  # the service stopping takes its pages with it: not a close
+        await viewer.stop()
+        last.close()
+        await asyncio.sleep(0.8)
+        return both, one_left, reloaded, gone, list(closed)
+
+    both, one_left, reloaded, gone, stopped = run(scenario())
+    assert both == 2
+    assert one_left == [] and reloaded == []
+    assert gone == [0] and stopped == [0]

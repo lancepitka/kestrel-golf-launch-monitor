@@ -1,0 +1,5 @@
+# Files that run on the Pi keep Unix line endings, whatever the checkout's settings:
+# a shell script with Windows line endings does not run. (The bundle builder also
+# puts them right, in kestrel.tools.release.)
+*.sh text eol=lf
+packaging/pi/* text eol=lf

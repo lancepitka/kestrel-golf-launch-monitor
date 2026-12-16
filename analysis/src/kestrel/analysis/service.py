@@ -24,7 +24,8 @@ from kestrel.protocol import calibfile, framing, messages
 from kestrel.protocol.bundle import BundleError, ShotBundle
 from kestrel.protocol.result import MPS_PER_MPH, ShotResult
 from kestrel.protocol.servers import close_server
-from kestrel.protocol.workers import exit_with_parent
+from kestrel.protocol.version import __version__
+from kestrel.protocol.workers import quiet_worker
 
 from .config import AnalysisConfig
 from .pipeline import ShotRejected, analyse
@@ -32,11 +33,12 @@ from .setup import SetupRefused, SetupTool
 from .sinks.base import ClubSelection, ShotSink, SinkError
 from .sinks.gspro import GSProSink
 from .sinks.opengolfsim import OpenGolfSimSink
+from .update import AppUpdate, UnitUpdate
 from .viewer import Viewer
 
 log = logging.getLogger(__name__)
 
-SOFTWARE_VERSION = "0.1.0"
+SOFTWARE_VERSION = __version__
 
 
 def load_rig(path: str | Path) -> StereoRig:
@@ -75,8 +77,9 @@ def start_workers(count: int) -> ProcessPoolExecutor | None:
     # Workers inherit this; libraries already loaded in this process are not affected.
     os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
     os.environ.setdefault("OMP_NUM_THREADS", "1")
-    # A service stopped the hard way must not leave its workers behind (workers.py).
-    pool = ProcessPoolExecutor(max_workers=count, initializer=exit_with_parent)
+    # A service stopped the hard way must not leave its workers behind, and a Ctrl+C
+    # in its terminal is for the service to act on, not for each worker (workers.py).
+    pool = ProcessPoolExecutor(max_workers=count, initializer=quiet_worker)
     started = time.perf_counter()
     pids = set(pool.map(_warm, range(count * 4)))
     log.info("%d analysis workers ready in %.1f s", len(pids), time.perf_counter() - started)
@@ -124,10 +127,14 @@ class AnalysisService:
         self.pi_status: messages.Status | None = None
         self._pi: asyncio.StreamWriter | None = None
         self._status_arrived = asyncio.Event()
+        # Software updates, started from the Setup page: the unit's, and this app's own.
+        self.unit_update = UnitUpdate(cfg.update, self)
+        self.app_update = AppUpdate(cfg.update)
         self.setup: SetupTool | None = None
         if cfg.setup.enabled and viewer is not None:
             self.setup = SetupTool(cfg, self)
             viewer.attach_setup(self.setup)
+            self.unit_update.on_change = self.app_update.on_change = self.setup.changed
         for sink in sinks:
             sink.on_club = self._on_club
             if viewer is not None and getattr(sink, "on_result", self) is None:
@@ -153,6 +160,34 @@ class AnalysisService:
     def calibration_id(self) -> str:
         return self.rig.calibration_id if self.rig is not None else ""
 
+    def find_calibration(self) -> bool:
+        """With no calibration in use, take the file if it is there now.
+
+        A file put in place while the service runs (copied by hand, or written by
+        `kestrel-sim calibration`) then needs no restart. It is looked for when a
+        capture unit connects and when a shot arrives. One that is in use is never
+        swapped this way: the Setup page installs a new one. Returns whether there is
+        a calibration.
+        """
+        if self.rig is not None:
+            return True
+        try:
+            calibration = calibfile.load(self.calibration_path)
+            rig = StereoRig.from_calibration(calibration)
+        except FileNotFoundError:
+            return False
+        except (OSError, ValueError) as exc:
+            log.error("the calibration at %s cannot be used: %s", self.calibration_path, exc)
+            return False
+        self.rig, self._calibration = rig, calibration
+        log.warning(
+            "calibration '%s' found at %s: in use from now on",
+            calibration.calibration_id, self.calibration_path,
+        )  # fmt: skip
+        if self.setup is not None:
+            self.setup.changed()
+        return True
+
     @property
     def pi_connected(self) -> bool:
         return self._pi is not None and not self._pi.is_closing()
@@ -161,6 +196,11 @@ class AnalysisService:
     def pi_supports_setup(self) -> bool:
         hello = self.pi_hello
         return hello is not None and tuple(hello.version) >= messages.SETUP_SINCE
+
+    @property
+    def pi_supports_update(self) -> bool:
+        hello = self.pi_hello
+        return hello is not None and tuple(hello.version) >= messages.UPDATE_SINCE
 
     @property
     def pi_stats(self) -> dict | None:
@@ -172,11 +212,18 @@ class AnalysisService:
             for sink in self.sinks
         ]
 
-    def send_to_pi(self, message: messages.Message) -> bool:
+    def send_to_pi(self, message: messages.Message, payload: bytes = b"") -> bool:
         if not self.pi_connected:
             return False
-        self._send(self._pi, message)
+        self._send(self._pi, message, payload)
         return True
+
+    async def drain_pi(self) -> None:
+        """Wait until what was sent to the Pi has left this program (for large payloads)."""
+        writer = self._pi
+        if writer is not None:
+            with contextlib.suppress(ConnectionError, OSError):
+                await writer.drain()
 
     async def install(self, calibration: calibfile.Calibration) -> str:
         """Use `calibration` from now on, here and on the Pi. Returns how the Pi's
@@ -253,6 +300,7 @@ class AnalysisService:
         )  # fmt: skip
 
     async def stop(self) -> None:
+        await self.unit_update.stop()
         if self.setup is not None:
             await self.setup.stop()  # the Pi is told to leave setup mode
             with contextlib.suppress(ConnectionError, OSError):
@@ -280,7 +328,7 @@ class AnalysisService:
 
         result = None
         try:
-            if self.rig is None:
+            if not self.find_calibration():
                 raise ShotRejected("there is no calibration yet: make one with the Setup page")
             # In a thread, so the connections stay served while the numbers are worked out.
             analysis = await loop.run_in_executor(
@@ -379,9 +427,11 @@ class AnalysisService:
         return messages.SetMode(club=(club.id or club.name) if club else "", mode="")
 
     @staticmethod
-    def _send(writer: asyncio.StreamWriter, message: messages.Message) -> None:
+    def _send(
+        writer: asyncio.StreamWriter, message: messages.Message, payload: bytes = b""
+    ) -> None:
         if not writer.is_closing():
-            framing.write_frame(writer, message)
+            framing.write_frame(writer, message, payload)
 
     async def _update_ready(self) -> None:
         """Tell the simulator whether a shot can be taken: the Pi is ready and no shot
@@ -413,6 +463,7 @@ class AnalysisService:
             hello, _ = await framing.read_frame(reader)
             if not isinstance(hello, messages.Hello):
                 raise framing.FramingError(f"expected hello first, got {type(hello).__name__}")
+            self.find_calibration()
             if hello.calibration_id != self.calibration_id:
                 log.warning(
                     "the Pi reports calibration '%s' but '%s' is loaded here",
@@ -492,8 +543,14 @@ async def run(
     *,
     calibration: calibfile.Calibration | None = None,
     calibration_path: str | Path | None = None,
+    stop: asyncio.Event | None = None,
+    on_started: Callable[[AnalysisService], None] | None = None,
 ) -> None:
-    """Run the service until cancelled."""
+    """Run the service until cancelled, or until `stop` is set.
+
+    `on_started` is called with the service once it is listening (the app that hosts
+    it wants its replay page and its updater).
+    """
     pool = start_workers(cfg.service.workers)
     viewer = window = None  # window: the task that opens the replay window
     if cfg.viewer.enabled:
@@ -521,7 +578,9 @@ async def run(
     if viewer is not None and cfg.viewer.open_window:
         window = asyncio.create_task(viewer.ensure_window(), name="replay-window")
     try:
-        await asyncio.Event().wait()
+        if on_started is not None:
+            on_started(service)
+        await (stop or asyncio.Event()).wait()
     finally:
         if window is not None:
             window.cancel()

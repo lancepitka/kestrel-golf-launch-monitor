@@ -172,6 +172,56 @@ async def test_a_peer_that_does_not_say_hello_is_dropped(sim, tmp_path):
         await chain.ogs.wait_for(lambda: chain.ogs.device_status == "ready")
 
 
+@scenario
+async def test_a_calibration_put_in_place_while_running_needs_no_restart(sim, driver, tmp_path):
+    bundle, _ = driver
+    path = tmp_path / "config" / "calibration.json"
+    ogs = FakeOpenGolfSim(port=0)
+    await ogs.start()
+    cfg = config(tmp_path, ogs.port)
+    done: asyncio.Queue = asyncio.Queue()
+    service = AnalysisService(
+        cfg, None, build_sinks(cfg), calibration_path=path,
+        on_result=lambda result, bundle: done.put_nowait(result),
+    )  # fmt: skip
+    await service.start()
+    serials = [cam.serial for cam in sim.truth.cameras]
+    pi = FakePi("127.0.0.1", service.port, serials=serials, calibration_id="sim-truth")
+    try:
+        assert (await pi.connect()).calibration_id == ""  # the service started with none
+        await pi.send_shot(bundle)
+        assert await asyncio.wait_for(done.get(), 30.0) is None
+
+        path.parent.mkdir()
+        path.write_text("{ not a calibration", encoding="utf-8")  # half copied, say
+        assert not service.find_calibration() and service.rig is None
+
+        calibfile.save(sim.truth.to_calibration(created="2026-12-16"), path)
+        await pi.send_shot(bundle)  # the same shot is now measured
+        result = await asyncio.wait_for(done.get(), 30.0)
+        assert result is not None and result.quality.ok
+        assert service.calibration_id == "sim-truth"
+
+        # One in use is not swapped by a change to the file: the Setup page does that.
+        other = sim.nominal.to_calibration(created="2026-12-16")
+        assert other.calibration_id != "sim-truth"
+        calibfile.save(other, path)
+        assert service.find_calibration() and service.calibration_id == "sim-truth"
+    finally:
+        await pi.close()
+        await service.stop()
+        await ogs.stop()
+    # A unit that connects after the file is there is greeted with it.
+    again = AnalysisService(cfg, None, [], calibration_path=path)
+    await again.start()
+    pi = FakePi("127.0.0.1", again.port, serials=serials, calibration_id="sim-truth")
+    try:
+        assert (await pi.connect()).calibration_id == again.calibration_id != ""
+    finally:
+        await pi.close()
+        await again.stop()
+
+
 def test_shot_ids_from_the_network_cannot_leave_the_shot_folder():
     assert _safe_name("2026-12-12T10:15:00Z_0007") == "2026-12-12T10_15_00Z_0007"
     assert "/" not in _safe_name("../../etc/passwd") and "\\" not in _safe_name("..\\x")

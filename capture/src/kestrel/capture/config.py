@@ -24,9 +24,11 @@ class HardwareConfig(Section):
     # "replay": a raw recording played back (kestrel-capture --recording).
     backend: str = "sim"
     calibration_file: str = "config/calibration.json"
-    # Serial port of the control board, for example COM5 or /dev/ttyACM0. Any pyserial
-    # URL works, such as socket://127.0.0.1:5380.
+    # Serial port of the control board: /dev/ttyAMA0 on the Pi (the UART on its 40-pin
+    # header), or the COM port of a Nucleo's ST-LINK. Any pyserial URL works, such as
+    # socket://127.0.0.1:5380.
     controller_port: str = ""
+    controller_baud: int = 460800  # proposed for the UART link (project notes 10.5)
     controller_timeout_s: float = 0.5
     ring_seconds: float = 1.0  # how much of each camera's past is kept in memory
     camera_timeout_s: float = 0.25
