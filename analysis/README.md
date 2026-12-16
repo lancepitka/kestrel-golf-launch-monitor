@@ -32,7 +32,7 @@ uv run --group package kestrel-app --data captures/appdata   # the installed app
 
 `kestrel-app` (`app.py`) is what the Windows installer installs: the same service with an icon by the clock, keeping its settings, calibration, captures and log in `%LOCALAPPDATA%\kestrel` and not beside the program. See [`packaging/`](../packaging/README.md).
 
-Both use the unit's calibration file, by default `config/calibration.json` (`--calibration` overrides). For the simulated rig, write one with `uv run kestrel-sim calibration --out config/calibration.json`. `kestrel-service` also starts without one: no shot can be measured until the Setup page has made a calibration and installed it.
+Both use the unit's calibration file, by default `config/calibration.json` (`--calibration` overrides). For the simulated rig, write one with `uv run kestrel-sim calibration --out config/calibration.json`. `kestrel-service` also starts without one: no shot can be measured until the Setup page has made a calibration and installed it, or a file has been put in place. A service with no calibration looks for the file again when a capture unit connects and when a shot arrives, so that needs no restart. A calibration that is in use is replaced only through the Setup page.
 
 The service keeps every bundle it receives in `captures/shots/` as `<shot id>.kshot`, with the result beside it as `<shot id>.result.json`, so any shot can be measured again later.
 

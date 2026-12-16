@@ -25,7 +25,7 @@ from kestrel.protocol.bundle import BundleError, ShotBundle
 from kestrel.protocol.result import MPS_PER_MPH, ShotResult
 from kestrel.protocol.servers import close_server
 from kestrel.protocol.version import __version__
-from kestrel.protocol.workers import exit_with_parent
+from kestrel.protocol.workers import quiet_worker
 
 from .config import AnalysisConfig
 from .pipeline import ShotRejected, analyse
@@ -77,8 +77,9 @@ def start_workers(count: int) -> ProcessPoolExecutor | None:
     # Workers inherit this; libraries already loaded in this process are not affected.
     os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
     os.environ.setdefault("OMP_NUM_THREADS", "1")
-    # A service stopped the hard way must not leave its workers behind (workers.py).
-    pool = ProcessPoolExecutor(max_workers=count, initializer=exit_with_parent)
+    # A service stopped the hard way must not leave its workers behind, and a Ctrl+C
+    # in its terminal is for the service to act on, not for each worker (workers.py).
+    pool = ProcessPoolExecutor(max_workers=count, initializer=quiet_worker)
     started = time.perf_counter()
     pids = set(pool.map(_warm, range(count * 4)))
     log.info("%d analysis workers ready in %.1f s", len(pids), time.perf_counter() - started)
@@ -158,6 +159,34 @@ class AnalysisService:
     @property
     def calibration_id(self) -> str:
         return self.rig.calibration_id if self.rig is not None else ""
+
+    def find_calibration(self) -> bool:
+        """With no calibration in use, take the file if it is there now.
+
+        A file put in place while the service runs (copied by hand, or written by
+        `kestrel-sim calibration`) then needs no restart. It is looked for when a
+        capture unit connects and when a shot arrives. One that is in use is never
+        swapped this way: the Setup page installs a new one. Returns whether there is
+        a calibration.
+        """
+        if self.rig is not None:
+            return True
+        try:
+            calibration = calibfile.load(self.calibration_path)
+            rig = StereoRig.from_calibration(calibration)
+        except FileNotFoundError:
+            return False
+        except (OSError, ValueError) as exc:
+            log.error("the calibration at %s cannot be used: %s", self.calibration_path, exc)
+            return False
+        self.rig, self._calibration = rig, calibration
+        log.warning(
+            "calibration '%s' found at %s: in use from now on",
+            calibration.calibration_id, self.calibration_path,
+        )  # fmt: skip
+        if self.setup is not None:
+            self.setup.changed()
+        return True
 
     @property
     def pi_connected(self) -> bool:
@@ -299,7 +328,7 @@ class AnalysisService:
 
         result = None
         try:
-            if self.rig is None:
+            if not self.find_calibration():
                 raise ShotRejected("there is no calibration yet: make one with the Setup page")
             # In a thread, so the connections stay served while the numbers are worked out.
             analysis = await loop.run_in_executor(
@@ -434,6 +463,7 @@ class AnalysisService:
             hello, _ = await framing.read_frame(reader)
             if not isinstance(hello, messages.Hello):
                 raise framing.FramingError(f"expected hello first, got {type(hello).__name__}")
+            self.find_calibration()
             if hello.calibration_id != self.calibration_id:
                 log.warning(
                     "the Pi reports calibration '%s' but '%s' is loaded here",

@@ -41,6 +41,10 @@ The installer puts the app in `Program Files\kestrel` for all users. It can star
 
 To try the app from a source tree, with no installer: `uv run --group package kestrel-app --data captures/appdata`.
 
+To see shots with no hardware, write the simulated unit's calibration into the app's `config\` folder with `uv run kestrel-sim calibration --out "$env:LOCALAPPDATA\kestrel\config\calibration.json"`, then run `uv run kestrel-capture`. The app takes the file up without a restart.
+
+The app stops with Quit in its icon's menu. Closing the replay window does not stop it: it goes on measuring shots, and the first time its icon says so. Starting it again does not restart it either: the one that is running shows its replay window. Settings are read when it starts.
+
 ## The Pi
 
 Set a Pi up once. Copy the bundle to it, then:

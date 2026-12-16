@@ -1,16 +1,18 @@
 """The simulated world: what the cameras are shown, frame by frame, and how they deliver it."""
 
 import time
+import types
+from concurrent.futures.process import BrokenProcessPool
 
 import numpy as np
 import pytest
 
 from kestrel.capture.ring import FrameIndexer
 from kestrel.protocol.result import BallLaunch
-from kestrel.sim.backend import open_hardware
+from kestrel.sim.backend import Session, open_hardware
 from kestrel.sim.bundles import SimRig
 from kestrel.sim.camera import SimCamera
-from kestrel.sim.config import SimConfig
+from kestrel.sim.config import SessionConfig, SimConfig
 from kestrel.sim.shot import BALL_RADIUS_MM
 from kestrel.sim.world import POOL, ManualClock, RealClock, SimWorld
 
@@ -353,3 +355,35 @@ def test_the_simulated_rig_opens_as_capture_hardware(sim):
         hardware.close()
     # With a stepped clock there is no session: the test scripts the mat itself.
     assert open_hardware(cfg, clock=ManualClock(), sim=sim).session is None
+
+
+def test_a_session_stopped_in_the_middle_of_a_render_ends_quietly():
+    """Closing the rig ends the render process under the session (SimWorld.close). That
+    is no error when the session has been told to stop, and one when it has not."""
+
+    class World:  # as far as a session uses one
+        time_s = 0.0
+        run = types.SimpleNamespace(running=True, timing=None)
+        staged = 0
+
+        def stage(self, *args, **kwargs):
+            self.staged += 1
+            if stop_first:
+                session.stop()  # what closing the rig does first
+            raise BrokenProcessPool("the render process was ended")
+
+    cfg = SessionConfig()
+    cfg.club = False
+    stop_first = True
+    world = World()
+    session = Session(world, cfg)
+    session.run()  # no error
+    assert world.staged == 1
+
+    session.run()  # and once stopped, it starts no new render
+    assert world.staged == 1
+
+    stop_first = False
+    session = Session(world, cfg)
+    with pytest.raises(BrokenProcessPool):
+        session.run()

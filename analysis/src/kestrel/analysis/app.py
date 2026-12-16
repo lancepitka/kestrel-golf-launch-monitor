@@ -13,7 +13,10 @@ the Windows installer installs. It differs in four ways:
   - It shows an icon by the clock, with a menu: the replay window, the Setup page, the
     data folder, quit. It is a program in the person's session and not a Windows
     service, because the replay window is a browser window that it opens itself.
-  - Only one runs at a time. Starting it again shows the first one's replay window.
+  - Only one runs at a time. Starting it again does not restart it: the one that is
+    running shows its replay window.
+  - Closing the replay window does not stop it: it goes on measuring shots. Its icon
+    says so the first time, and how to stop it.
 
 The icon needs pystray and Pillow (`uv sync --group package`). Without them, or with
 --no-tray, it runs with no icon until it is stopped.
@@ -44,6 +47,7 @@ log = logging.getLogger(__name__)
 APP_NAME = "kestrel"
 # Held while the app runs. The installer waits for it to go before replacing the files.
 MUTEX_NAME = "kestrel-app-running"
+SHOW_EVENT = "kestrel-app-show"  # a second start sets it: the first one then shows itself
 SEEDED = ("analysis.toml", "calibrate.toml")  # the settings files the service reads
 
 
@@ -132,6 +136,77 @@ class OnlyOne:
             self._handle = None
 
 
+class SecondStart:
+    """How a second start reaches the kestrel that is running: a named Windows event.
+
+    The one that is running listens; one started later sends, and leaves.
+    """
+
+    def __init__(self, name: str = SHOW_EVENT) -> None:
+        self.name = name
+        self._handle = None
+        self._closing = threading.Event()
+        self._thread: threading.Thread | None = None
+
+    @staticmethod
+    def _kernel32():
+        import ctypes
+
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.CreateEventW.restype = kernel32.OpenEventW.restype = ctypes.c_void_p
+        kernel32.CreateEventW.argtypes = [
+            ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_wchar_p,
+        ]  # fmt: skip
+        kernel32.OpenEventW.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_wchar_p]
+        kernel32.WaitForSingleObject.restype = ctypes.c_uint32
+        kernel32.WaitForSingleObject.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+        kernel32.SetEvent.argtypes = kernel32.CloseHandle.argtypes = [ctypes.c_void_p]
+        return kernel32
+
+    def listen(self, on_start) -> bool:
+        """Call `on_start`, on a thread of its own, each time a second start sends."""
+        if sys.platform != "win32":
+            return False
+        kernel32 = self._kernel32()
+        self._handle = kernel32.CreateEventW(None, False, False, self.name)  # resets itself
+        if not self._handle:
+            return False
+
+        def wait() -> None:
+            while not self._closing.is_set():
+                if kernel32.WaitForSingleObject(self._handle, 250) == 0:  # it was set
+                    try:
+                        on_start()
+                    except Exception:
+                        log.exception("could not show the app to a second start")
+
+        self._thread = threading.Thread(target=wait, name="kestrel-second-start", daemon=True)
+        self._thread.start()
+        return True
+
+    def send(self) -> bool:
+        """Tell the kestrel that is running. False if none is listening."""
+        if sys.platform != "win32":
+            return False
+        kernel32 = self._kernel32()
+        handle = kernel32.OpenEventW(0x0002, False, self.name)  # EVENT_MODIFY_STATE
+        if not handle:
+            return False
+        try:
+            return bool(kernel32.SetEvent(handle))
+        finally:
+            kernel32.CloseHandle(handle)
+
+    def close(self) -> None:
+        self._closing.set()
+        if self._thread is not None:
+            self._thread.join(5)
+            self._thread = None
+        if self._handle:
+            self._kernel32().CloseHandle(self._handle)
+            self._handle = None
+
+
 def icon_image(size: int = 64):
     """The kestrel mark (site/img/favicon.svg), drawn with Pillow: a ball leaving a
     dotted trail on a dark tile."""
@@ -164,6 +239,8 @@ class App:
         self.service: analysis_service.AnalysisService | None = None
         self.failure: BaseException | None = None
         self.on_ended = lambda: None  # the service has ended: by quit(), an update or an error
+        self.on_replay_closed = lambda: None  # the icon says that kestrel is still running
+        self._told_still_running = False
         self._loop: asyncio.AbstractEventLoop | None = None
         self._stop: asyncio.Event | None = None
         self._started = threading.Event()
@@ -187,6 +264,8 @@ class App:
 
         def started(service: analysis_service.AnalysisService) -> None:
             self.service = service
+            if service.viewer is not None:
+                service.viewer.on_replay_closed = self.replay_closed
             service.app_update.on_quit = self._stop.set  # the installer replaces this app
             self._started.set()
 
@@ -222,6 +301,20 @@ class App:
         self._thread.join(timeout_s)
         return not self._thread.is_alive()
 
+    def started_again(self) -> None:
+        """Somebody started kestrel while this one runs: they get its replay window."""
+        log.info("started a second time: this one carries on, and shows its replay window")
+        self.show_replay()
+
+    def replay_closed(self) -> None:
+        """The last replay page has been closed. The app carries on, which is not what
+        closing a program's only window usually does: say so, the first time."""
+        if self._told_still_running or (self._stop is not None and self._stop.is_set()):
+            return
+        self._told_still_running = True
+        log.info("the replay window was closed: kestrel carries on")
+        self.on_replay_closed()
+
     # ------------------------------------------------------------------ what the menu does
 
     @property
@@ -245,6 +338,12 @@ class App:
             webbrowser.open(self.data.as_uri())
 
 
+STILL_RUNNING = (
+    "Shots are still measured. Click this icon for the replay window, "
+    "or right-click it and choose Quit to stop kestrel."
+)
+
+
 def run_tray(app: App) -> bool:
     """Show the icon and its menu until the app ends. False if there can be no icon."""
     try:
@@ -264,6 +363,12 @@ def run_tray(app: App) -> bool:
         pystray.MenuItem(f"Quit kestrel {__version__}", quit_app),
     )
     icon = pystray.Icon(APP_NAME, icon_image(), f"kestrel {__version__}", menu)
+
+    def still_running() -> None:
+        with contextlib.suppress(Exception):  # Windows may have notifications turned off
+            icon.notify(STILL_RUNNING, "kestrel is still running")
+
+    app.on_replay_closed = still_running
     app.on_ended = icon.stop
     if app.wait(0):  # it ended before the icon was there to be told
         return True
@@ -272,7 +377,7 @@ def run_tray(app: App) -> bool:
 
 
 def already_running(cfg: analysis_config.AnalysisConfig) -> None:
-    """Another kestrel has the mutex: show its replay window and leave."""
+    """Another kestrel has the mutex and is not listening: show its replay window."""
     host = cfg.viewer.host if cfg.viewer.host not in ("0.0.0.0", "::", "") else "127.0.0.1"
     open_window(cfg.viewer, f"http://{host}:{cfg.viewer.port}/")
 
@@ -293,21 +398,29 @@ def main(argv: list[str] | None = None) -> int:
 
     with OnlyOne() as first:
         if not first:
-            log.info("kestrel is already running: showing its replay window")
-            already_running(analysis_config.load(None))
+            if SecondStart().send():
+                log.info("kestrel is already running: it was asked for its replay window")
+            else:
+                log.info("kestrel is already running: showing its replay window")
+                already_running(analysis_config.load(None))
             return 0
         app = App(data)
-        if not app.start():
-            log.error("the service did not start: see %s", data / "logs" / "kestrel.log")
+        second = SecondStart()
+        second.listen(app.started_again)
+        try:
+            if not app.start():
+                log.error("the service did not start: see %s", data / "logs" / "kestrel.log")
+                app.quit()
+                app.wait(15)
+                return 1
+            if args.no_tray or not run_tray(app):
+                with contextlib.suppress(KeyboardInterrupt):
+                    while not app.wait(0.5):
+                        pass
             app.quit()
-            app.wait(15)
-            return 1
-        if args.no_tray or not run_tray(app):
-            with contextlib.suppress(KeyboardInterrupt):
-                while not app.wait(0.5):
-                    pass
-        app.quit()
-        app.wait(30)
+            app.wait(30)
+        finally:
+            second.close()
     return 1 if app.failure is not None else 0
 
 

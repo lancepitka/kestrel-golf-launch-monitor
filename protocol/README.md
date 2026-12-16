@@ -74,7 +74,7 @@ COBS( type:u8 | payload | crc16:u16 LE ) | 0x00
 
 Two small helpers shared by the other packages:
 
-- `workers.py`: a worker process that calls `exit_with_parent()` ends when the program that started it does, however that program was stopped. Used by the analysis service's workers and the simulator's render process.
+- `workers.py`: a worker process that starts with `quiet_worker()` ends when the program that started it does, however that program was stopped, and leaves a Ctrl+C in the terminal to that program. `stop_now()` shuts a pool down without waiting for the jobs in hand. Used by the analysis service's workers and the simulator's render process.
 - `servers.py`: `close_server()` stops an asyncio TCP server and its connections, including one that arrived just before the stop. Used by the analysis service, its web pages and the stand-in simulators.
 
 ## Other schemas

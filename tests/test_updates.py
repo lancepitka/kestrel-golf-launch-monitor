@@ -9,15 +9,19 @@ import hashlib
 import http.server
 import io
 import json
+import os
 import shutil
+import socket
 import sys
 import tarfile
 import threading
+import time
 from pathlib import Path
 
 import pytest
 
 from kestrel.analysis import update as pc_update
+from kestrel.analysis import viewer as pc_viewer
 from kestrel.analysis.config import AnalysisConfig, UpdateConfig, ViewerConfig
 from kestrel.analysis.service import AnalysisService
 from kestrel.analysis.viewer import Viewer
@@ -591,7 +595,9 @@ class InstalledUnit:
         cfg.update.chunk_bytes = 64 * 1024  # several pieces
         cfg.update.releases_url = ""
         self.viewer = Viewer(ViewerConfig(port=0, open_window=False))
-        self.service = AnalysisService(cfg, None, [], viewer=self.viewer)
+        self.service = AnalysisService(
+            cfg, None, [], viewer=self.viewer, calibration_path=tmp_path / "pc" / "calibration.json"
+        )  # no calibration, and none to be found
         self.stop = threading.Event()
 
     async def __aenter__(self) -> "InstalledUnit":
@@ -742,6 +748,26 @@ def test_the_app_keeps_its_files_in_a_folder_of_the_persons_own(tmp_path, monkey
         assert again  # the first has let go
 
 
+def test_a_second_start_reaches_the_app_that_is_running():
+    from kestrel.analysis import app as pc_app
+
+    name = f"kestrel-test-show-{os.getpid()}"
+    assert not pc_app.SecondStart(name).send()  # nobody is listening
+    told = threading.Event()
+    running = pc_app.SecondStart(name)
+    if sys.platform != "win32":
+        assert not running.listen(told.set)
+        return
+    assert running.listen(told.set)
+    try:
+        assert pc_app.SecondStart(name).send() and told.wait(10)
+        told.clear()
+        assert pc_app.SecondStart(name).send() and told.wait(10)  # and each time after
+    finally:
+        running.close()
+    assert not pc_app.SecondStart(name).send()  # it has gone
+
+
 def test_the_app_runs_the_service_behind_its_icon_until_asked_to_quit(tmp_path, monkeypatch):
     from kestrel.analysis import app as pc_app
 
@@ -763,6 +789,9 @@ def test_the_app_runs_the_service_behind_its_icon_until_asked_to_quit(tmp_path, 
         def stop(self) -> None:
             self._stopped.set()
 
+        def notify(self, message, title=None) -> None:
+            notices.append((title, message))
+
     class Menu:
         SEPARATOR = None
 
@@ -773,8 +802,24 @@ def test_the_app_runs_the_service_behind_its_icon_until_asked_to_quit(tmp_path, 
     tray_module.Icon, tray_module.Menu = Icon, Menu
     tray_module.MenuItem = lambda text, action, **kwargs: (text, action)
     shown = threading.Event()
+    notices: list[tuple] = []
     monkeypatch.setitem(sys.modules, "pystray", tray_module)
     monkeypatch.setattr(pc_app, "icon_image", lambda size=64: None)
+    windows: list[str] = []
+    monkeypatch.setattr(pc_app, "open_window", lambda cfg, url: windows.append(url))
+    monkeypatch.setattr(pc_viewer, "_CLOSED_GRACE_S", 0.3)
+
+    def open_and_close_the_replay_page() -> None:
+        port = int(app.url.rsplit(":", 1)[1].strip("/"))
+        with socket.create_connection(("127.0.0.1", port), timeout=10) as page:
+            page.sendall(b"GET /events HTTP/1.1\r\nHost: localhost\r\n\r\n")
+            assert b"text/event-stream" in page.recv(4096)
+
+    def until(done, timeout_s: float = 15.0) -> bool:
+        end = time.monotonic() + timeout_s
+        while not done() and time.monotonic() < end:
+            time.sleep(0.05)
+        return done()
 
     app = pc_app.App(data)
     assert app.start()
@@ -786,6 +831,17 @@ def test_the_app_runs_the_service_behind_its_icon_until_asked_to_quit(tmp_path, 
         tray = threading.Thread(target=pc_app.run_tray, args=(app,))
         tray.start()
         assert shown.wait(30)
+        # Started a second time, it is not restarted: its replay window is shown.
+        app.started_again()
+        assert until(lambda: windows == [app.url]) and notices == []
+        # Closing the replay window does not stop the app. Its icon says so, once.
+        open_and_close_the_replay_page()
+        assert until(lambda: len(notices) == 1)
+        assert notices == [("kestrel is still running", pc_app.STILL_RUNNING)]
+        assert "Quit" in pc_app.STILL_RUNNING
+        open_and_close_the_replay_page()
+        time.sleep(1.5)
+        assert len(notices) == 1 and app.wait(0) is False
         # An update's installer asks the app to close in the same way as its Quit does.
         app.service.app_update.on_quit()
         tray.join(30)

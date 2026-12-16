@@ -65,9 +65,18 @@ class Session(threading.Thread):
         while not self.world.run.running:
             if self._stopping.wait(0.02):
                 return False
-        return True
+        return not self._stopping.is_set()
 
     def run(self) -> None:
+        try:
+            self._script()
+        except Exception:
+            # Stopped in the middle of a render: the helper process was ended under
+            # it (SimWorld.close), and nobody is waiting for the picture any more.
+            if not self._stopping.is_set():
+                raise
+
+    def _script(self) -> None:
         cfg, world = self.cfg, self.world
         if cfg.kind == "empty" or not self._wait_for_triggers():
             return
