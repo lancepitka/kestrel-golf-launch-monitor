@@ -315,13 +315,13 @@ def test_the_control_board_port(gx, monkeypatch):
         galaxy.open_hardware(cfg, specs())
 
     opened = []
-    monkeypatch.setattr(galaxy, "SerialLink", lambda port: opened.append(port) or "link")
+    monkeypatch.setattr(galaxy, "SerialLink", lambda port, **_: opened.append(port) or "link")
     cfg.hardware.controller_port = "COM7"
     hardware = galaxy.open_hardware(cfg, specs())
     assert opened == ["COM7"] and hardware.controller == "link"
     assert "CAM-A and CAM-B (capture strips)" in hardware.description
 
-    def no_port(port):
+    def no_port(port, **_):
         raise OSError("could not open port")
 
     monkeypatch.setattr(galaxy, "SerialLink", no_port)

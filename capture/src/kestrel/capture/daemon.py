@@ -18,6 +18,9 @@ Setup mode (setup.py): when the PC's Setup page asks, shots stop, the cameras de
 the full sensor, the triggers run slowly and stills go to the PC. The PC can also send
 a new calibration, which is stored and used from then on. With no calibration file at
 all the daemon starts anyway and waits in that state for the Setup page.
+
+Updates (update.py): the PC can send a new release of this software. It is installed
+beside the running one, and the daemon then stops for the launcher to start it.
 """
 
 import asyncio
@@ -30,6 +33,7 @@ from datetime import UTC, datetime
 
 from kestrel.protocol import calibfile, messages
 from kestrel.protocol import controller as wire
+from kestrel.protocol.version import __version__
 
 from .clip import build_clip, clip_indices
 from .config import CaptureConfig, ModeConfig
@@ -50,10 +54,11 @@ from .setup import (
     setup_timing,
     still_message,
 )
+from .update import UpdateError, UpdateReceiver
 
 log = logging.getLogger(__name__)
 
-SOFTWARE_VERSION = "kestrel-capture 0.1.0"
+SOFTWARE_VERSION = f"kestrel-capture {__version__}"
 
 
 class HardwareMismatch(RuntimeError):
@@ -109,6 +114,10 @@ class CaptureDaemon:
         self._setup_timing = setup_timing(cfg)
         self._board_status: wire.Status | None = None
         self._firmware = ""
+        # A release sent by the PC. When one has been installed, run() ends and
+        # `restart_requested` tells whoever started the daemon to start it again.
+        self.updates = UpdateReceiver.from_environment()
+        self.restart_requested = False
         # The camera threads hold their camera's lock while they read a frame and put
         # it away. Whoever changes the cameras or the rings takes both.
         self._camera_locks = (threading.Lock(), threading.Lock())
@@ -545,6 +554,7 @@ class CaptureDaemon:
             calibration_id=self.calibration_id,
             error=self.setup_error,
             stats=self.health(),
+            update=self.updates.report(),
         )
 
     async def _send_status(self, event: StatusChanged | None = None) -> None:
@@ -564,9 +574,27 @@ class CaptureDaemon:
                 peer.calibration_id,
                 self.calibration_id,
             )
+        self.updates.reached_pc()  # a release on trial has now shown that it works
         await self._send_status()
 
-    async def _on_message(self, message: messages.Message) -> None:
+    async def _on_update(self, message: messages.Message, payload: memoryview) -> None:
+        updates = self.updates
+        try:
+            if isinstance(message, messages.UpdateBegin):
+                await asyncio.to_thread(updates.begin, message)
+                await self._send_status()
+            elif isinstance(message, messages.UpdateChunk):
+                await asyncio.to_thread(updates.chunk, message, payload)
+            else:
+                await asyncio.to_thread(updates.commit, message)
+                await self._send_status()
+                self.restart_requested = True
+                self.stop()
+        except UpdateError as exc:
+            log.error("release %s not installed: %s", updates.incoming, exc)
+            await self._send_status()
+
+    async def _on_message(self, message: messages.Message, payload: memoryview = b"") -> None:
         if isinstance(message, messages.SetMode):
             mode = choose_mode(self.cfg.modes, message.club, message.mode, self.mode)
             log.info("club '%s' -> %s flash", message.club, mode)
@@ -581,6 +609,10 @@ class CaptureDaemon:
             await self._carry_out(
                 f"calibration '{message.calibration_id}' not installed", self._install, message
             )
+        elif isinstance(
+            message, messages.UpdateBegin | messages.UpdateChunk | messages.UpdateCommit
+        ):
+            await self._on_update(message, payload)
         else:
             log.debug("ignoring %s from the analysis service", type(message).__name__)
 

@@ -22,7 +22,7 @@ class PcLink:
         cfg: LinkConfig,
         hello: Callable[[], messages.Hello],
         *,
-        on_message: Callable[[messages.Message], Awaitable[None]],
+        on_message: Callable[[messages.Message, memoryview], Awaitable[None]],
         on_connect: Callable[[messages.Hello], Awaitable[None]],
     ) -> None:
         self.cfg = cfg
@@ -99,5 +99,5 @@ class PcLink:
         )
         await self._on_connect(peer)
         while True:
-            message, _ = await framing.read_frame(reader)
-            await self._on_message(message)
+            message, payload = await framing.read_frame(reader)
+            await self._on_message(message, payload)

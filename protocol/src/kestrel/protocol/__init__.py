@@ -8,4 +8,5 @@ Modules:
     calibfile   Calibration file schema
     result      Shot result and the sign conventions for launch and spin
     config      TOML config loading
+    version     The release's version number
 """

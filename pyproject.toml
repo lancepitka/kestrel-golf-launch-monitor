@@ -14,6 +14,8 @@ dependencies = [
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.8"]
+# Building the Windows app and its tray icon (packaging/windows): `uv sync --group package`.
+package = ["pyinstaller>=6.10", "pystray>=0.19", "pillow>=10"]
 
 # The root is not a package itself. `uv sync` installs every member in editable
 # mode for development. On the Pi, `uv sync --package kestrel-capture` installs

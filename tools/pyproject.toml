@@ -6,6 +6,7 @@ requires-python = ">=3.11"
 dependencies = [
     "kestrel-protocol",
     "kestrel-calibration",
+    "kestrel-capture",
     "kestrel-analysis",
     "kestrel-sim",
     "numpy>=1.26",
@@ -17,6 +18,8 @@ kestrel-fake-shot = "kestrel.tools.fake_shot:main"
 kestrel-view = "kestrel.tools.viewer:main"
 kestrel-sweep = "kestrel.tools.sweep:main"
 kestrel-check-ball = "kestrel.tools.check_ball:main"
+kestrel-pi-bundle = "kestrel.tools.release:bundle_main"
+kestrel-bump-version = "kestrel.tools.release:bump_main"
 
 [build-system]
 requires = ["hatchling"]

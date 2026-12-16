@@ -15,8 +15,11 @@ import msgspec
 
 # 1.1: where a replay clip lies and its timing. 1.2: reduced crops, and the club's approach.
 # 1.3: setup mode (stills of the full sensor), installing a calibration, more in Status.
-PROTOCOL_VERSION: tuple[int, int] = (1, 3)
+# 1.4: the capture unit's software sent from the PC (update_begin, update_chunk,
+# update_commit), and Status.update.
+PROTOCOL_VERSION: tuple[int, int] = (1, 4)
 SETUP_SINCE: tuple[int, int] = (1, 3)  # a peer older than this knows no setup messages
+UPDATE_SINCE: tuple[int, int] = (1, 4)  # nor, older than this, any update messages
 
 # Shot modes. The capture daemon chooses the mode; the analysis follows it.
 MODE_DOUBLE = "double"  # two flashes per frame
@@ -28,6 +31,13 @@ MODES = (MODE_DOUBLE, MODE_SINGLE, MODE_PUTT)
 STATE_CAPTURE = "capture"  # watching the mat for shots
 STATE_SETUP = "setup"  # setup mode: sending stills of the full sensor, no shots
 STATE_UNCALIBRATED = "uncalibrated"  # it has no calibration file: setup mode only
+
+# Where the capture unit is with a software update (UpdateReport.state).
+UPDATE_IDLE = "idle"
+UPDATE_RECEIVING = "receiving"  # the bundle is arriving
+UPDATE_INSTALLING = "installing"  # it is being checked and unpacked
+UPDATE_RESTARTING = "restarting"  # it is installed; the daemon is about to restart into it
+UPDATE_FAILED = "failed"  # see UpdateReport.error; the running release is untouched
 
 CROP_BALL = "ball"
 CROP_CLUB = "club"
@@ -99,6 +109,23 @@ class Hello(_Msg, kw_only=True, tag="hello"):
     calibration_id: str = ""
 
 
+class UpdateReport(msgspec.Struct, kw_only=True, frozen=True):
+    """The capture unit's installed software, and how an update is going (Status.update)."""
+
+    # Started by the kestrel launcher from an installed release, so the PC can update
+    # it. False for a daemon run by hand from a source tree.
+    managed: bool = False
+    release: str = ""  # the installed release that is running
+    state: str = UPDATE_IDLE  # one of the UPDATE_ constants
+    incoming: str = ""  # the release being received or installed
+    transfer: str = ""  # UpdateBegin.transfer of the bundle that `state` is about
+    received: int = 0  # bytes of it so far
+    size: int = 0
+    # Why the last update was refused or failed. Also set when the launcher went back
+    # to the release before, because the new one did not reach the PC.
+    error: str = ""
+
+
 class Status(_Msg, kw_only=True, tag="status"):
     ready: bool
     ball_detected: bool
@@ -111,6 +138,7 @@ class Status(_Msg, kw_only=True, tag="status"):
     error: str = ""  # why the last setup request or calibration could not be acted on
     # Counters and readings for the Setup page's health panel: free-form, for people.
     stats: dict[str, Any] = {}
+    update: UpdateReport | None = None  # None from a daemon older than protocol 1.4
 
 
 class Shot(_Msg, kw_only=True, tag="shot"):
@@ -193,6 +221,39 @@ class InstallCalibration(_Msg, kw_only=True, tag="install_calibration"):
     document: str  # the calibration file's text (calibfile.dumps)
 
 
+class UpdateBegin(_Msg, kw_only=True, tag="update_begin"):
+    """PC -> Pi. A software bundle for the capture unit follows, in UpdateChunk messages.
+
+    The daemon reports how it is going in Status.update. An UpdateBegin while another
+    bundle is arriving starts again from nothing.
+    """
+
+    release: str  # the bundle's version
+    size: int  # bytes
+    sha256: str  # of the whole bundle, in hex
+    # Any text, new for each attempt. The daemon repeats it in Status.update, so the
+    # PC can tell a report on this attempt from one on an earlier attempt.
+    transfer: str = ""
+
+
+class UpdateChunk(_Msg, kw_only=True, tag="update_chunk"):
+    """PC -> Pi. The frame's payload is the bundle's bytes from `offset`. Sent in order."""
+
+    release: str
+    offset: int
+
+
+class UpdateCommit(_Msg, kw_only=True, tag="update_commit"):
+    """PC -> Pi. The whole bundle has been sent: check it, install it, restart into it.
+
+    The daemon installs the release beside the one that is running and restarts. If
+    the new one has not said hello to the PC within the launcher's time limit, the
+    launcher goes back to the release before, which then reports the failure.
+    """
+
+    release: str
+
+
 class SetMode(_Msg, kw_only=True, tag="set_mode"):
     """PC -> Pi. `club` is what the golf simulator reported; `mode` may be "" for automatic."""
 
@@ -206,4 +267,17 @@ class Config(_Msg, kw_only=True, tag="config"):
     values: dict[str, Any] = {}
 
 
-Message = Hello | Status | Shot | Replay | Still | Setup | InstallCalibration | SetMode | Config
+Message = (
+    Hello
+    | Status
+    | Shot
+    | Replay
+    | Still
+    | Setup
+    | InstallCalibration
+    | UpdateBegin
+    | UpdateChunk
+    | UpdateCommit
+    | SetMode
+    | Config
+)

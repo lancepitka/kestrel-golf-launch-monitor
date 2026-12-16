@@ -24,6 +24,7 @@ from kestrel.protocol import calibfile, framing, messages
 from kestrel.protocol.bundle import BundleError, ShotBundle
 from kestrel.protocol.result import MPS_PER_MPH, ShotResult
 from kestrel.protocol.servers import close_server
+from kestrel.protocol.version import __version__
 from kestrel.protocol.workers import exit_with_parent
 
 from .config import AnalysisConfig
@@ -32,11 +33,12 @@ from .setup import SetupRefused, SetupTool
 from .sinks.base import ClubSelection, ShotSink, SinkError
 from .sinks.gspro import GSProSink
 from .sinks.opengolfsim import OpenGolfSimSink
+from .update import AppUpdate, UnitUpdate
 from .viewer import Viewer
 
 log = logging.getLogger(__name__)
 
-SOFTWARE_VERSION = "0.1.0"
+SOFTWARE_VERSION = __version__
 
 
 def load_rig(path: str | Path) -> StereoRig:
@@ -124,10 +126,14 @@ class AnalysisService:
         self.pi_status: messages.Status | None = None
         self._pi: asyncio.StreamWriter | None = None
         self._status_arrived = asyncio.Event()
+        # Software updates, started from the Setup page: the unit's, and this app's own.
+        self.unit_update = UnitUpdate(cfg.update, self)
+        self.app_update = AppUpdate(cfg.update)
         self.setup: SetupTool | None = None
         if cfg.setup.enabled and viewer is not None:
             self.setup = SetupTool(cfg, self)
             viewer.attach_setup(self.setup)
+            self.unit_update.on_change = self.app_update.on_change = self.setup.changed
         for sink in sinks:
             sink.on_club = self._on_club
             if viewer is not None and getattr(sink, "on_result", self) is None:
@@ -163,6 +169,11 @@ class AnalysisService:
         return hello is not None and tuple(hello.version) >= messages.SETUP_SINCE
 
     @property
+    def pi_supports_update(self) -> bool:
+        hello = self.pi_hello
+        return hello is not None and tuple(hello.version) >= messages.UPDATE_SINCE
+
+    @property
     def pi_stats(self) -> dict | None:
         return self.pi_status.stats if self.pi_status is not None else None
 
@@ -172,11 +183,18 @@ class AnalysisService:
             for sink in self.sinks
         ]
 
-    def send_to_pi(self, message: messages.Message) -> bool:
+    def send_to_pi(self, message: messages.Message, payload: bytes = b"") -> bool:
         if not self.pi_connected:
             return False
-        self._send(self._pi, message)
+        self._send(self._pi, message, payload)
         return True
+
+    async def drain_pi(self) -> None:
+        """Wait until what was sent to the Pi has left this program (for large payloads)."""
+        writer = self._pi
+        if writer is not None:
+            with contextlib.suppress(ConnectionError, OSError):
+                await writer.drain()
 
     async def install(self, calibration: calibfile.Calibration) -> str:
         """Use `calibration` from now on, here and on the Pi. Returns how the Pi's
@@ -253,6 +271,7 @@ class AnalysisService:
         )  # fmt: skip
 
     async def stop(self) -> None:
+        await self.unit_update.stop()
         if self.setup is not None:
             await self.setup.stop()  # the Pi is told to leave setup mode
             with contextlib.suppress(ConnectionError, OSError):
@@ -379,9 +398,11 @@ class AnalysisService:
         return messages.SetMode(club=(club.id or club.name) if club else "", mode="")
 
     @staticmethod
-    def _send(writer: asyncio.StreamWriter, message: messages.Message) -> None:
+    def _send(
+        writer: asyncio.StreamWriter, message: messages.Message, payload: bytes = b""
+    ) -> None:
         if not writer.is_closing():
-            framing.write_frame(writer, message)
+            framing.write_frame(writer, message, payload)
 
     async def _update_ready(self) -> None:
         """Tell the simulator whether a shot can be taken: the Pi is ready and no shot
@@ -492,8 +513,14 @@ async def run(
     *,
     calibration: calibfile.Calibration | None = None,
     calibration_path: str | Path | None = None,
+    stop: asyncio.Event | None = None,
+    on_started: Callable[[AnalysisService], None] | None = None,
 ) -> None:
-    """Run the service until cancelled."""
+    """Run the service until cancelled, or until `stop` is set.
+
+    `on_started` is called with the service once it is listening (the app that hosts
+    it wants its replay page and its updater).
+    """
     pool = start_workers(cfg.service.workers)
     viewer = window = None  # window: the task that opens the replay window
     if cfg.viewer.enabled:
@@ -521,7 +548,9 @@ async def run(
     if viewer is not None and cfg.viewer.open_window:
         window = asyncio.create_task(viewer.ensure_window(), name="replay-window")
     try:
-        await asyncio.Event().wait()
+        if on_started is not None:
+            on_started(service)
+        await (stop or asyncio.Event()).wait()
     finally:
         if window is not None:
             window.cancel()

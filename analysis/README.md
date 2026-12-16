@@ -27,7 +27,10 @@ Nothing here has seen a real camera frame yet. Accuracy figures in the project n
 uv run kestrel-service                    # listen for the Pi on port 5378 until Ctrl+C; opens the replay window
 uv run kestrel-analyse shot.kshot         # measure one saved shot bundle
 uv run kestrel-analyse shot.kshot --send  # ...and send the result to OpenGolfSim
+uv run --group package kestrel-app --data captures/appdata   # the installed app, from a source tree
 ```
+
+`kestrel-app` (`app.py`) is what the Windows installer installs: the same service with an icon by the clock, keeping its settings, calibration, captures and log in `%LOCALAPPDATA%\kestrel` and not beside the program. See [`packaging/`](../packaging/README.md).
 
 Both use the unit's calibration file, by default `config/calibration.json` (`--calibration` overrides). For the simulated rig, write one with `uv run kestrel-sim calibration --out config/calibration.json`. `kestrel-service` also starts without one: no shot can be measured until the Setup page has made a calibration and installed it.
 
@@ -72,6 +75,10 @@ uv run kestrel-capture --session empty    # simulated unit with no calibration
 ```
 
 Open the Setup page and start setup mode. The simulated rig holds up the board, lays it on the mat and puts a ball down as each step asks for it.
+
+### Software updates
+
+The health panel's Software tile shows this PC's release and the capture unit's (`update.py`; project notes 10.16). When they differ, a button sends the unit the release bundle this PC holds: the installed app's `pi` folder, or `dist/` in a source tree after `uv run kestrel-pi-bundle`. The unit installs it, restarts, and goes back by itself if the new release cannot reach this PC. It works only for a unit whose daemon was started by the kestrel launcher. "Look for a newer release" asks GitHub for a newer release of this app and, in the installed app, runs its installer. Settings are under `[update]` in `config/analysis.toml`. Nothing is signed.
 
 ## Club data
 

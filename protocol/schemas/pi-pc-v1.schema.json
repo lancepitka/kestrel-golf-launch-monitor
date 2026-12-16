@@ -78,7 +78,7 @@
         "version": {
           "default": [
             1,
-            3
+            4
           ],
           "items": false,
           "maxItems": 2,
@@ -201,7 +201,7 @@
         "version": {
           "default": [
             1,
-            3
+            4
           ],
           "items": false,
           "maxItems": 2,
@@ -242,7 +242,7 @@
         "version": {
           "default": [
             1,
-            3
+            4
           ],
           "items": false,
           "maxItems": 2,
@@ -308,7 +308,7 @@
         "version": {
           "default": [
             1,
-            3
+            4
           ],
           "items": false,
           "maxItems": 2,
@@ -366,7 +366,7 @@
         "version": {
           "default": [
             1,
-            3
+            4
           ],
           "items": false,
           "maxItems": 2,
@@ -410,7 +410,7 @@
         "version": {
           "default": [
             1,
-            3
+            4
           ],
           "items": false,
           "maxItems": 2,
@@ -474,7 +474,7 @@
         "version": {
           "default": [
             1,
-            3
+            4
           ],
           "items": false,
           "maxItems": 2,
@@ -545,10 +545,21 @@
             "status"
           ]
         },
+        "update": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UpdateReport"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "version": {
           "default": [
             1,
-            3
+            4
           ],
           "items": false,
           "maxItems": 2,
@@ -595,7 +606,7 @@
         "version": {
           "default": [
             1,
-            3
+            4
           ],
           "items": false,
           "maxItems": 2,
@@ -647,6 +658,173 @@
       ],
       "title": "Timing",
       "type": "object"
+    },
+    "UpdateBegin": {
+      "description": "PC -> Pi. A software bundle for the capture unit follows, in UpdateChunk messages.\n\nThe daemon reports how it is going in Status.update. An UpdateBegin while another\nbundle is arriving starts again from nothing.",
+      "properties": {
+        "release": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "size": {
+          "type": "integer"
+        },
+        "transfer": {
+          "default": "",
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "update_begin"
+          ]
+        },
+        "version": {
+          "default": [
+            1,
+            4
+          ],
+          "items": false,
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "type": "array"
+        }
+      },
+      "required": [
+        "type",
+        "release",
+        "size",
+        "sha256"
+      ],
+      "title": "UpdateBegin",
+      "type": "object"
+    },
+    "UpdateChunk": {
+      "description": "PC -> Pi. The frame's payload is the bundle's bytes from `offset`. Sent in order.",
+      "properties": {
+        "offset": {
+          "type": "integer"
+        },
+        "release": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "update_chunk"
+          ]
+        },
+        "version": {
+          "default": [
+            1,
+            4
+          ],
+          "items": false,
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "type": "array"
+        }
+      },
+      "required": [
+        "type",
+        "release",
+        "offset"
+      ],
+      "title": "UpdateChunk",
+      "type": "object"
+    },
+    "UpdateCommit": {
+      "description": "PC -> Pi. The whole bundle has been sent: check it, install it, restart into it.\n\nThe daemon installs the release beside the one that is running and restarts. If\nthe new one has not said hello to the PC within the launcher's time limit, the\nlauncher goes back to the release before, which then reports the failure.",
+      "properties": {
+        "release": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "update_commit"
+          ]
+        },
+        "version": {
+          "default": [
+            1,
+            4
+          ],
+          "items": false,
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "type": "array"
+        }
+      },
+      "required": [
+        "type",
+        "release"
+      ],
+      "title": "UpdateCommit",
+      "type": "object"
+    },
+    "UpdateReport": {
+      "description": "The capture unit's installed software, and how an update is going (Status.update).",
+      "properties": {
+        "error": {
+          "default": "",
+          "type": "string"
+        },
+        "incoming": {
+          "default": "",
+          "type": "string"
+        },
+        "managed": {
+          "default": false,
+          "type": "boolean"
+        },
+        "received": {
+          "default": 0,
+          "type": "integer"
+        },
+        "release": {
+          "default": "",
+          "type": "string"
+        },
+        "size": {
+          "default": 0,
+          "type": "integer"
+        },
+        "state": {
+          "default": "idle",
+          "type": "string"
+        },
+        "transfer": {
+          "default": "",
+          "type": "string"
+        }
+      },
+      "required": [],
+      "title": "UpdateReport",
+      "type": "object"
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -671,6 +849,15 @@
     },
     {
       "$ref": "#/$defs/InstallCalibration"
+    },
+    {
+      "$ref": "#/$defs/UpdateBegin"
+    },
+    {
+      "$ref": "#/$defs/UpdateChunk"
+    },
+    {
+      "$ref": "#/$defs/UpdateCommit"
     },
     {
       "$ref": "#/$defs/SetMode"

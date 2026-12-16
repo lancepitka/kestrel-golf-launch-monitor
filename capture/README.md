@@ -30,6 +30,8 @@ Settings are in `config/capture.toml`. The daemon uses the unit's calibration fi
 | `monitor.py` | The state machine: no ball, settling, ready, tracking a struck ball. No threads and no I/O, so it is tested on drawn frames. |
 | `shot.py` | Cutting the crops for a shot bundle out of the ring buffers: the ball, the background, and the club's approach. |
 | `link.py` | The TCP link to the analysis service, with reconnects. |
+| `launcher.py` | On the Pi, what systemd starts: it runs the daemon from an installed release, and goes back to the release before if a new one cannot reach the PC. Standard library only. See [`packaging/`](../packaging/README.md). |
+| `update.py` | Taking a new release from the PC over the link, checking it and installing it beside the running one for the launcher to start. |
 | `daemon.py` | Threads and the main loop that tie the above together. |
 | `geometry.py` | Where the rest point and a ball appear in each camera's strip, from the calibration file. NumPy only, so the Pi does not need OpenCV. |
 | `backends/galaxy.py` | The Daheng cameras as `FrameSource`s, set up as notes 10.6 say, and the control board's serial port. **Not yet run against a camera.** |
@@ -87,4 +89,5 @@ On the simulated rig only `strip` works (the simulated cameras deliver strips; `
 - Replay requests from the PC.
 - Setup mode on real cameras: changing a camera between its strip and the full sensor (`set_region` in `backends/galaxy.py`) is written from the manual and has not been run.
 - Putting has only met a simulated ball, alone or with the simulator's putter following it.
-- Running on the Pi. The simulated backend will run there too, to check the Pi keeps up before the cameras are connected.
+- Running on the Pi. The release bundle, the launcher and an update from the PC have been tried on 64-bit ARM Linux in a container, not on a Pi (project notes 10.16). The bundle does not hold the simulated rig, which needs OpenCV; to check that the Pi keeps up before the cameras are connected, use a source tree there.
+- A lost reply from the control board is not asked for again. The link is to be a bare UART (`controller_baud`, 460 800 unless changed), which has no error checking of its own.

@@ -10,9 +10,10 @@ import cv2
 import numpy as np
 import pytest
 
-from kestrel.analysis.config import AnalysisConfig, ViewerConfig
+from kestrel.analysis.config import AnalysisConfig, UpdateConfig, ViewerConfig
 from kestrel.analysis.service import AnalysisService
 from kestrel.analysis.setup import SetupRefused, SetupTool
+from kestrel.analysis.update import AppUpdate, UnitUpdate
 from kestrel.analysis.viewer import Viewer
 from kestrel.calibration import solve
 from kestrel.calibration.model import StereoRig
@@ -54,6 +55,10 @@ class FakeService:
         self.pi_status = messages.Status(ready=False, ball_detected=False, state="setup")
         self.sent: list[messages.Message] = []
         self.installed: list[calibfile.Calibration] = []
+        self.pi_supports_update = False
+        updates = UpdateConfig(pi_bundle="no-such-folder", releases_url="")
+        self.unit_update = UnitUpdate(updates, self)
+        self.app_update = AppUpdate(updates)
 
     @property
     def calibration(self):
@@ -422,6 +427,8 @@ class Unit:
         cfg.service.shot_dir = str(tmp_path / "shots")
         cfg.setup.session_dir = str(tmp_path / "sessions")
         cfg.setup.rate_hz = 20.0
+        cfg.update.pi_bundle = str(tmp_path / "no-bundles")  # not whatever is in dist/
+        cfg.update.releases_url = ""
         self.viewer = Viewer(ViewerConfig(port=0, open_window=False))
         truth = sim.truth.to_calibration(created="2026-12-01") if calibrated else None
         self.service = AnalysisService(
