@@ -875,7 +875,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "MountingHole:MountingHole_4mm"
+		(property "Footprint" "MountingHole:MountingHole_3mm"
 			(at 212.725 98.425 0)
 			(hide yes)
 			(show_name no)
@@ -2197,7 +2197,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "MountingHole:MountingHole_4mm"
+		(property "Footprint" "MountingHole:MountingHole_3mm"
 			(at 212.725 105.41 0)
 			(hide yes)
 			(show_name no)

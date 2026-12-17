@@ -1049,6 +1049,164 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "Connector_Generic:Conn_01x02"
+			(pin_names
+				(offset 1.016)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "J"
+				(at 0 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "Conn_01x02"
+				(at 0 -5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "connector"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "Connector*:*_1x??_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "Conn_01x02_1_1"
+				(rectangle
+					(start -1.27 1.27)
+					(end 1.27 -3.81)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(rectangle
+					(start -1.27 0.127)
+					(end 0 -0.127)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 -2.413)
+					(end 0 -2.667)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(pin passive line
+					(at -5.08 0 0)
+					(length 3.81)
+					(name "Pin_1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 -2.54 0)
+					(length 3.81)
+					(name "Pin_2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "Device:C_Polarized_Small"
 			(pin_numbers
 				(hide yes)
@@ -2053,348 +2211,6 @@
 				(pin passive line
 					(at 0 -2.54 90)
 					(length 1.27)
-					(name ""
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "2"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-			)
-			(embedded_fonts no)
-		)
-		(symbol "Device:LED"
-			(pin_numbers
-				(hide yes)
-			)
-			(pin_names
-				(offset 1.016)
-				(hide yes)
-			)
-			(exclude_from_sim no)
-			(in_bom yes)
-			(on_board yes)
-			(in_pos_files yes)
-			(duplicate_pin_numbers_are_jumpers no)
-			(property "Reference" "D"
-				(at 0 2.54 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Value" "LED"
-				(at 0 -2.54 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Footprint" ""
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Datasheet" ""
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Description" "Light emitting diode"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Sim.Pins" "1=K 2=A"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_keywords" "LED diode"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_fp_filters" "LED* LED_SMD:* LED_THT:*"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(symbol "LED_0_1"
-				(polyline
-					(pts
-						(xy -3.048 -0.762) (xy -4.572 -2.286) (xy -3.81 -2.286) (xy -4.572 -2.286) (xy -4.572 -1.524)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy -1.778 -0.762) (xy -3.302 -2.286) (xy -2.54 -2.286) (xy -3.302 -2.286) (xy -3.302 -1.524)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy -1.27 0) (xy 1.27 0)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy -1.27 -1.27) (xy -1.27 1.27)
-					)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 1.27 -1.27) (xy 1.27 1.27) (xy -1.27 0) (xy 1.27 -1.27)
-					)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-			)
-			(symbol "LED_1_1"
-				(pin passive line
-					(at -3.81 0 0)
-					(length 2.54)
-					(name "K"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at 3.81 0 180)
-					(length 2.54)
-					(name "A"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "2"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-			)
-			(embedded_fonts no)
-		)
-		(symbol "Device:R_Small"
-			(pin_numbers
-				(hide yes)
-			)
-			(pin_names
-				(offset 0.254)
-				(hide yes)
-			)
-			(exclude_from_sim no)
-			(in_bom yes)
-			(on_board yes)
-			(in_pos_files yes)
-			(duplicate_pin_numbers_are_jumpers no)
-			(property "Reference" "R"
-				(at 0 0 90)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.016 1.016)
-					)
-				)
-			)
-			(property "Value" "R_Small"
-				(at 1.778 0 90)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Footprint" ""
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Datasheet" ""
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Description" "Resistor, small symbol"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_keywords" "R resistor"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_fp_filters" "R_*"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(symbol "R_Small_0_1"
-				(rectangle
-					(start -0.762 1.778)
-					(end 0.762 -1.778)
-					(stroke
-						(width 0.2032)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-			)
-			(symbol "R_Small_1_1"
-				(pin passive line
-					(at 0 2.54 270)
-					(length 0.762)
-					(name ""
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at 0 -2.54 90)
-					(length 0.762)
 					(name ""
 						(effects
 							(font
@@ -5447,9 +5263,9 @@
 		)
 		(uuid "15b2290e-dcf6-4a25-8433-6092d5ee6360")
 	)
-	(text "5 Sections of LEDs with bulk capacitor (closer to 24V)\nand fast ceramic capacitor closer to LEDs.\n\nGround should finish back near the bulk capacitors to close the loop."
+	(text "3 Sections of LEDs with bulk capacitor (closer to 24V)\nand fast ceramic capacitor closer to LEDs.\n\nGround should finish back near the bulk capacitors to close the loop."
 		(exclude_from_sim no)
-		(at 385.445 159.766 0)
+		(at 359.918 135.128 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5460,7 +5276,7 @@
 	)
 	(text "MOSFET gate driver.\nOnly using 1 channel."
 		(exclude_from_sim no)
-		(at 144.145 145.415 0)
+		(at 292.735 148.59 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5470,13 +5286,23 @@
 	)
 	(text "24V Input"
 		(exclude_from_sim no)
-		(at 379.603 121.412 0)
+		(at 374.523 32.512 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
 		)
 		(uuid "90923de9-0536-40a0-987f-34951a0e208d")
+	)
+	(text "Cable: JST-XH 2-pin male to male.\nLike this: https://a.co/d/03Bqg9Uq\nConnect two together for male-to-male"
+		(exclude_from_sim no)
+		(at 377.698 65.532 0)
+		(effects
+			(font
+				(size 1.016 1.016)
+			)
+		)
+		(uuid "a149a80e-e4f0-4935-86b6-8b99a350271b")
 	)
 	(text "24V to 5V for the Pi \n(and cameras via tha Pi)"
 		(exclude_from_sim no)
@@ -5499,10 +5325,40 @@
 		(uuid "ff002b08-596e-48a4-8db9-f130f70dfe43")
 	)
 	(junction
-		(at 328.295 239.395)
+		(at 342.9 97.79)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "136a09e9-a9c0-4a86-9f58-e2a7f16648b8")
+		(uuid "04a66bd3-5e4a-46e0-8970-5e301fbd536e")
+	)
+	(junction
+		(at 360.68 85.09)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "0aff0e13-efb3-4fd6-ada5-32d646a95c57")
+	)
+	(junction
+		(at 374.015 118.745)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "10499791-e68b-424d-a153-99b1d1854877")
+	)
+	(junction
+		(at 342.9 76.835)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "11f9210b-2168-4cb2-be02-3ea2289d07f7")
+	)
+	(junction
+		(at 369.57 85.09)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "123cc69b-4dae-467a-b774-8c0bf65f9da7")
+	)
+	(junction
+		(at 353.06 116.205)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "17405d54-198b-4d11-a607-018ed8bd5116")
 	)
 	(junction
 		(at 69.215 63.5)
@@ -5511,22 +5367,10 @@
 		(uuid "1ef92513-4acf-4cfc-adc8-10e94188d6e2")
 	)
 	(junction
-		(at 298.45 184.785)
+		(at 369.57 106.045)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "4349e39c-5d5c-445d-aaee-ce57ba58ad14")
-	)
-	(junction
-		(at 302.26 239.395)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "453558bd-6ea4-4607-89f7-9569dd5d3b59")
-	)
-	(junction
-		(at 377.825 175.26)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "45e63cfb-bab5-460c-a5da-77b675c4e4c2")
+		(uuid "35497b63-f265-4714-a3a9-ebf89cca7738")
 	)
 	(junction
 		(at 35.56 93.98)
@@ -5535,22 +5379,34 @@
 		(uuid "5a6fa71e-cef7-4ea8-8c40-c8e639f905f3")
 	)
 	(junction
-		(at 298.45 176.53)
+		(at 374.015 100.33)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "6f16ad13-efc5-4e64-b456-379b302c7c14")
+		(uuid "5e9475a0-34b4-4e89-9399-2a3fb076dfbe")
 	)
 	(junction
-		(at 352.425 175.26)
+		(at 360.68 116.205)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "6fe7427b-57ee-4ac0-9228-a191f7e2fa81")
+		(uuid "603996e3-92d2-4bed-b5a7-3af8df03b7b2")
 	)
 	(junction
-		(at 274.32 186.055)
+		(at 353.06 124.46)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "75fec27f-f4af-4fd7-bb26-7abd4ad7e03c")
+		(uuid "627f9fd1-a9f7-4947-8ff1-f4d1adb811b7")
+	)
+	(junction
+		(at 360.68 97.79)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "73dd5b69-99b6-4933-8748-125be62b252b")
+	)
+	(junction
+		(at 360.68 76.835)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "7d17905a-ac6c-4ca0-b0c7-250822640998")
 	)
 	(junction
 		(at 26.67 97.155)
@@ -5559,10 +5415,10 @@
 		(uuid "80f67729-d0c9-4559-9f8b-00c85da316bc")
 	)
 	(junction
-		(at 352.425 239.395)
+		(at 369.57 76.835)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "84d34bb2-9aaf-4d43-b26f-30ae605484d5")
+		(uuid "86c86215-c38d-487f-99cd-8e45e4d1628d")
 	)
 	(junction
 		(at 74.295 63.5)
@@ -5571,13 +5427,7 @@
 		(uuid "8fdaa378-bf9b-4ca0-95e1-d3d2cb55e8df")
 	)
 	(junction
-		(at 324.485 184.785)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "a306515f-fc16-434a-86b5-6270e2789fc7")
-	)
-	(junction
-		(at 374.015 175.26)
+		(at 369.57 116.205)
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "aed56a53-daa3-4623-9b61-c90e8921cc2d")
@@ -5589,58 +5439,40 @@
 		(uuid "af2118e7-8b62-4382-98e2-bfac668e12f6")
 	)
 	(junction
-		(at 348.615 183.515)
+		(at 353.06 85.09)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "b2d7c779-fda9-4f0a-8be7-5afc6d77aab8")
+		(uuid "bfa2bcc8-b403-4813-bc18-7a1e3df46ac8")
 	)
 	(junction
-		(at 302.26 176.53)
+		(at 360.68 106.045)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "bb4aea51-00c0-46ee-ae0e-2cff6772e768")
+		(uuid "c32af733-4bb3-423f-a8a2-223b1544ee49")
 	)
 	(junction
-		(at 278.13 239.395)
+		(at 353.06 97.79)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "bffaf100-2e60-4e2f-b9b6-abd9d0ae3968")
+		(uuid "c9505c00-eb54-4482-b0fa-aa73d002dfe8")
 	)
 	(junction
-		(at 348.615 175.26)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "c62fd35a-c494-4f73-a0ec-e82dc4c9fd38")
-	)
-	(junction
-		(at 374.015 183.515)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "ca7b0583-0ea0-45d2-8c7a-ebc384741c4e")
-	)
-	(junction
-		(at 359.41 126.365)
+		(at 354.33 37.465)
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "d275144c-90e0-478b-86d2-3a688d8d0391")
 	)
 	(junction
-		(at 274.32 177.8)
+		(at 369.57 124.46)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "d27d9105-90e7-4f7b-8470-7f30468c129c")
+		(uuid "d330c3af-f10d-42fd-84b1-b769d3f42786")
 	)
 	(junction
-		(at 324.485 176.53)
+		(at 342.9 116.205)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "d44f58a7-1a66-4bcd-b21d-a89f9bce35bd")
-	)
-	(junction
-		(at 278.13 177.8)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "e883c20f-4eca-4ef9-bb8d-818323ae09b2")
+		(uuid "dd1f79c5-2a8f-411b-950e-7dec24496488")
 	)
 	(junction
 		(at 71.755 63.5)
@@ -5649,10 +5481,28 @@
 		(uuid "ed58119d-de61-43e0-9356-3f1d29584bf6")
 	)
 	(junction
-		(at 328.295 176.53)
+		(at 353.06 76.835)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "f0546288-258a-491a-9e65-454b1a0c0348")
+		(uuid "ee7bf8ad-2508-4964-afcc-226443752f5b")
+	)
+	(junction
+		(at 369.57 97.79)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "eea3e128-9095-4556-a8db-82ee1cb43fd3")
+	)
+	(junction
+		(at 353.06 106.045)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "f2d2cdc9-c20a-4db2-abc9-19bb8cf097d0")
+	)
+	(junction
+		(at 360.68 124.46)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "f8187e69-9364-46ab-a215-6e30d58ee821")
 	)
 	(junction
 		(at 66.675 63.5)
@@ -5665,26 +5515,6 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "ffda32c3-a932-4848-820f-1851fc819a07")
-	)
-	(wire
-		(pts
-			(xy 377.825 234.95) (xy 377.825 239.395)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "00b53dde-895c-4b11-917f-2540f513ecd9")
-	)
-	(wire
-		(pts
-			(xy 302.26 175.26) (xy 302.26 176.53)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "00e86f8d-1f2c-4b27-bf64-b8fb203796fa")
 	)
 	(wire
 		(pts
@@ -5708,16 +5538,6 @@
 	)
 	(wire
 		(pts
-			(xy 377.825 173.99) (xy 377.825 175.26)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "04cd79a8-d10a-4a45-8477-9f6fa00b69dc")
-	)
-	(wire
-		(pts
 			(xy 64.135 63.5) (xy 66.675 63.5)
 		)
 		(stroke
@@ -5728,17 +5548,7 @@
 	)
 	(wire
 		(pts
-			(xy 298.45 184.785) (xy 298.45 186.055)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "098ba0a1-83d3-4982-93cd-844ecf6bc84a")
-	)
-	(wire
-		(pts
-			(xy 359.41 126.365) (xy 362.585 126.365)
+			(xy 354.33 37.465) (xy 357.505 37.465)
 		)
 		(stroke
 			(width 0)
@@ -5758,27 +5568,17 @@
 	)
 	(wire
 		(pts
-			(xy 318.135 176.53) (xy 324.485 176.53)
+			(xy 340.995 116.205) (xy 342.9 116.205)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "12e2e454-90d0-4e76-ad74-de1832784893")
+		(uuid "0d92bdd8-f6a4-44dd-b0d7-8eae3a85ee3e")
 	)
 	(wire
 		(pts
-			(xy 377.825 175.26) (xy 377.825 176.53)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "157a00f1-bfc5-4c51-9a1f-f5b74ccabd3a")
-	)
-	(wire
-		(pts
-			(xy 370.84 128.905) (xy 370.84 131.445)
+			(xy 365.76 40.005) (xy 365.76 42.545)
 		)
 		(stroke
 			(width 0)
@@ -5795,16 +5595,6 @@
 			(type default)
 		)
 		(uuid "170ce100-26c4-4540-9832-d3fe2e6012cb")
-	)
-	(wire
-		(pts
-			(xy 342.265 175.26) (xy 348.615 175.26)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "179ec62e-1e02-4d4a-be09-d175ba0ea96a")
 	)
 	(wire
 		(pts
@@ -5838,13 +5628,33 @@
 	)
 	(wire
 		(pts
-			(xy 267.97 186.055) (xy 274.32 186.055)
+			(xy 353.06 83.82) (xy 353.06 85.09)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "21c5bdc4-bb0a-49b5-8569-1e7020e56156")
+		(uuid "1d301c68-80e0-4ce8-8c7e-bc5d494978ca")
+	)
+	(wire
+		(pts
+			(xy 360.68 123.19) (xy 360.68 124.46)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1d58e609-2135-40bc-984d-d7b6a1fd8485")
+	)
+	(wire
+		(pts
+			(xy 342.9 85.09) (xy 353.06 85.09)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "25a56d92-7ac1-409a-8455-03155304e25e")
 	)
 	(wire
 		(pts
@@ -5858,13 +5668,23 @@
 	)
 	(wire
 		(pts
-			(xy 298.45 176.53) (xy 302.26 176.53)
+			(xy 369.57 78.74) (xy 369.57 76.835)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "29028b5c-0d09-4d37-a3d3-279c6e8c491a")
+		(uuid "2779321e-61d6-4015-ab0e-b4134da80661")
+	)
+	(wire
+		(pts
+			(xy 353.06 97.79) (xy 353.06 99.695)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2999a0ef-3a52-483b-b050-a977188fddba")
 	)
 	(wire
 		(pts
@@ -5878,7 +5698,17 @@
 	)
 	(wire
 		(pts
-			(xy 374.015 182.245) (xy 374.015 183.515)
+			(xy 342.9 78.74) (xy 342.9 76.835)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2fa18fbb-eeb4-4e0e-a3fb-efeacf4c866f")
+	)
+	(wire
+		(pts
+			(xy 369.57 123.19) (xy 369.57 124.46)
 		)
 		(stroke
 			(width 0)
@@ -5888,13 +5718,83 @@
 	)
 	(wire
 		(pts
-			(xy 324.485 183.515) (xy 324.485 184.785)
+			(xy 360.68 76.835) (xy 360.68 78.74)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "43f86738-2332-41a1-b714-d01e5c6349bc")
+		(uuid "329da386-bad3-42d1-ad3c-d01a58e26bb8")
+	)
+	(wire
+		(pts
+			(xy 342.9 124.46) (xy 353.06 124.46)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "3353f895-e1ca-4750-98c3-aca78acb5cbe")
+	)
+	(wire
+		(pts
+			(xy 369.57 104.775) (xy 369.57 106.045)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "3530e1cc-cf28-48ac-9643-412ca4e15072")
+	)
+	(wire
+		(pts
+			(xy 353.06 76.835) (xy 353.06 78.74)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "3c9e43e8-2ef6-48be-890b-eca91e2c8700")
+	)
+	(wire
+		(pts
+			(xy 360.68 76.835) (xy 369.57 76.835)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4159aa4e-1faf-4261-ba1c-8fad53fa54f4")
+	)
+	(wire
+		(pts
+			(xy 360.68 97.79) (xy 360.68 99.695)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4796070e-8adc-4e47-802a-f49141240984")
+	)
+	(wire
+		(pts
+			(xy 360.68 85.09) (xy 369.57 85.09)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "47dda45e-5fe0-4d5c-8a0d-b576ff545fc9")
+	)
+	(wire
+		(pts
+			(xy 340.995 74.295) (xy 340.995 76.835)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "49069459-77dc-4507-a254-b3e6cd0e5980")
 	)
 	(wire
 		(pts
@@ -5908,27 +5808,7 @@
 	)
 	(wire
 		(pts
-			(xy 292.1 183.515) (xy 292.1 184.785)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "4a117173-cc8e-438c-a8f9-8ab3024053c9")
-	)
-	(wire
-		(pts
-			(xy 352.425 175.26) (xy 352.425 176.53)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "4ae5fb4e-658c-4a2f-b1d9-b95f6fba446f")
-	)
-	(wire
-		(pts
-			(xy 367.665 183.515) (xy 374.015 183.515)
+			(xy 353.06 124.46) (xy 360.68 124.46)
 		)
 		(stroke
 			(width 0)
@@ -5938,27 +5818,27 @@
 	)
 	(wire
 		(pts
-			(xy 302.26 176.53) (xy 302.26 177.8)
+			(xy 369.57 97.79) (xy 376.555 97.79)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "4c7ea941-35c8-4d85-9395-ec1720e52d63")
+		(uuid "4bfc5a6c-6c14-4c26-b91e-92e803b685f7")
 	)
 	(wire
 		(pts
-			(xy 348.615 177.165) (xy 348.615 175.26)
+			(xy 353.06 97.79) (xy 360.68 97.79)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "4e3f31d9-57cc-4c29-8457-8b601e135212")
+		(uuid "4dde524f-e2a4-4af5-94cf-0be23b2ed89a")
 	)
 	(wire
 		(pts
-			(xy 359.41 126.365) (xy 359.41 127.635)
+			(xy 354.33 37.465) (xy 354.33 38.735)
 		)
 		(stroke
 			(width 0)
@@ -5968,37 +5848,7 @@
 	)
 	(wire
 		(pts
-			(xy 292.1 178.435) (xy 292.1 176.53)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "4f7be5f3-891a-42bf-9a2f-cb46c0b4362b")
-	)
-	(wire
-		(pts
-			(xy 352.425 234.95) (xy 352.425 239.395)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "5016dab6-cb2f-4e92-9330-8508129214e1")
-	)
-	(wire
-		(pts
-			(xy 274.32 184.785) (xy 274.32 186.055)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "5123fb11-ed60-4bd8-900c-3af79eea23de")
-	)
-	(wire
-		(pts
-			(xy 374.015 128.905) (xy 370.84 128.905)
+			(xy 368.935 40.005) (xy 365.76 40.005)
 		)
 		(stroke
 			(width 0)
@@ -6008,33 +5858,23 @@
 	)
 	(wire
 		(pts
-			(xy 267.97 242.57) (xy 267.97 239.395)
+			(xy 360.68 97.79) (xy 369.57 97.79)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "52d851b9-d296-4d24-961e-6ecd80bd3cbb")
+		(uuid "534ef4cb-ebda-488b-ad6a-8afe8fb8303b")
 	)
 	(wire
 		(pts
-			(xy 267.97 184.785) (xy 267.97 186.055)
+			(xy 340.995 95.25) (xy 340.995 97.79)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "538d4ae1-120e-46de-a982-732aaf0afc23")
-	)
-	(wire
-		(pts
-			(xy 348.615 183.515) (xy 348.615 184.785)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "541141a5-ec94-4d83-a0c0-b6ce30ae77dc")
+		(uuid "5664e3a3-7fbd-4476-bcde-2f55a770d8f7")
 	)
 	(wire
 		(pts
@@ -6058,7 +5898,7 @@
 	)
 	(wire
 		(pts
-			(xy 374.015 183.515) (xy 374.015 184.785)
+			(xy 369.57 124.46) (xy 369.57 125.73)
 		)
 		(stroke
 			(width 0)
@@ -6068,13 +5908,53 @@
 	)
 	(wire
 		(pts
-			(xy 370.205 126.365) (xy 374.015 126.365)
+			(xy 342.9 104.775) (xy 342.9 106.045)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "610cdb02-30ff-4974-85d7-3297369341a8")
+	)
+	(wire
+		(pts
+			(xy 365.125 37.465) (xy 368.935 37.465)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
 		(uuid "62c1c63a-1d3f-49ee-8d84-0294f799f44f")
+	)
+	(wire
+		(pts
+			(xy 374.015 79.375) (xy 374.015 100.33)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "6376debb-a852-4658-b948-9eff8fc9777e")
+	)
+	(wire
+		(pts
+			(xy 369.57 85.09) (xy 369.57 86.36)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "64577a73-e805-4f60-b74e-4396949a7138")
+	)
+	(wire
+		(pts
+			(xy 376.555 79.375) (xy 374.015 79.375)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "64ccd650-b4ce-4245-92ac-75c9e2d6718c")
 	)
 	(wire
 		(pts
@@ -6088,27 +5968,7 @@
 	)
 	(wire
 		(pts
-			(xy 302.26 239.395) (xy 278.13 239.395)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "6741daf1-09dd-40a3-9f5e-5de218f065f6")
-	)
-	(wire
-		(pts
-			(xy 267.97 177.8) (xy 274.32 177.8)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "69a63125-181e-4d93-951d-30af05b68579")
-	)
-	(wire
-		(pts
-			(xy 374.015 177.165) (xy 374.015 175.26)
+			(xy 369.57 118.11) (xy 369.57 116.205)
 		)
 		(stroke
 			(width 0)
@@ -6118,23 +5978,23 @@
 	)
 	(wire
 		(pts
-			(xy 328.295 236.22) (xy 328.295 239.395)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "6de278c6-02e7-43a2-b00a-be3c17f048da")
-	)
-	(wire
-		(pts
-			(xy 342.265 177.165) (xy 342.265 175.26)
+			(xy 342.9 118.11) (xy 342.9 116.205)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
 		(uuid "6e8fb704-c2aa-41de-8121-62a77aefe42b")
+	)
+	(wire
+		(pts
+			(xy 360.68 106.045) (xy 369.57 106.045)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "6ef5e966-30f7-4977-8961-2e409bdeafe1")
 	)
 	(wire
 		(pts
@@ -6148,23 +6008,23 @@
 	)
 	(wire
 		(pts
-			(xy 278.13 239.395) (xy 278.13 237.49)
+			(xy 342.9 99.695) (xy 342.9 97.79)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "70bdc607-c124-478e-a976-097823f083a1")
+		(uuid "73f07302-75c1-402b-82f9-420a0fd238a5")
 	)
 	(wire
 		(pts
-			(xy 318.135 184.785) (xy 324.485 184.785)
+			(xy 340.995 97.79) (xy 342.9 97.79)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "79fc67e9-fde7-46c2-a10e-ffad69d60367")
+		(uuid "7915abb5-4e0d-49ed-b156-f9ba9e8b1254")
 	)
 	(wire
 		(pts
@@ -6178,13 +6038,33 @@
 	)
 	(wire
 		(pts
-			(xy 324.485 176.53) (xy 328.295 176.53)
+			(xy 342.9 106.045) (xy 353.06 106.045)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "8056ce57-1244-4942-8718-2a81fe35c0ba")
+		(uuid "7d485a53-99ed-4cbf-9055-2413062763e6")
+	)
+	(wire
+		(pts
+			(xy 360.68 124.46) (xy 369.57 124.46)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "83e4ddf4-dfd6-4941-8fe1-02f8f81cba0a")
+	)
+	(wire
+		(pts
+			(xy 360.68 116.205) (xy 369.57 116.205)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "85547b3b-6490-4bbc-b6ec-f0f33edc28ca")
 	)
 	(wire
 		(pts
@@ -6208,27 +6088,17 @@
 	)
 	(wire
 		(pts
-			(xy 328.295 176.53) (xy 328.295 177.8)
+			(xy 342.9 76.835) (xy 353.06 76.835)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "8723655f-33f3-4549-bb77-a06548a95976")
+		(uuid "87882e93-51f2-4b87-b51b-580ac9840a54")
 	)
 	(wire
 		(pts
-			(xy 342.265 183.515) (xy 348.615 183.515)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "8e11863e-eefa-4203-a4a1-26c39f584730")
-	)
-	(wire
-		(pts
-			(xy 359.41 123.19) (xy 359.41 126.365)
+			(xy 354.33 34.29) (xy 354.33 37.465)
 		)
 		(stroke
 			(width 0)
@@ -6238,7 +6108,7 @@
 	)
 	(wire
 		(pts
-			(xy 367.665 175.26) (xy 367.665 177.165)
+			(xy 353.06 116.205) (xy 353.06 118.11)
 		)
 		(stroke
 			(width 0)
@@ -6248,7 +6118,7 @@
 	)
 	(wire
 		(pts
-			(xy 367.665 182.245) (xy 367.665 183.515)
+			(xy 353.06 123.19) (xy 353.06 124.46)
 		)
 		(stroke
 			(width 0)
@@ -6268,7 +6138,7 @@
 	)
 	(wire
 		(pts
-			(xy 342.265 182.245) (xy 342.265 183.515)
+			(xy 342.9 123.19) (xy 342.9 124.46)
 		)
 		(stroke
 			(width 0)
@@ -6278,43 +6148,23 @@
 	)
 	(wire
 		(pts
-			(xy 298.45 183.515) (xy 298.45 184.785)
+			(xy 342.9 116.205) (xy 353.06 116.205)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "9c1444ab-403a-41b4-aeff-901bb069233c")
+		(uuid "9ad9cb1a-0e04-44d3-a76a-4dcb367ec276")
 	)
 	(wire
 		(pts
-			(xy 302.26 236.22) (xy 302.26 239.395)
+			(xy 353.06 85.09) (xy 360.68 85.09)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "a02e1751-fa3a-425e-9458-e0e01374f4c5")
-	)
-	(wire
-		(pts
-			(xy 298.45 178.435) (xy 298.45 176.53)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "a184a853-dbd4-4ed0-978a-8ce6ef08f0a1")
-	)
-	(wire
-		(pts
-			(xy 267.97 179.705) (xy 267.97 177.8)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "a294b558-2c88-4467-b111-69b28a83833e")
+		(uuid "a09f8074-1dda-41c7-b155-6d8725e19ec4")
 	)
 	(wire
 		(pts
@@ -6338,43 +6188,43 @@
 	)
 	(wire
 		(pts
-			(xy 324.485 184.785) (xy 324.485 186.055)
+			(xy 360.68 116.205) (xy 360.68 118.11)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "a9cca5ee-adc5-48d2-9ba1-2eb8a8a5b88f")
+		(uuid "a9a5132b-b274-47d2-8bca-f5d8f7b4f242")
 	)
 	(wire
 		(pts
-			(xy 367.665 175.26) (xy 374.015 175.26)
+			(xy 374.015 118.745) (xy 374.015 137.795)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "ab32ede6-2c14-41d3-b319-eefec0eb02cf")
+		(uuid "ae54024b-05d6-4019-bbbc-b978f02894fd")
 	)
 	(wire
 		(pts
-			(xy 292.1 184.785) (xy 298.45 184.785)
+			(xy 342.9 83.82) (xy 342.9 85.09)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "adb5f455-c547-4dc9-91b4-52e6e9b2eafe")
+		(uuid "b14ba15c-cdaa-4561-8dfd-bf969cd73f92")
 	)
 	(wire
 		(pts
-			(xy 328.295 239.395) (xy 302.26 239.395)
+			(xy 340.995 76.835) (xy 342.9 76.835)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "b2d3e1c9-9a2a-4d0b-9071-989a984c1e38")
+		(uuid "b1d80624-0ac5-4f9a-9efb-0259f5cd79ae")
 	)
 	(wire
 		(pts
@@ -6398,43 +6248,23 @@
 	)
 	(wire
 		(pts
-			(xy 278.13 176.53) (xy 278.13 177.8)
+			(xy 369.57 83.82) (xy 369.57 85.09)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "ba64e478-0335-41f2-9380-ce9e1b59ca19")
+		(uuid "b7255748-f514-4a77-b247-2f89c8063c2e")
 	)
 	(wire
 		(pts
-			(xy 352.425 173.99) (xy 352.425 175.26)
+			(xy 369.57 99.695) (xy 369.57 97.79)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "bd1473c6-76c1-4a90-bd4b-eb5e4bb9c76c")
-	)
-	(wire
-		(pts
-			(xy 352.425 239.395) (xy 328.295 239.395)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "bf469f93-5864-49fb-9c2c-532d48ecd3a2")
-	)
-	(wire
-		(pts
-			(xy 348.615 182.245) (xy 348.615 183.515)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "c40c0a16-6bf6-41b2-adcf-b52ef8835fbf")
+		(uuid "bb7a15bb-f177-4cd3-9af8-16ce443cd10c")
 	)
 	(wire
 		(pts
@@ -6448,16 +6278,6 @@
 	)
 	(wire
 		(pts
-			(xy 348.615 175.26) (xy 352.425 175.26)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "c60a68b6-2c77-4c14-a628-55816b1e5d59")
-	)
-	(wire
-		(pts
 			(xy 69.215 71.12) (xy 69.215 63.5)
 		)
 		(stroke
@@ -6465,6 +6285,26 @@
 			(type default)
 		)
 		(uuid "c68a39ea-0fd9-40b8-a852-03a060da050a")
+	)
+	(wire
+		(pts
+			(xy 374.015 100.33) (xy 374.015 118.745)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c691cbc4-ead5-43f3-aa40-49b95dda2c19")
+	)
+	(wire
+		(pts
+			(xy 353.06 116.205) (xy 360.68 116.205)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c99c7f38-62ad-46f5-be9f-84eb2e6b0c5a")
 	)
 	(wire
 		(pts
@@ -6488,63 +6328,53 @@
 	)
 	(wire
 		(pts
-			(xy 278.13 177.8) (xy 278.13 179.07)
+			(xy 342.9 97.79) (xy 353.06 97.79)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "cd438518-147a-436b-95d1-a2ac84514a57")
+		(uuid "ced1bd9f-9606-44bf-9d72-789d9649c904")
 	)
 	(wire
 		(pts
-			(xy 267.97 239.395) (xy 278.13 239.395)
+			(xy 353.06 104.775) (xy 353.06 106.045)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "d2110345-32d9-437f-9bbc-5bc7dbdc35fa")
+		(uuid "d6e6d8ef-3897-4ba1-aa0f-1890f71d74b7")
 	)
 	(wire
 		(pts
-			(xy 292.1 176.53) (xy 298.45 176.53)
+			(xy 340.995 113.665) (xy 340.995 116.205)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "d332d233-dfb3-40a8-851f-b0397cb95d9d")
+		(uuid "da03ee9f-6f1b-4438-acf2-ffd60e75d1b0")
 	)
 	(wire
 		(pts
-			(xy 377.825 239.395) (xy 352.425 239.395)
+			(xy 376.555 100.33) (xy 374.015 100.33)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "d4c98a8a-dba6-4d1c-9efc-a58e5a5f28fc")
+		(uuid "dc43e1a6-5242-4458-8596-73fa427892eb")
 	)
 	(wire
 		(pts
-			(xy 324.485 178.435) (xy 324.485 176.53)
+			(xy 353.06 106.045) (xy 360.68 106.045)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "dbcb0202-1e39-4bde-b9a1-1027a8c5d71c")
-	)
-	(wire
-		(pts
-			(xy 318.135 178.435) (xy 318.135 176.53)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "df64648c-e0d8-42f3-baa8-036a954c8768")
+		(uuid "e36892ff-cb38-4810-b79b-f6d9d356e813")
 	)
 	(wire
 		(pts
@@ -6558,26 +6388,6 @@
 	)
 	(wire
 		(pts
-			(xy 274.32 177.8) (xy 278.13 177.8)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "e6efbf1c-42a2-4100-8e80-c1a56769bb0e")
-	)
-	(wire
-		(pts
-			(xy 274.32 186.055) (xy 274.32 187.325)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "e818b724-8eec-4c56-9e36-e411a4b754bc")
-	)
-	(wire
-		(pts
 			(xy 71.755 152.4) (xy 71.755 154.305)
 		)
 		(stroke
@@ -6588,33 +6398,23 @@
 	)
 	(wire
 		(pts
-			(xy 328.295 175.26) (xy 328.295 176.53)
+			(xy 369.57 76.835) (xy 376.555 76.835)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "f2c462e1-31f7-48b8-9802-88bdd47f4213")
+		(uuid "ec927d33-86c0-4d74-b9b3-feb4e4e85c0c")
 	)
 	(wire
 		(pts
-			(xy 318.135 183.515) (xy 318.135 184.785)
+			(xy 353.06 76.835) (xy 360.68 76.835)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "f3ad2a08-a418-4dba-bf33-429bb1379f49")
-	)
-	(wire
-		(pts
-			(xy 274.32 179.705) (xy 274.32 177.8)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "f7693b40-1467-43dc-a344-6c5272433185")
+		(uuid "ecd4dabe-87c5-4463-ae01-4e41afe5be21")
 	)
 	(wire
 		(pts
@@ -6628,7 +6428,17 @@
 	)
 	(wire
 		(pts
-			(xy 374.015 175.26) (xy 377.825 175.26)
+			(xy 374.015 118.745) (xy 376.555 118.745)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f8e31cab-3a00-40e0-9574-c4c830a81a6d")
+	)
+	(wire
+		(pts
+			(xy 369.57 116.205) (xy 376.555 116.205)
 		)
 		(stroke
 			(width 0)
@@ -6636,113 +6446,39 @@
 		)
 		(uuid "f9508b5b-aef5-4059-b433-53368fa6db94")
 	)
-	(symbol
-		(lib_id "Device:LED")
-		(at 352.425 218.44 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "079c7f80-0acf-42c1-a83d-1ce063a793d5")
-		(property "Reference" "D29"
-			(at 355.6 218.7574 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
+	(wire
+		(pts
+			(xy 369.57 106.045) (xy 369.57 107.315)
 		)
-		(property "Value" "TSHG6200"
-			(at 355.6 221.2974 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
+		(stroke
+			(width 0)
+			(type default)
 		)
-		(property "Footprint" "LED_THT:LED_D5.0mm"
-			(at 352.425 218.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
+		(uuid "faaed73b-aac2-4abb-84bb-c8981566c04c")
+	)
+	(wire
+		(pts
+			(xy 360.68 83.82) (xy 360.68 85.09)
 		)
-		(property "Datasheet" ""
-			(at 352.425 218.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
+		(stroke
+			(width 0)
+			(type default)
 		)
-		(property "Description" "Light emitting diode"
-			(at 352.425 218.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
+		(uuid "fad735be-7da4-424e-a523-7ff126cd6388")
+	)
+	(wire
+		(pts
+			(xy 360.68 104.775) (xy 360.68 106.045)
 		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 352.425 218.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
+		(stroke
+			(width 0)
+			(type default)
 		)
-		(property "LCSC" ""
-			(at 352.425 218.44 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "9f22d027-101e-4f28-a768-8793e47115cb")
-		)
-		(pin "1"
-			(uuid "fc9460cb-9cd0-4c2c-83ec-8a3f2b733ace")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "D29")
-					(unit 1)
-				)
-			)
-		)
+		(uuid "ff559281-3506-41b2-b1ef-ec88174bbd0a")
 	)
 	(symbol
-		(lib_id "Device:R_Small")
-		(at 377.825 232.41 0)
+		(lib_id "Device:C_Polarized_Small")
+		(at 342.9 81.28 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -6750,20 +6486,9 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "0bcf7374-eead-4014-b99d-1080c6e5ab89")
-		(property "Reference" "R5"
-			(at 373.888 232.283 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.016 1.016)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "8.2R"
-			(at 371.856 234.315 0)
+		(uuid "04960ad7-7f38-40b3-810a-8f6f19671c10")
+		(property "Reference" "C17"
+			(at 339.217 78.74 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -6773,8 +6498,19 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Resistor_SMD:R_2512_6332Metric_Pad1.40x3.35mm_HandSolder"
-			(at 377.825 232.41 0)
+		(property "Value" "220uF"
+			(at 335.915 83.312 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm"
+			(at 342.9 81.28 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6785,7 +6521,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 377.825 232.41 0)
+			(at 342.9 81.28 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6795,8 +6531,8 @@
 				)
 			)
 		)
-		(property "Description" "1W"
-			(at 384.048 230.759 0)
+		(property "Description" "50V"
+			(at 342.9 81.28 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6806,8 +6542,8 @@
 				)
 			)
 		)
-		(property "MPN" "FRC2512F8R20TS"
-			(at 377.825 232.41 0)
+		(property "MPN" "ECR1HBK221MLL100012"
+			(at 342.9 81.28 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6817,8 +6553,8 @@
 				)
 			)
 		)
-		(property "LCSC" "C3013325"
-			(at 377.825 232.41 0)
+		(property "LCSC" "C233093"
+			(at 342.9 81.28 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6827,25 +6563,25 @@
 					(size 1.27 1.27)
 				)
 			)
-		)
-		(pin "1"
-			(uuid "b8fd2092-9a3d-4a69-a5a5-ef2a63ba9810")
 		)
 		(pin "2"
-			(uuid "3950c65a-cd09-47a8-a6a9-c032f88f2ada")
+			(uuid "6739794b-b825-489c-aabd-490000e94ba9")
+		)
+		(pin "1"
+			(uuid "ce2e8ece-0c08-46e5-9905-6cbdcb1d9269")
 		)
 		(instances
 			(project "LaunchMonitorController"
 				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "R5")
+					(reference "C17")
 					(unit 1)
 				)
 			)
 		)
 	)
 	(symbol
-		(lib_id "Device:LED")
-		(at 352.425 180.34 90)
+		(lib_id "Device:C_Small")
+		(at 360.68 102.235 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -6853,32 +6589,31 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "0e5389f4-bf3f-470a-ab56-cc302aed39b0")
-		(property "Reference" "D24"
-			(at 355.6 180.6574 90)
+		(uuid "0c6f7eb4-8c9d-4031-b95b-f01deb77d662")
+		(property "Reference" "C15"
+			(at 356.489 100.203 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify right)
+				(justify left)
 			)
 		)
-		(property "Value" "TSHG6200"
-			(at 355.6 183.1974 90)
+		(property "Value" "10uF"
+			(at 354.711 103.886 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify right)
+				(justify left)
 			)
 		)
-		(property "Footprint" "LED_THT:LED_D5.0mm"
-			(at 352.425 180.34 0)
+		(property "Footprint" "Capacitor_SMD:C_1210_3225Metric"
+			(at 360.68 102.235 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6889,7 +6624,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 352.425 180.34 0)
+			(at 360.68 102.235 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6899,8 +6634,8 @@
 				)
 			)
 		)
-		(property "Description" "Light emitting diode"
-			(at 352.425 180.34 0)
+		(property "Description" "50V"
+			(at 360.68 102.235 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6910,8 +6645,8 @@
 				)
 			)
 		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 352.425 180.34 0)
+		(property "MPN" "GRM32ER71H106KA12L"
+			(at 360.68 102.235 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6921,8 +6656,8 @@
 				)
 			)
 		)
-		(property "LCSC" ""
-			(at 352.425 180.34 90)
+		(property "LCSC" "C77102"
+			(at 360.68 102.235 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6931,225 +6666,17 @@
 					(size 1.27 1.27)
 				)
 			)
-		)
-		(pin "2"
-			(uuid "9cc84771-d465-4cf1-a0cd-b56a65290dff")
 		)
 		(pin "1"
-			(uuid "56d18bbd-c493-431c-bab8-20c276b64fec")
+			(uuid "74134e8c-5905-44ad-994d-e82139643a79")
+		)
+		(pin "2"
+			(uuid "b177f516-ad3a-4b9d-aa6d-f793c8dd1e02")
 		)
 		(instances
 			(project "LaunchMonitorController"
 				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "D24")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:LED")
-		(at 377.825 203.2 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "0f180141-a1ff-4705-946a-172345346f3a")
-		(property "Reference" "D34"
-			(at 381 203.5174 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Value" "TSHG6200"
-			(at 381 206.0574 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Footprint" "LED_THT:LED_D5.0mm"
-			(at 377.825 203.2 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 377.825 203.2 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Light emitting diode"
-			(at 377.825 203.2 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 377.825 203.2 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" ""
-			(at 377.825 203.2 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "c3167689-6c3a-471f-bc83-bbfabe356fa4")
-		)
-		(pin "1"
-			(uuid "149f4c64-8ebd-46da-9cf9-f278bfe3331d")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "D34")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:LED")
-		(at 328.295 212.09 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "11e40b25-b81f-4e8d-987d-78ad22343675")
-		(property "Reference" "D21"
-			(at 331.47 212.4074 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Value" "TSHG6200"
-			(at 331.47 214.9474 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Footprint" "LED_THT:LED_D5.0mm"
-			(at 328.295 212.09 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 328.295 212.09 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Light emitting diode"
-			(at 328.295 212.09 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 328.295 212.09 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" ""
-			(at 328.295 212.09 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "1e0f60ac-823f-413d-a61d-758a5cdc0837")
-		)
-		(pin "1"
-			(uuid "a8aef906-ff53-4a88-8909-333723867110")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "D21")
+					(reference "C15")
 					(unit 1)
 				)
 			)
@@ -7395,8 +6922,8 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:LED")
-		(at 377.825 180.34 90)
+		(lib_id "Connector_Generic:Conn_01x02")
+		(at 381.635 97.79 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -7405,31 +6932,31 @@
 		(in_pos_files yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "1ffa6334-7e44-4c84-ab61-607132a4ffb8")
-		(property "Reference" "D31"
-			(at 381 180.6574 90)
+		(uuid "1aae8fd3-b5bf-4018-9649-87c5a2d0e5f2")
+		(property "Reference" "J4"
+			(at 384.81 97.7899 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify right)
+				(justify left)
 			)
 		)
-		(property "Value" "TSHG6200"
-			(at 381 183.1974 90)
+		(property "Value" "JST-XH 2-Pin"
+			(at 384.81 100.3299 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify right)
+				(justify left)
 			)
 		)
-		(property "Footprint" "LED_THT:LED_D5.0mm"
-			(at 377.825 180.34 0)
+		(property "Footprint" "Connector_JST:JST_XH_S2B-XH-A-1_1x02_P2.50mm_Horizontal"
+			(at 381.635 97.79 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7440,7 +6967,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 377.825 180.34 0)
+			(at 381.635 97.79 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7450,8 +6977,8 @@
 				)
 			)
 		)
-		(property "Description" "Light emitting diode"
-			(at 377.825 180.34 0)
+		(property "Description" "Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)"
+			(at 381.635 97.79 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7461,8 +6988,8 @@
 				)
 			)
 		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 377.825 180.34 0)
+		(property "MPN" "S2B-XH-A-1(LF)(SN)"
+			(at 381.635 97.79 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7472,8 +6999,8 @@
 				)
 			)
 		)
-		(property "LCSC" ""
-			(at 377.825 180.34 90)
+		(property "LCSC" "C163035"
+			(at 381.635 97.79 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7482,174 +7009,17 @@
 					(size 1.27 1.27)
 				)
 			)
+		)
+		(pin "1"
+			(uuid "a6e1e6c3-7808-4244-8dba-b7f4f29d7232")
 		)
 		(pin "2"
-			(uuid "7a56e409-3c29-4f4c-8bbf-7cca745e8761")
-		)
-		(pin "1"
-			(uuid "d2a9652d-7ad4-4f88-8aaf-8f2d89f1c4f5")
+			(uuid "d5ae12c8-5b66-4425-a7da-60ab77a82986")
 		)
 		(instances
 			(project "LaunchMonitorController"
 				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "D31")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:+24V")
-		(at 278.13 176.53 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "23e0ff0d-adf2-4ead-b911-fb73f60aee04")
-		(property "Reference" "#PWR07"
-			(at 278.13 180.34 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "+24V"
-			(at 278.13 171.45 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 278.13 176.53 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 278.13 176.53 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"+24V\""
-			(at 278.13 176.53 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "13f2c905-94dd-405b-92a4-3a09f87c9801")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "#PWR07")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:GND")
-		(at 324.485 186.055 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "25c94226-5931-4136-8e60-0a7fe7eaeb3f")
-		(property "Reference" "#PWR012"
-			(at 324.485 192.405 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "GND"
-			(at 324.485 191.135 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 324.485 186.055 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 324.485 186.055 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 324.485 186.055 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "9a428915-125e-4482-b29f-8e6238f013ef")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "#PWR012")
+					(reference "J4")
 					(unit 1)
 				)
 			)
@@ -7657,7 +7027,7 @@
 	)
 	(symbol
 		(lib_id "Device:C_Small")
-		(at 348.615 179.705 0)
+		(at 369.57 102.235 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -7665,9 +7035,9 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "273b38d0-ceef-41f1-aad5-047a4cd44fe7")
-		(property "Reference" "C10"
-			(at 344.424 177.673 0)
+		(uuid "26ba7fdc-3666-404d-92a4-527b5051fdb7")
+		(property "Reference" "C16"
+			(at 365.379 100.203 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -7678,7 +7048,7 @@
 			)
 		)
 		(property "Value" "10uF"
-			(at 343.154 182.245 0)
+			(at 362.585 103.251 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -7689,7 +7059,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_1210_3225Metric"
-			(at 348.615 179.705 0)
+			(at 369.57 102.235 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7700,7 +7070,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 348.615 179.705 0)
+			(at 369.57 102.235 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7711,7 +7081,7 @@
 			)
 		)
 		(property "Description" "50V"
-			(at 348.615 179.705 0)
+			(at 369.57 102.235 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7722,7 +7092,7 @@
 			)
 		)
 		(property "MPN" "GRM32ER71H106KA12L"
-			(at 348.615 179.705 0)
+			(at 369.57 102.235 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7733,7 +7103,110 @@
 			)
 		)
 		(property "LCSC" "C77102"
-			(at 348.615 179.705 0)
+			(at 369.57 102.235 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "be546d04-de2a-4d94-8eda-ebb0837d4417")
+		)
+		(pin "2"
+			(uuid "bbf5d56a-20be-4ee9-bb9e-8ce14d4a439a")
+		)
+		(instances
+			(project "LaunchMonitorController"
+				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
+					(reference "C16")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:C_Small")
+		(at 360.68 120.65 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "273b38d0-ceef-41f1-aad5-047a4cd44fe7")
+		(property "Reference" "C10"
+			(at 356.489 118.618 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "10uF"
+			(at 354.711 122.301 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_1210_3225Metric"
+			(at 360.68 120.65 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 360.68 120.65 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "50V"
+			(at 360.68 120.65 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "GRM32ER71H106KA12L"
+			(at 360.68 120.65 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C77102"
+			(at 360.68 120.65 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7759,216 +7232,8 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:LED")
-		(at 278.13 182.88 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "2806bf5f-f7c3-4d9c-9ff9-8d99b0649492")
-		(property "Reference" "D1"
-			(at 281.305 183.1974 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Value" "TSHG6200"
-			(at 281.305 185.7374 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Footprint" "LED_THT:LED_D5.0mm"
-			(at 278.13 182.88 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 278.13 182.88 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Light emitting diode"
-			(at 278.13 182.88 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 278.13 182.88 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" ""
-			(at 278.13 182.88 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "9086b06e-f140-482c-80e8-fe7dd36042b8")
-		)
-		(pin "1"
-			(uuid "c7b1251a-d232-4fd6-91b8-dd042ad01db2")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "D1")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:LED")
-		(at 328.295 219.71 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "2852665a-6612-4fb2-ad5a-187f1bf448ff")
-		(property "Reference" "D22"
-			(at 331.47 220.0274 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Value" "TSHG6200"
-			(at 331.47 222.5674 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Footprint" "LED_THT:LED_D5.0mm"
-			(at 328.295 219.71 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 328.295 219.71 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Light emitting diode"
-			(at 328.295 219.71 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 328.295 219.71 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" ""
-			(at 328.295 219.71 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "9231ee42-ffe0-4678-a25f-3e56452e3c07")
-		)
-		(pin "1"
-			(uuid "7a43bbcf-c0ba-4b14-bac5-9bb0218c008c")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "D22")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "Device:D_TVS_Small")
-		(at 359.41 130.175 270)
+		(at 354.33 41.275 270)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -7978,7 +7243,7 @@
 		(dnp no)
 		(uuid "338be42d-f22f-47f6-a283-62f08604045d")
 		(property "Reference" "D4"
-			(at 355.092 130.048 90)
+			(at 350.012 41.148 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -7989,7 +7254,7 @@
 			)
 		)
 		(property "Value" "TVS 24V"
-			(at 361.95 131.4449 90)
+			(at 356.87 42.5449 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8001,7 +7266,7 @@
 			)
 		)
 		(property "Footprint" "Diode_SMD:D_SMB"
-			(at 359.41 130.175 0)
+			(at 354.33 41.275 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8012,7 +7277,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 359.41 130.175 0)
+			(at 354.33 41.275 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8023,7 +7288,7 @@
 			)
 		)
 		(property "Description" "Bidirectional transient-voltage-suppression diode, small symbol"
-			(at 359.41 130.175 0)
+			(at 354.33 41.275 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8034,7 +7299,7 @@
 			)
 		)
 		(property "MPN" "SMBJ26A"
-			(at 359.41 130.175 90)
+			(at 354.33 41.275 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8045,7 +7310,7 @@
 			)
 		)
 		(property "LCSC" "C123820"
-			(at 359.41 130.175 90)
+			(at 354.33 41.275 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8065,110 +7330,6 @@
 			(project "LaunchMonitorController"
 				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
 					(reference "D4")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:LED")
-		(at 352.425 187.96 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "370bc70a-3d77-40f5-91b4-6ecdc1470984")
-		(property "Reference" "D25"
-			(at 355.6 188.2774 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Value" "TSHG6200"
-			(at 355.6 190.8174 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Footprint" "LED_THT:LED_D5.0mm"
-			(at 352.425 187.96 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 352.425 187.96 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Light emitting diode"
-			(at 352.425 187.96 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 352.425 187.96 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" ""
-			(at 352.425 187.96 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "903eb36e-24b8-4609-a2c7-20afd99c267e")
-		)
-		(pin "1"
-			(uuid "b8c19edc-422a-4446-b58c-99b16dc0dbcd")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "D25")
 					(unit 1)
 				)
 			)
@@ -8254,112 +7415,8 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:LED")
-		(at 328.295 181.61 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "3b562cb5-79ff-4352-bd06-f6e53500e160")
-		(property "Reference" "D17"
-			(at 331.47 181.9274 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Value" "TSHG6200"
-			(at 331.47 184.4674 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Footprint" "LED_THT:LED_D5.0mm"
-			(at 328.295 181.61 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 328.295 181.61 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Light emitting diode"
-			(at 328.295 181.61 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 328.295 181.61 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" ""
-			(at 328.295 181.61 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "adeb4c43-502d-4c4a-9154-9c2fb53d811e")
-		)
-		(pin "1"
-			(uuid "49378068-b0f5-4362-8f15-e68999c2d37d")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "D17")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "power:+24V")
-		(at 377.825 173.99 0)
+		(at 340.995 113.665 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -8370,7 +7427,7 @@
 		(fields_autoplaced yes)
 		(uuid "3b780d9c-bb0b-4ad8-92d1-0d7385e85814")
 		(property "Reference" "#PWR017"
-			(at 377.825 177.8 0)
+			(at 340.995 117.475 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8381,7 +7438,7 @@
 			)
 		)
 		(property "Value" "+24V"
-			(at 377.825 168.91 0)
+			(at 340.995 108.585 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -8391,7 +7448,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 377.825 173.99 0)
+			(at 340.995 113.665 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8402,7 +7459,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 377.825 173.99 0)
+			(at 340.995 113.665 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8413,7 +7470,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"+24V\""
-			(at 377.825 173.99 0)
+			(at 340.995 113.665 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8430,318 +7487,6 @@
 			(project "LaunchMonitorController"
 				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
 					(reference "#PWR017")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:LED")
-		(at 377.825 210.82 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "3debf0fe-27df-4348-b485-e850fe419378")
-		(property "Reference" "D35"
-			(at 381 211.1374 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Value" "TSHG6200"
-			(at 381 213.6774 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Footprint" "LED_THT:LED_D5.0mm"
-			(at 377.825 210.82 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 377.825 210.82 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Light emitting diode"
-			(at 377.825 210.82 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 377.825 210.82 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" ""
-			(at 377.825 210.82 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "f751c269-5b6d-421a-ae9d-3d4fe98b0106")
-		)
-		(pin "1"
-			(uuid "45087c70-b4b7-40b4-9596-0db34df70430")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "D35")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:LED")
-		(at 302.26 189.23 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "3ee9a084-fc81-4628-bf12-9acfe252eab3")
-		(property "Reference" "D11"
-			(at 305.435 189.5474 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Value" "TSHG6200"
-			(at 305.435 192.0874 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Footprint" "LED_THT:LED_D5.0mm"
-			(at 302.26 189.23 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 302.26 189.23 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Light emitting diode"
-			(at 302.26 189.23 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 302.26 189.23 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" ""
-			(at 302.26 189.23 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "3cc6eab7-2ab4-4d1f-ae5b-f0c5e3e55698")
-		)
-		(pin "1"
-			(uuid "2495f2ec-034e-4fce-bf78-b1ba3f7215e6")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "D11")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:LED")
-		(at 352.425 226.06 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "3f4cfc8a-0a96-4261-8f0b-ee76cfb2f1cd")
-		(property "Reference" "D30"
-			(at 355.6 226.3774 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Value" "TSHG6200"
-			(at 355.6 228.9174 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Footprint" "LED_THT:LED_D5.0mm"
-			(at 352.425 226.06 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 352.425 226.06 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Light emitting diode"
-			(at 352.425 226.06 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 352.425 226.06 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" ""
-			(at 352.425 226.06 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "79d505a6-f20d-47f2-9d16-5c65529cfc00")
-		)
-		(pin "1"
-			(uuid "58333e99-2020-4025-b96c-d97352d948d6")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "D30")
 					(unit 1)
 				)
 			)
@@ -8945,8 +7690,8 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:LED")
-		(at 302.26 204.47 90)
+		(lib_id "power:GND")
+		(at 369.57 86.36 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -8955,31 +7700,31 @@
 		(in_pos_files yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "4c127d0e-e14a-4a43-ab8a-9b8cbfe10f9a")
-		(property "Reference" "D13"
-			(at 305.435 204.7874 90)
+		(uuid "4b469da2-835a-4ade-bf02-fee9d10dc8a9")
+		(property "Reference" "#PWR023"
+			(at 369.57 92.71 0)
+			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify right)
 			)
 		)
-		(property "Value" "TSHG6200"
-			(at 305.435 207.3274 90)
+		(property "Value" "GND"
+			(at 369.57 91.44 0)
+			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify right)
 			)
 		)
-		(property "Footprint" "LED_THT:LED_D5.0mm"
-			(at 302.26 204.47 0)
+		(property "Footprint" ""
+			(at 369.57 86.36 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8990,7 +7735,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 302.26 204.47 0)
+			(at 369.57 86.36 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9000,8 +7745,8 @@
 				)
 			)
 		)
-		(property "Description" "Light emitting diode"
-			(at 302.26 204.47 0)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 369.57 86.36 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9010,39 +7755,92 @@
 					(size 1.27 1.27)
 				)
 			)
-		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 302.26 204.47 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" ""
-			(at 302.26 204.47 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "23ec30fa-180f-4775-ab44-5819d334ec28")
 		)
 		(pin "1"
-			(uuid "0a346e4c-db0b-46b3-833a-a42df706ef4d")
+			(uuid "4f1becf1-9511-4982-829c-b4f0bf3fde9c")
 		)
 		(instances
 			(project "LaunchMonitorController"
 				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "D13")
+					(reference "#PWR023")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:+24V")
+		(at 340.995 95.25 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "4e454234-6be6-41be-84ef-596208a8dba8")
+		(property "Reference" "#PWR020"
+			(at 340.995 99.06 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "+24V"
+			(at 340.995 90.17 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 340.995 95.25 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 340.995 95.25 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"+24V\""
+			(at 340.995 95.25 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "81263aef-d101-404e-a552-c6f9b7cd8f0b")
+		)
+		(instances
+			(project "LaunchMonitorController"
+				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
+					(reference "#PWR020")
 					(unit 1)
 				)
 			)
@@ -9270,8 +8068,8 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:LED")
-		(at 377.825 226.06 90)
+		(lib_id "Device:C_Polarized_Small")
+		(at 342.9 102.235 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -9279,32 +8077,31 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "54b2d057-3216-474f-bd32-b63d1b58dc1d")
-		(property "Reference" "D37"
-			(at 381 226.3774 90)
+		(uuid "57c19368-9062-4cff-8522-d3b106e561ef")
+		(property "Reference" "C13"
+			(at 339.217 99.695 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify right)
+				(justify left)
 			)
 		)
-		(property "Value" "TSHG6200"
-			(at 381 228.9174 90)
+		(property "Value" "220uF"
+			(at 335.915 104.267 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify right)
+				(justify left)
 			)
 		)
-		(property "Footprint" "LED_THT:LED_D5.0mm"
-			(at 377.825 226.06 0)
+		(property "Footprint" "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm"
+			(at 342.9 102.235 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9315,7 +8112,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 377.825 226.06 0)
+			(at 342.9 102.235 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9325,8 +8122,8 @@
 				)
 			)
 		)
-		(property "Description" "Light emitting diode"
-			(at 377.825 226.06 0)
+		(property "Description" "50V"
+			(at 342.9 102.235 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9336,8 +8133,8 @@
 				)
 			)
 		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 377.825 226.06 0)
+		(property "MPN" "ECR1HBK221MLL100012"
+			(at 342.9 102.235 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9347,112 +8144,8 @@
 				)
 			)
 		)
-		(property "LCSC" ""
-			(at 377.825 226.06 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "7f3face6-ff69-4c37-a6c0-29683fa690e2")
-		)
-		(pin "1"
-			(uuid "68ddfe16-2385-4fbd-93a4-0acfc79f679f")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "D37")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:LED")
-		(at 278.13 220.98 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "55de8b56-b1f9-4000-8bb8-9701815131d0")
-		(property "Reference" "D8"
-			(at 281.305 221.2974 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Value" "TSHG6200"
-			(at 281.305 223.8374 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Footprint" "LED_THT:LED_D5.0mm"
-			(at 278.13 220.98 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 278.13 220.98 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Light emitting diode"
-			(at 278.13 220.98 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 278.13 220.98 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" ""
-			(at 278.13 220.98 90)
+		(property "LCSC" "C233093"
+			(at 342.9 102.235 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9463,15 +8156,15 @@
 			)
 		)
 		(pin "2"
-			(uuid "c69d7a4f-c3c4-49c7-adf3-13514733f1b2")
+			(uuid "0d5b051a-05d8-4bdc-b5e8-8bbfb6522d43")
 		)
 		(pin "1"
-			(uuid "2f5fef6b-706c-4a5c-ba51-1b2ea79c3723")
+			(uuid "24677b5a-a0bc-4cc6-ab43-91f45f8e5dd1")
 		)
 		(instances
 			(project "LaunchMonitorController"
 				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "D8")
+					(reference "C13")
 					(unit 1)
 				)
 			)
@@ -9479,7 +8172,7 @@
 	)
 	(symbol
 		(lib_id "Driver_FET:TC4427xOA")
-		(at 138.43 161.29 0)
+		(at 287.02 164.465 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -9490,7 +8183,7 @@
 		(fields_autoplaced yes)
 		(uuid "5880613f-8279-4d68-b475-aaf78216c0c3")
 		(property "Reference" "U3"
-			(at 140.5733 149.225 0)
+			(at 289.1633 152.4 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -9501,7 +8194,7 @@
 			)
 		)
 		(property "Value" "TC4427xOA"
-			(at 140.5733 151.765 0)
+			(at 289.1633 154.94 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -9512,7 +8205,7 @@
 			)
 		)
 		(property "Footprint" "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"
-			(at 138.938 176.53 0)
+			(at 287.528 179.705 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9523,7 +8216,7 @@
 			)
 		)
 		(property "Datasheet" "https://ww1.microchip.com/downloads/en/DeviceDoc/20001422G.pdf"
-			(at 138.938 174.498 0)
+			(at 287.528 177.673 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9534,7 +8227,7 @@
 			)
 		)
 		(property "Description" "1.5A Dual High-Speed Power MOSFET Drivers, 4.5..18V supply, TTL/CMOS compatible inputs, non-inverting drivers, SOIC-8"
-			(at 138.43 172.466 0)
+			(at 287.02 175.641 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9578,8 +8271,8 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:LED")
-		(at 278.13 198.12 90)
+		(lib_id "Connector_Generic:Conn_01x02")
+		(at 381.635 76.835 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -9588,31 +8281,31 @@
 		(in_pos_files yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "5ad3f01a-1825-4ef7-9ec4-62d6ee849572")
-		(property "Reference" "D5"
-			(at 281.305 198.4374 90)
+		(uuid "5c1183d6-c595-4e06-86d5-3db0a8d08239")
+		(property "Reference" "J3"
+			(at 384.81 76.8349 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify right)
+				(justify left)
 			)
 		)
-		(property "Value" "TSHG6200"
-			(at 281.305 200.9774 90)
+		(property "Value" "JST-XH 2-Pin"
+			(at 384.81 79.3749 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify right)
+				(justify left)
 			)
 		)
-		(property "Footprint" "LED_THT:LED_D5.0mm"
-			(at 278.13 198.12 0)
+		(property "Footprint" "Connector_JST:JST_XH_S2B-XH-A-1_1x02_P2.50mm_Horizontal"
+			(at 381.635 76.835 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9623,7 +8316,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 278.13 198.12 0)
+			(at 381.635 76.835 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9633,8 +8326,8 @@
 				)
 			)
 		)
-		(property "Description" "Light emitting diode"
-			(at 278.13 198.12 0)
+		(property "Description" "Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)"
+			(at 381.635 76.835 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9644,8 +8337,8 @@
 				)
 			)
 		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 278.13 198.12 0)
+		(property "MPN" "S2B-XH-A-1(LF)(SN)"
+			(at 381.635 76.835 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9655,8 +8348,8 @@
 				)
 			)
 		)
-		(property "LCSC" ""
-			(at 278.13 198.12 90)
+		(property "LCSC" "C163035"
+			(at 381.635 76.835 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9665,121 +8358,17 @@
 					(size 1.27 1.27)
 				)
 			)
-		)
-		(pin "2"
-			(uuid "817103c4-379a-46f6-8c53-d48568550aeb")
 		)
 		(pin "1"
-			(uuid "68e77fe6-2e7e-4b07-b8c0-31da80270e28")
+			(uuid "37b83776-9eae-4072-8b7b-526d6ea119c0")
+		)
+		(pin "2"
+			(uuid "16be777d-7f9d-4d89-adf3-5c3ba02ba182")
 		)
 		(instances
 			(project "LaunchMonitorController"
 				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "D5")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:LED")
-		(at 278.13 205.74 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "5c005ae5-4b9d-436d-bad1-28553dba1a14")
-		(property "Reference" "D6"
-			(at 281.305 206.0574 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Value" "TSHG6200"
-			(at 281.305 208.5974 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Footprint" "LED_THT:LED_D5.0mm"
-			(at 278.13 205.74 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 278.13 205.74 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Light emitting diode"
-			(at 278.13 205.74 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 278.13 205.74 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" ""
-			(at 278.13 205.74 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "d1af3835-476c-49df-8111-7d8f2f40a6b6")
-		)
-		(pin "1"
-			(uuid "ef170439-c555-498d-b9e2-7dded0f1f7ce")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "D6")
+					(reference "J3")
 					(unit 1)
 				)
 			)
@@ -9787,7 +8376,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 359.41 132.715 0)
+		(at 354.33 43.815 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -9798,7 +8387,7 @@
 		(fields_autoplaced yes)
 		(uuid "5c318530-c258-4a42-a2c4-2732e5a8439d")
 		(property "Reference" "#PWR06"
-			(at 359.41 139.065 0)
+			(at 354.33 50.165 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9809,7 +8398,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 359.41 137.795 0)
+			(at 354.33 48.895 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9820,7 +8409,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 359.41 132.715 0)
+			(at 354.33 43.815 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9831,7 +8420,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 359.41 132.715 0)
+			(at 354.33 43.815 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9842,7 +8431,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 359.41 132.715 0)
+			(at 354.33 43.815 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9865,216 +8454,8 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:LED")
-		(at 302.26 219.71 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "602e39b8-2ddb-4aa8-8dc6-83f733288917")
-		(property "Reference" "D15"
-			(at 305.435 220.0274 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Value" "TSHG6200"
-			(at 305.435 222.5674 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Footprint" "LED_THT:LED_D5.0mm"
-			(at 302.26 219.71 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 302.26 219.71 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Light emitting diode"
-			(at 302.26 219.71 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 302.26 219.71 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" ""
-			(at 302.26 219.71 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "7adb5c66-c392-4bbd-8132-5fefd12413c5")
-		)
-		(pin "1"
-			(uuid "6ab4b097-94b7-4cbb-a8be-401b24f56c46")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "D15")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:LED")
-		(at 328.295 227.33 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "62f97df1-ece3-4d61-8c3a-1f162e873dc6")
-		(property "Reference" "D23"
-			(at 331.47 227.6474 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Value" "TSHG6200"
-			(at 331.47 230.1874 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Footprint" "LED_THT:LED_D5.0mm"
-			(at 328.295 227.33 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 328.295 227.33 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Light emitting diode"
-			(at 328.295 227.33 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 328.295 227.33 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" ""
-			(at 328.295 227.33 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "4851f35d-aefa-4682-92e5-c5bc05ffa554")
-		)
-		(pin "1"
-			(uuid "2aa78ff4-a550-418c-bd70-6470993af70e")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "D23")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "power:GND")
-		(at 370.84 131.445 0)
+		(at 365.76 42.545 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -10085,7 +8466,7 @@
 		(fields_autoplaced yes)
 		(uuid "62fc3c94-7b28-46ad-97aa-e199e4f319af")
 		(property "Reference" "#PWR05"
-			(at 370.84 137.795 0)
+			(at 365.76 48.895 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10096,7 +8477,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 370.84 136.525 0)
+			(at 365.76 47.625 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10107,7 +8488,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 370.84 131.445 0)
+			(at 365.76 42.545 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10118,7 +8499,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 370.84 131.445 0)
+			(at 365.76 42.545 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10129,7 +8510,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 370.84 131.445 0)
+			(at 365.76 42.545 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10153,7 +8534,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 374.015 184.785 0)
+		(at 369.57 125.73 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -10164,7 +8545,7 @@
 		(fields_autoplaced yes)
 		(uuid "634fb8a7-a3c9-4978-9ba2-6eca6694de44")
 		(property "Reference" "#PWR016"
-			(at 374.015 191.135 0)
+			(at 369.57 132.08 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10175,7 +8556,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 374.015 189.865 0)
+			(at 369.57 130.81 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10186,7 +8567,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 374.015 184.785 0)
+			(at 369.57 125.73 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10197,7 +8578,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 374.015 184.785 0)
+			(at 369.57 125.73 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10208,7 +8589,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 374.015 184.785 0)
+			(at 369.57 125.73 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10231,216 +8612,8 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:LED")
-		(at 377.825 195.58 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "646c516b-000e-49a0-869e-db96429842e2")
-		(property "Reference" "D33"
-			(at 381 195.8974 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Value" "TSHG6200"
-			(at 381 198.4374 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Footprint" "LED_THT:LED_D5.0mm"
-			(at 377.825 195.58 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 377.825 195.58 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Light emitting diode"
-			(at 377.825 195.58 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 377.825 195.58 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" ""
-			(at 377.825 195.58 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "e449a528-0924-4e67-aa1f-5411ff1a250b")
-		)
-		(pin "1"
-			(uuid "0f4982d8-1761-4ebf-a5a2-25d64d77a724")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "D33")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:LED")
-		(at 302.26 212.09 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "64dc58f1-cc8f-486d-8a3a-76e61b47c519")
-		(property "Reference" "D14"
-			(at 305.435 212.4074 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Value" "TSHG6200"
-			(at 305.435 214.9474 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Footprint" "LED_THT:LED_D5.0mm"
-			(at 302.26 212.09 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 302.26 212.09 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Light emitting diode"
-			(at 302.26 212.09 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 302.26 212.09 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" ""
-			(at 302.26 212.09 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "7d173202-e3ec-423e-b35b-e9cc041e4263")
-		)
-		(pin "1"
-			(uuid "6e178770-e313-4964-a691-3f8c31fe78db")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "D14")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "power:+24V")
-		(at 359.41 123.19 0)
+		(at 354.33 34.29 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -10451,7 +8624,7 @@
 		(fields_autoplaced yes)
 		(uuid "651ab470-3087-4eaf-b54e-0b38c0cef241")
 		(property "Reference" "#PWR04"
-			(at 359.41 127 0)
+			(at 354.33 38.1 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10462,7 +8635,7 @@
 			)
 		)
 		(property "Value" "+24V"
-			(at 359.41 118.11 0)
+			(at 354.33 29.21 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -10472,7 +8645,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 359.41 123.19 0)
+			(at 354.33 34.29 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10483,7 +8656,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 359.41 123.19 0)
+			(at 354.33 34.29 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10494,7 +8667,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"+24V\""
-			(at 359.41 123.19 0)
+			(at 354.33 34.29 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10517,397 +8690,8 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:R_Small")
-		(at 302.26 233.68 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "6cbeff65-69b4-4f04-8601-6578cabf220d")
-		(property "Reference" "R2"
-			(at 298.323 233.553 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.016 1.016)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "8.2R"
-			(at 296.291 235.585 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Resistor_SMD:R_2512_6332Metric_Pad1.40x3.35mm_HandSolder"
-			(at 302.26 233.68 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 302.26 233.68 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "1W"
-			(at 308.483 232.029 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "FRC2512F8R20TS"
-			(at 302.26 233.68 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C3013325"
-			(at 302.26 233.68 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "aaa2653d-6c6b-422f-b08d-e4e65882f51f")
-		)
-		(pin "2"
-			(uuid "5be10865-786e-4804-979c-7bece86ead52")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "R2")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:LED")
-		(at 278.13 228.6 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "7033224b-7e0a-4ee2-ab47-02d304112056")
-		(property "Reference" "D9"
-			(at 281.305 228.9174 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Value" "TSHG6200"
-			(at 281.305 231.4574 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Footprint" "LED_THT:LED_D5.0mm"
-			(at 278.13 228.6 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 278.13 228.6 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Light emitting diode"
-			(at 278.13 228.6 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 278.13 228.6 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" ""
-			(at 278.13 228.6 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "f60a2575-fc10-4a00-8389-726f218777d6")
-		)
-		(pin "1"
-			(uuid "c8559147-a2d4-48d5-8acd-3a531f459f8d")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "D9")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:C_Polarized_Small")
-		(at 292.1 180.975 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "72e43dd2-ebc6-4f1f-8989-dec265fdb1d3")
-		(property "Reference" "C5"
-			(at 288.417 178.435 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "220uF"
-			(at 283.972 181.229 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm"
-			(at 292.1 180.975 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 292.1 180.975 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "50V"
-			(at 292.1 180.975 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "ECR1HBK221MLL100012"
-			(at 292.1 180.975 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C233093"
-			(at 292.1 180.975 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "8ebc55ac-c844-443b-a2d4-a76d7e6beb9d")
-		)
-		(pin "1"
-			(uuid "4d9564a7-fbb3-4079-9411-5e152ab3415b")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "C5")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:GND")
-		(at 274.32 187.325 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "76114230-ba61-49e6-b2fc-82aa577534ae")
-		(property "Reference" "#PWR09"
-			(at 274.32 193.675 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "GND"
-			(at 274.32 192.405 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 274.32 187.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 274.32 187.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 274.32 187.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "603803c1-96d9-4089-a731-c5ba2a663444")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "#PWR09")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "Device:C_Small")
-		(at 374.015 179.705 0)
+		(at 369.57 120.65 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -10917,7 +8701,7 @@
 		(dnp no)
 		(uuid "78afd8d5-8d1e-4c03-bcdd-cfee4713444e")
 		(property "Reference" "C12"
-			(at 369.824 177.673 0)
+			(at 365.379 118.618 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -10928,7 +8712,7 @@
 			)
 		)
 		(property "Value" "10uF"
-			(at 368.554 182.245 0)
+			(at 362.585 121.666 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -10939,7 +8723,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_1210_3225Metric"
-			(at 374.015 179.705 0)
+			(at 369.57 120.65 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10950,7 +8734,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 374.015 179.705 0)
+			(at 369.57 120.65 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10961,7 +8745,7 @@
 			)
 		)
 		(property "Description" "50V"
-			(at 374.015 179.705 0)
+			(at 369.57 120.65 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10972,7 +8756,7 @@
 			)
 		)
 		(property "MPN" "GRM32ER71H106KA12L"
-			(at 374.015 179.705 0)
+			(at 369.57 120.65 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10983,7 +8767,7 @@
 			)
 		)
 		(property "LCSC" "C77102"
-			(at 374.015 179.705 0)
+			(at 369.57 120.65 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11003,110 +8787,6 @@
 			(project "LaunchMonitorController"
 				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
 					(reference "C12")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:LED")
-		(at 377.825 187.96 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "7c1f3aae-f8d9-48ea-a462-513c8fa7413b")
-		(property "Reference" "D32"
-			(at 381 188.2774 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Value" "TSHG6200"
-			(at 381 190.8174 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Footprint" "LED_THT:LED_D5.0mm"
-			(at 377.825 187.96 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 377.825 187.96 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Light emitting diode"
-			(at 377.825 187.96 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 377.825 187.96 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" ""
-			(at 377.825 187.96 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "d26143e7-3417-4c39-b8fb-472551b8a134")
-		)
-		(pin "1"
-			(uuid "36208abb-65dc-4a79-839d-cbecfa11195d")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "D32")
 					(unit 1)
 				)
 			)
@@ -11185,318 +8865,6 @@
 			(project "LaunchMonitorController"
 				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
 					(reference "#PWR018")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:LED")
-		(at 328.295 189.23 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "89788455-3cd4-4b0c-98aa-b922260941ed")
-		(property "Reference" "D18"
-			(at 331.47 189.5474 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Value" "TSHG6200"
-			(at 331.47 192.0874 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Footprint" "LED_THT:LED_D5.0mm"
-			(at 328.295 189.23 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 328.295 189.23 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Light emitting diode"
-			(at 328.295 189.23 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 328.295 189.23 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" ""
-			(at 328.295 189.23 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "4bc53bb6-4d0b-44ed-8cba-e74de48de7a4")
-		)
-		(pin "1"
-			(uuid "50e4bbe5-6fee-49ac-9d2a-7d9c2993b8e4")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "D18")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:LED")
-		(at 352.425 203.2 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "8e8ef85f-d775-4620-834a-7c99c2917eaa")
-		(property "Reference" "D27"
-			(at 355.6 203.5174 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Value" "TSHG6200"
-			(at 355.6 206.0574 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Footprint" "LED_THT:LED_D5.0mm"
-			(at 352.425 203.2 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 352.425 203.2 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Light emitting diode"
-			(at 352.425 203.2 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 352.425 203.2 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" ""
-			(at 352.425 203.2 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "b3d9aa55-4b8f-4680-852a-91214aff3232")
-		)
-		(pin "1"
-			(uuid "09b35023-864c-452e-8d77-e2c0abb639f8")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "D27")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:LED")
-		(at 377.825 218.44 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "912d29cb-550c-4312-92b3-df0d7852be8c")
-		(property "Reference" "D36"
-			(at 381 218.7574 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Value" "TSHG6200"
-			(at 381 221.2974 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Footprint" "LED_THT:LED_D5.0mm"
-			(at 377.825 218.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 377.825 218.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Light emitting diode"
-			(at 377.825 218.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 377.825 218.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" ""
-			(at 377.825 218.44 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "9643860b-136d-4611-8465-413f0e8833bc")
-		)
-		(pin "1"
-			(uuid "a0e5d65f-073d-4cc6-afe7-5d6f17a33381")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "D36")
 					(unit 1)
 				)
 			)
@@ -11582,7 +8950,7 @@
 	)
 	(symbol
 		(lib_id "Transistor_FET:AO3400A")
-		(at 265.43 247.65 0)
+		(at 371.475 142.875 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -11593,7 +8961,7 @@
 		(fields_autoplaced yes)
 		(uuid "95992302-f070-4eeb-a4c0-cff5340489f9")
 		(property "Reference" "Q1"
-			(at 271.78 246.3799 0)
+			(at 377.825 141.6049 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -11604,7 +8972,7 @@
 			)
 		)
 		(property "Value" "IRLR2905"
-			(at 271.78 248.9199 0)
+			(at 377.825 144.1449 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -11615,7 +8983,7 @@
 			)
 		)
 		(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
-			(at 270.51 249.555 0)
+			(at 376.555 144.78 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11628,7 +8996,7 @@
 			)
 		)
 		(property "Datasheet" "http://www.aosmd.com/pdfs/datasheet/AO3400A.pdf"
-			(at 270.51 251.46 0)
+			(at 376.555 146.685 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11640,7 +9008,7 @@
 			)
 		)
 		(property "Description" "30V Vds, 5.7A Id, N-Channel MOSFET, SOT-23"
-			(at 265.43 247.65 0)
+			(at 371.475 142.875 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11651,7 +9019,7 @@
 			)
 		)
 		(property "MPN" "IRLR2905ZTRPBF"
-			(at 265.43 247.65 0)
+			(at 371.475 142.875 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11662,7 +9030,7 @@
 			)
 		)
 		(property "LCSC" "C68209"
-			(at 265.43 247.65 0)
+			(at 371.475 142.875 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11691,8 +9059,8 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:LED")
-		(at 302.26 181.61 90)
+		(lib_id "Device:C_Small")
+		(at 360.68 81.28 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -11700,32 +9068,31 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "96a9738e-d066-455c-87f0-497dd250ab23")
-		(property "Reference" "D10"
-			(at 305.435 181.9274 90)
+		(uuid "9739e2e0-5244-434e-acaa-000f8927da29")
+		(property "Reference" "C19"
+			(at 356.489 79.248 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify right)
+				(justify left)
 			)
 		)
-		(property "Value" "TSHG6200"
-			(at 305.435 184.4674 90)
+		(property "Value" "10uF"
+			(at 354.711 82.931 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify right)
+				(justify left)
 			)
 		)
-		(property "Footprint" "LED_THT:LED_D5.0mm"
-			(at 302.26 181.61 0)
+		(property "Footprint" "Capacitor_SMD:C_1210_3225Metric"
+			(at 360.68 81.28 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11736,7 +9103,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 302.26 181.61 0)
+			(at 360.68 81.28 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11746,8 +9113,8 @@
 				)
 			)
 		)
-		(property "Description" "Light emitting diode"
-			(at 302.26 181.61 0)
+		(property "Description" "50V"
+			(at 360.68 81.28 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11757,8 +9124,8 @@
 				)
 			)
 		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 302.26 181.61 0)
+		(property "MPN" "GRM32ER71H106KA12L"
+			(at 360.68 81.28 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11768,8 +9135,8 @@
 				)
 			)
 		)
-		(property "LCSC" ""
-			(at 302.26 181.61 90)
+		(property "LCSC" "C77102"
+			(at 360.68 81.28 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11778,17 +9145,17 @@
 					(size 1.27 1.27)
 				)
 			)
-		)
-		(pin "2"
-			(uuid "56eaa2b8-d9aa-4b4c-8482-4d3137471f92")
 		)
 		(pin "1"
-			(uuid "c397cf29-ecb8-4f9b-91fe-6147b2a5b27c")
+			(uuid "0b9c08fb-5812-4299-90d9-14bf93eb6caf")
+		)
+		(pin "2"
+			(uuid "d0b04403-3c55-4336-b3c5-adeacc8aa081")
 		)
 		(instances
 			(project "LaunchMonitorController"
 				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "D10")
+					(reference "C19")
 					(unit 1)
 				)
 			)
@@ -11900,112 +9267,8 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:LED")
-		(at 352.425 195.58 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "9c07452e-c412-4cfe-9e7b-efe22e29ee8f")
-		(property "Reference" "D26"
-			(at 355.6 195.8974 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Value" "TSHG6200"
-			(at 355.6 198.4374 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Footprint" "LED_THT:LED_D5.0mm"
-			(at 352.425 195.58 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 352.425 195.58 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Light emitting diode"
-			(at 352.425 195.58 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 352.425 195.58 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" ""
-			(at 352.425 195.58 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "e6aba03a-6168-40ce-b82f-a99b9b60a713")
-		)
-		(pin "1"
-			(uuid "62eba044-bc90-4e77-b93c-b9448fcb066f")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "D26")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "Device:C_Polarized_Small")
-		(at 342.265 179.705 0)
+		(at 342.9 120.65 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -12015,7 +9278,7 @@
 		(dnp no)
 		(uuid "9e461281-0e3f-488f-b1b3-892fd476e126")
 		(property "Reference" "C9"
-			(at 338.582 177.165 0)
+			(at 339.217 118.11 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -12026,7 +9289,7 @@
 			)
 		)
 		(property "Value" "220uF"
-			(at 334.137 179.959 0)
+			(at 335.915 122.682 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -12037,7 +9300,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm"
-			(at 342.265 179.705 0)
+			(at 342.9 120.65 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12048,7 +9311,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 342.265 179.705 0)
+			(at 342.9 120.65 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12059,7 +9322,7 @@
 			)
 		)
 		(property "Description" "50V"
-			(at 342.265 179.705 0)
+			(at 342.9 120.65 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12070,7 +9333,7 @@
 			)
 		)
 		(property "MPN" "ECR1HBK221MLL100012"
-			(at 342.265 179.705 0)
+			(at 342.9 120.65 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12081,7 +9344,7 @@
 			)
 		)
 		(property "LCSC" "C233093"
-			(at 342.265 179.705 0)
+			(at 342.9 120.65 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12107,214 +9370,8 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:R_Small")
-		(at 278.13 234.95 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "b0892e5f-1f20-4fb5-a308-4f9919ed0abb")
-		(property "Reference" "R1"
-			(at 274.193 234.823 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.016 1.016)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "8.2R"
-			(at 272.161 236.855 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Resistor_SMD:R_2512_6332Metric_Pad1.40x3.35mm_HandSolder"
-			(at 278.13 234.95 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 278.13 234.95 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "1W"
-			(at 284.353 233.299 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "FRC2512F8R20TS"
-			(at 278.13 234.95 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C3013325"
-			(at 278.13 234.95 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "e4adfd2f-f107-4866-8ba6-66112cd59311")
-		)
-		(pin "2"
-			(uuid "28b614d6-bfe5-49bf-b22a-a2a5399027cd")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "R1")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:R_Small")
-		(at 328.295 233.68 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "b8fab9bd-1feb-40b8-a2a4-236c5f943c53")
-		(property "Reference" "R3"
-			(at 324.358 233.553 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.016 1.016)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "8.2R"
-			(at 322.326 235.585 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Resistor_SMD:R_2512_6332Metric_Pad1.40x3.35mm_HandSolder"
-			(at 328.295 233.68 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 328.295 233.68 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "1W"
-			(at 334.518 232.029 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "FRC2512F8R20TS"
-			(at 328.295 233.68 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C3013325"
-			(at 328.295 233.68 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "b178e0d6-6802-437b-a752-5c107ed9f13c")
-		)
-		(pin "2"
-			(uuid "ffa2c2e4-18ec-4ed1-94b6-3c5830c3d0de")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "R3")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:LED")
-		(at 328.295 204.47 90)
+		(lib_id "power:+24V")
+		(at 340.995 74.295 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -12323,31 +9380,30 @@
 		(in_pos_files yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "bbbb9b05-6949-4d7a-bcfd-9f5fc2bd4df1")
-		(property "Reference" "D20"
-			(at 331.47 204.7874 90)
+		(uuid "a588e1f4-20ec-4034-9dec-820328d85ed1")
+		(property "Reference" "#PWR022"
+			(at 340.995 78.105 0)
+			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify right)
 			)
 		)
-		(property "Value" "TSHG6200"
-			(at 331.47 207.3274 90)
+		(property "Value" "+24V"
+			(at 340.995 69.215 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify right)
 			)
 		)
-		(property "Footprint" "LED_THT:LED_D5.0mm"
-			(at 328.295 204.47 0)
+		(property "Footprint" ""
+			(at 340.995 74.295 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12358,7 +9414,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 328.295 204.47 0)
+			(at 340.995 74.295 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12368,8 +9424,8 @@
 				)
 			)
 		)
-		(property "Description" "Light emitting diode"
-			(at 328.295 204.47 0)
+		(property "Description" "Power symbol creates a global label with name \"+24V\""
+			(at 340.995 74.295 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12379,8 +9435,32 @@
 				)
 			)
 		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 328.295 204.47 0)
+		(pin "1"
+			(uuid "4c21f2a9-4ac5-418d-a12a-3e8608d06fca")
+		)
+		(instances
+			(project "LaunchMonitorController"
+				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
+					(reference "#PWR022")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 369.57 107.315 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "b2af11f9-b5e1-42f1-9b9c-8e49955452e6")
+		(property "Reference" "#PWR021"
+			(at 369.57 113.665 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12390,8 +9470,141 @@
 				)
 			)
 		)
-		(property "LCSC" ""
-			(at 328.295 204.47 90)
+		(property "Value" "GND"
+			(at 369.57 112.395 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 369.57 107.315 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 369.57 107.315 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 369.57 107.315 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "2b825cd5-2168-42cd-a76a-6621a2cc035e")
+		)
+		(instances
+			(project "LaunchMonitorController"
+				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
+					(reference "#PWR021")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:C_Polarized_Small")
+		(at 353.06 81.28 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "bfdddcd5-352b-4f3f-898d-8bb1be59856a")
+		(property "Reference" "C18"
+			(at 349.377 78.74 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "220uF"
+			(at 345.313 83.312 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm"
+			(at 353.06 81.28 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 353.06 81.28 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "50V"
+			(at 353.06 81.28 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "ECR1HBK221MLL100012"
+			(at 353.06 81.28 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C233093"
+			(at 353.06 81.28 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12402,15 +9615,118 @@
 			)
 		)
 		(pin "2"
-			(uuid "062b49a1-f2db-4208-9c59-3155b418714c")
+			(uuid "4b2d9717-bd83-444e-9aad-7a67ccb523d5")
 		)
 		(pin "1"
-			(uuid "4d53995b-24dd-41f6-905a-b062fd302979")
+			(uuid "e25d9eb0-3f97-4a87-b9ad-9307028eaa50")
 		)
 		(instances
 			(project "LaunchMonitorController"
 				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "D20")
+					(reference "C18")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:C_Polarized_Small")
+		(at 353.06 102.235 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "c44b38b8-a447-4a93-b683-412a05428a2e")
+		(property "Reference" "C14"
+			(at 349.377 99.695 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "220uF"
+			(at 345.313 104.267 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm"
+			(at 353.06 102.235 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 353.06 102.235 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "50V"
+			(at 353.06 102.235 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "ECR1HBK221MLL100012"
+			(at 353.06 102.235 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C233093"
+			(at 353.06 102.235 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "2"
+			(uuid "65e4a229-8189-4910-abaf-a60cac635f6b")
+		)
+		(pin "1"
+			(uuid "065c6a55-ef06-4e20-a472-1f9b502092a1")
+		)
+		(instances
+			(project "LaunchMonitorController"
+				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
+					(reference "C14")
 					(unit 1)
 				)
 			)
@@ -12498,292 +9814,6 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:C_Small")
-		(at 274.32 182.245 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "ca2017ed-4d47-46e3-a507-a37262f756ec")
-		(property "Reference" "C3"
-			(at 270.129 180.213 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "10uF"
-			(at 268.859 184.785 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Capacitor_SMD:C_1210_3225Metric"
-			(at 274.32 182.245 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 274.32 182.245 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "50V"
-			(at 274.32 182.245 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "GRM32ER71H106KA12L"
-			(at 274.32 182.245 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C77102"
-			(at 274.32 182.245 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "b124668d-cf34-4da9-9052-52f0bce3c10c")
-		)
-		(pin "2"
-			(uuid "f6c294f0-5820-4f6d-a286-70aa2733b050")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "C3")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:GND")
-		(at 348.615 184.785 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "ca5279ab-b9b8-4294-987b-5ab0ae95e51f")
-		(property "Reference" "#PWR014"
-			(at 348.615 191.135 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "GND"
-			(at 348.615 189.865 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 348.615 184.785 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 348.615 184.785 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 348.615 184.785 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "0a602e49-7095-4239-8613-821bc79192c1")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "#PWR014")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:LED")
-		(at 352.425 210.82 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "cc317071-ad65-41e2-a640-b7fd87f9db41")
-		(property "Reference" "D28"
-			(at 355.6 211.1374 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Value" "TSHG6200"
-			(at 355.6 213.6774 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Footprint" "LED_THT:LED_D5.0mm"
-			(at 352.425 210.82 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 352.425 210.82 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Light emitting diode"
-			(at 352.425 210.82 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 352.425 210.82 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" ""
-			(at 352.425 210.82 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "84dec5c0-fde5-43e3-aaa6-dc26b87a6db1")
-		)
-		(pin "1"
-			(uuid "92bde093-c1f5-4038-9d9c-f60e617225fb")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "D28")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "power:GND")
 		(at 69.215 156.21 0)
 		(unit 1)
@@ -12863,215 +9893,8 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:C_Small")
-		(at 324.485 180.975 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "cff1c137-0248-471b-8b79-d7b278c90338")
-		(property "Reference" "C8"
-			(at 320.294 178.943 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "10uF"
-			(at 319.024 183.515 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Capacitor_SMD:C_1210_3225Metric"
-			(at 324.485 180.975 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 324.485 180.975 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "50V"
-			(at 324.485 180.975 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "GRM32ER71H106KA12L"
-			(at 324.485 180.975 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C77102"
-			(at 324.485 180.975 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "bfbb7a97-16fb-411a-8a73-f388128adad0")
-		)
-		(pin "2"
-			(uuid "853408e0-58a1-41e3-b79e-ec88af61c85c")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "C8")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:LED")
-		(at 302.26 227.33 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "d16fc42c-21ba-428b-b503-490ba198b953")
-		(property "Reference" "D16"
-			(at 305.435 227.6474 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Value" "TSHG6200"
-			(at 305.435 230.1874 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Footprint" "LED_THT:LED_D5.0mm"
-			(at 302.26 227.33 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 302.26 227.33 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Light emitting diode"
-			(at 302.26 227.33 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 302.26 227.33 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" ""
-			(at 302.26 227.33 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "0df4cfc4-020c-470d-8063-f0ab8e7ea451")
-		)
-		(pin "1"
-			(uuid "f28868bf-ee2d-4b9c-9282-9b21d1fffff0")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "D16")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "Device:C_Polarized_Small")
-		(at 367.665 179.705 0)
+		(at 353.06 120.65 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -13081,7 +9904,7 @@
 		(dnp no)
 		(uuid "d3e3bbda-c759-4b02-85d9-c4a7d120cd7d")
 		(property "Reference" "C11"
-			(at 363.982 177.165 0)
+			(at 349.377 118.11 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -13092,7 +9915,7 @@
 			)
 		)
 		(property "Value" "220uF"
-			(at 359.537 179.959 0)
+			(at 345.313 122.682 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -13103,7 +9926,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm"
-			(at 367.665 179.705 0)
+			(at 353.06 120.65 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13114,7 +9937,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 367.665 179.705 0)
+			(at 353.06 120.65 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13125,7 +9948,7 @@
 			)
 		)
 		(property "Description" "50V"
-			(at 367.665 179.705 0)
+			(at 353.06 120.65 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13136,7 +9959,7 @@
 			)
 		)
 		(property "MPN" "ECR1HBK221MLL100012"
-			(at 367.665 179.705 0)
+			(at 353.06 120.65 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13147,7 +9970,7 @@
 			)
 		)
 		(property "LCSC" "C233093"
-			(at 367.665 179.705 0)
+			(at 353.06 120.65 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13252,6 +10075,109 @@
 		)
 	)
 	(symbol
+		(lib_id "Device:C_Small")
+		(at 369.57 81.28 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "d8075abb-ed00-4d0f-8147-d1d925807267")
+		(property "Reference" "C20"
+			(at 365.379 79.248 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "10uF"
+			(at 362.585 82.296 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_1210_3225Metric"
+			(at 369.57 81.28 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 369.57 81.28 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "50V"
+			(at 369.57 81.28 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "GRM32ER71H106KA12L"
+			(at 369.57 81.28 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C77102"
+			(at 369.57 81.28 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "0eda2f17-5482-4dc1-8aa0-7489d36d202e")
+		)
+		(pin "2"
+			(uuid "cc1a561e-a5cc-4849-9f79-b920cde1e141")
+		)
+		(instances
+			(project "LaunchMonitorController"
+				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
+					(reference "C20")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "Device:FerriteBead_Small")
 		(at 85.725 63.5 90)
 		(unit 1)
@@ -13326,369 +10252,6 @@
 			(project "LaunchMonitorController"
 				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
 					(reference "FB1")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:LED")
-		(at 278.13 190.5 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "d8eedb25-6071-4180-a6fb-9a82442bce74")
-		(property "Reference" "D3"
-			(at 281.305 190.8174 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Value" "TSHG6200"
-			(at 281.305 193.3574 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Footprint" "LED_THT:LED_D5.0mm"
-			(at 278.13 190.5 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 278.13 190.5 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Light emitting diode"
-			(at 278.13 190.5 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 278.13 190.5 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" ""
-			(at 278.13 190.5 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "ad756521-4180-4875-8174-b52d52818c0c")
-		)
-		(pin "1"
-			(uuid "dbb38424-12c3-4d8b-9f95-985d08dcfdff")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "D3")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:+24V")
-		(at 302.26 175.26 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "db4fcf57-0f41-43fa-aa7a-559ebe28ed2a")
-		(property "Reference" "#PWR011"
-			(at 302.26 179.07 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "+24V"
-			(at 302.26 170.18 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 302.26 175.26 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 302.26 175.26 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"+24V\""
-			(at 302.26 175.26 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "6375228b-f13c-4e21-bb33-3bb23873b2dd")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "#PWR011")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:+24V")
-		(at 328.295 175.26 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "dbf45dce-27d3-4ffe-8452-dc397b47937a")
-		(property "Reference" "#PWR013"
-			(at 328.295 179.07 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "+24V"
-			(at 328.295 170.18 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 328.295 175.26 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 328.295 175.26 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"+24V\""
-			(at 328.295 175.26 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "95a173a9-c2dc-4c46-883b-449d560d41b6")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "#PWR013")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:C_Small")
-		(at 298.45 180.975 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "e13b51b4-a487-4577-8384-15c1bb0fba16")
-		(property "Reference" "C6"
-			(at 294.259 178.943 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "10uF"
-			(at 292.989 183.515 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Capacitor_SMD:C_1210_3225Metric"
-			(at 298.45 180.975 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 298.45 180.975 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "50V"
-			(at 298.45 180.975 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "GRM32ER71H106KA12L"
-			(at 298.45 180.975 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C77102"
-			(at 298.45 180.975 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "f9f0b847-26d2-4c03-ace1-8f72c5f332e5")
-		)
-		(pin "2"
-			(uuid "f9100214-51f5-4020-a112-d19d9d599493")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "C6")
 					(unit 1)
 				)
 			)
@@ -13778,214 +10341,8 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:C_Polarized_Small")
-		(at 267.97 182.245 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "e65ee266-6adf-4c29-a3a4-3429bf0647ff")
-		(property "Reference" "C4"
-			(at 264.287 179.705 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "220uF"
-			(at 259.842 182.245 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm"
-			(at 267.97 182.245 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 267.97 182.245 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "50V"
-			(at 267.97 182.245 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "ECR1HBK221MLL100012"
-			(at 267.97 182.245 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C233093"
-			(at 267.97 182.245 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "f56bc632-6364-4edd-9b69-2c78d812d84c")
-		)
-		(pin "1"
-			(uuid "8bf1502b-24d8-4f4d-b056-8399c0ef6515")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "C4")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:C_Polarized_Small")
-		(at 318.135 180.975 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "ed98bc53-fc86-4cdf-8702-bfa6dae9b477")
-		(property "Reference" "C7"
-			(at 314.452 178.435 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "220uF"
-			(at 310.007 180.975 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm"
-			(at 318.135 180.975 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 318.135 180.975 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "50V"
-			(at 318.135 180.975 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "ECR1HBK221MLL100012"
-			(at 318.135 180.975 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C233093"
-			(at 318.135 180.975 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "54753f86-b70c-4524-abc0-db0e7a9e237e")
-		)
-		(pin "1"
-			(uuid "a49992eb-18ad-40b6-9732-1647ec635869")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "C7")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "Connector:Screw_Terminal_01x02")
-		(at 379.095 126.365 0)
+		(at 374.015 37.465 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -13996,7 +10353,7 @@
 		(fields_autoplaced yes)
 		(uuid "f04ba059-a48c-4ac5-8b27-e4a963060825")
 		(property "Reference" "J1"
-			(at 381.635 126.3649 0)
+			(at 376.555 37.4649 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -14007,7 +10364,7 @@
 			)
 		)
 		(property "Value" "WJ500V-5.08-2P"
-			(at 381.635 128.9049 0)
+			(at 376.555 40.0049 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14019,7 +10376,7 @@
 			)
 		)
 		(property "Footprint" "TerminalBlock_Altech:Altech_AK100_1x02_P5.00mm"
-			(at 379.095 126.365 0)
+			(at 374.015 37.465 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14030,7 +10387,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 379.095 126.365 0)
+			(at 374.015 37.465 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14041,7 +10398,7 @@
 			)
 		)
 		(property "Description" "Generic screw terminal, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)"
-			(at 379.095 126.365 0)
+			(at 374.015 37.465 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14052,7 +10409,7 @@
 			)
 		)
 		(property "MPN" "WJ500V-5.08-2P"
-			(at 379.095 126.365 0)
+			(at 374.015 37.465 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14063,7 +10420,7 @@
 			)
 		)
 		(property "LCSC" "C8465"
-			(at 379.095 126.365 0)
+			(at 374.015 37.465 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14089,397 +10446,8 @@
 		)
 	)
 	(symbol
-		(lib_id "power:+24V")
-		(at 352.425 173.99 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "f0a4de18-9c71-44f6-b53f-8cfbceaf67c2")
-		(property "Reference" "#PWR015"
-			(at 352.425 177.8 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "+24V"
-			(at 352.425 168.91 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 352.425 173.99 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 352.425 173.99 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"+24V\""
-			(at 352.425 173.99 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "e7aad7d7-170e-4d77-99a5-c6381d5c1e03")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "#PWR015")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:LED")
-		(at 278.13 213.36 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "f1c8343b-d093-4fb2-879d-2eb4af604201")
-		(property "Reference" "D7"
-			(at 281.305 213.6774 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Value" "TSHG6200"
-			(at 281.305 216.2174 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Footprint" "LED_THT:LED_D5.0mm"
-			(at 278.13 213.36 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 278.13 213.36 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Light emitting diode"
-			(at 278.13 213.36 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 278.13 213.36 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" ""
-			(at 278.13 213.36 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "48edcb90-05c2-4aca-ba5d-1a0395b3f292")
-		)
-		(pin "1"
-			(uuid "857d385c-c2fa-4986-9d62-6ef3af7b1ff9")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "D7")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:LED")
-		(at 328.295 196.85 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "f2890b90-d105-498b-937d-250c815455ab")
-		(property "Reference" "D19"
-			(at 331.47 197.1674 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Value" "TSHG6200"
-			(at 331.47 199.7074 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Footprint" "LED_THT:LED_D5.0mm"
-			(at 328.295 196.85 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 328.295 196.85 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Light emitting diode"
-			(at 328.295 196.85 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 328.295 196.85 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" ""
-			(at 328.295 196.85 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "139f7027-717b-4f84-ae60-0fe5a7e97229")
-		)
-		(pin "1"
-			(uuid "a8ecf4a1-5415-471a-b323-abe752d4fddd")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "D19")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:R_Small")
-		(at 352.425 232.41 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "f344af36-ea1e-4a39-accb-04f34ca83430")
-		(property "Reference" "R4"
-			(at 348.488 232.283 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.016 1.016)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "8.2R"
-			(at 346.456 234.315 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Resistor_SMD:R_2512_6332Metric_Pad1.40x3.35mm_HandSolder"
-			(at 352.425 232.41 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 352.425 232.41 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "1W"
-			(at 358.648 230.759 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "FRC2512F8R20TS"
-			(at 352.425 232.41 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C3013325"
-			(at 352.425 232.41 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "478c2f7d-eef3-4001-afdd-2f57252dc759")
-		)
-		(pin "2"
-			(uuid "4a452803-fd5b-48a9-8998-f3e366d378bd")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "R4")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "Device:D_Schottky")
-		(at 366.395 126.365 0)
+		(at 361.315 37.465 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -14489,7 +10457,7 @@
 		(dnp no)
 		(uuid "f5ab879b-cecf-44c9-8fcd-5baece362f20")
 		(property "Reference" "D2"
-			(at 366.522 123.19 0)
+			(at 361.442 34.29 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -14499,7 +10467,7 @@
 			)
 		)
 		(property "Value" "D_Schottky"
-			(at 366.0775 123.19 0)
+			(at 360.9975 34.29 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14510,7 +10478,7 @@
 			)
 		)
 		(property "Footprint" "Diode_SMD:D_SMA"
-			(at 366.395 126.365 0)
+			(at 361.315 37.465 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14521,7 +10489,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 366.395 126.365 0)
+			(at 361.315 37.465 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14532,7 +10500,7 @@
 			)
 		)
 		(property "Description" "Schottky diode"
-			(at 366.395 126.365 0)
+			(at 361.315 37.465 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14543,7 +10511,7 @@
 			)
 		)
 		(property "MPN" "SS56"
-			(at 366.395 126.365 0)
+			(at 361.315 37.465 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14554,7 +10522,7 @@
 			)
 		)
 		(property "LCSC" "C65009"
-			(at 366.395 126.365 0)
+			(at 361.315 37.465 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14580,8 +10548,8 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:LED")
-		(at 302.26 196.85 90)
+		(lib_id "Connector_Generic:Conn_01x02")
+		(at 381.635 116.205 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -14590,31 +10558,31 @@
 		(in_pos_files yes)
 		(dnp no)
 		(fields_autoplaced yes)
-		(uuid "f74d978f-7b78-4050-9de6-a236569ac61d")
-		(property "Reference" "D12"
-			(at 305.435 197.1674 90)
+		(uuid "f8b86a92-5b18-4d3e-b5f2-f3c159b29e24")
+		(property "Reference" "J5"
+			(at 384.81 116.2049 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify right)
+				(justify left)
 			)
 		)
-		(property "Value" "TSHG6200"
-			(at 305.435 199.7074 90)
+		(property "Value" "JST-XH 2-Pin"
+			(at 384.81 118.7449 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify right)
+				(justify left)
 			)
 		)
-		(property "Footprint" "LED_THT:LED_D5.0mm"
-			(at 302.26 196.85 0)
+		(property "Footprint" "Connector_JST:JST_XH_S2B-XH-A-1_1x02_P2.50mm_Horizontal"
+			(at 381.635 116.205 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14625,7 +10593,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 302.26 196.85 0)
+			(at 381.635 116.205 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14635,8 +10603,8 @@
 				)
 			)
 		)
-		(property "Description" "Light emitting diode"
-			(at 302.26 196.85 0)
+		(property "Description" "Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)"
+			(at 381.635 116.205 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14646,8 +10614,8 @@
 				)
 			)
 		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 302.26 196.85 0)
+		(property "MPN" "S2B-XH-A-1(LF)(SN)"
+			(at 381.635 116.205 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14657,8 +10625,8 @@
 				)
 			)
 		)
-		(property "LCSC" ""
-			(at 302.26 196.85 90)
+		(property "LCSC" "C163035"
+			(at 381.635 116.205 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14667,17 +10635,17 @@
 					(size 1.27 1.27)
 				)
 			)
-		)
-		(pin "2"
-			(uuid "dc8efa7d-4864-4dfa-b2c7-ce9020d73471")
 		)
 		(pin "1"
-			(uuid "d8a3f8c4-ae5a-4742-9f48-f3fe3253d9d0")
+			(uuid "bff6c261-ebba-4b48-ac1c-3f4e809d1184")
+		)
+		(pin "2"
+			(uuid "503d1417-e19e-4125-8bf4-50b896da1e9b")
 		)
 		(instances
 			(project "LaunchMonitorController"
 				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "D12")
+					(reference "J5")
 					(unit 1)
 				)
 			)
@@ -14766,7 +10734,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 267.97 252.73 0)
+		(at 374.015 147.955 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -14777,7 +10745,7 @@
 		(fields_autoplaced yes)
 		(uuid "fe0ecb2d-3590-484f-916d-b5103647622f")
 		(property "Reference" "#PWR08"
-			(at 267.97 259.08 0)
+			(at 374.015 154.305 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14788,7 +10756,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 267.97 257.81 0)
+			(at 374.015 153.035 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14799,7 +10767,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 267.97 252.73 0)
+			(at 374.015 147.955 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14810,7 +10778,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 267.97 252.73 0)
+			(at 374.015 147.955 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14821,7 +10789,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 267.97 252.73 0)
+			(at 374.015 147.955 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14838,85 +10806,6 @@
 			(project "LaunchMonitorController"
 				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
 					(reference "#PWR08")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:GND")
-		(at 298.45 186.055 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "ff69d47f-7ca3-47f8-8fa6-54467f2a43d6")
-		(property "Reference" "#PWR010"
-			(at 298.45 192.405 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "GND"
-			(at 298.45 191.135 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 298.45 186.055 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 298.45 186.055 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 298.45 186.055 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "45e8da13-bbb9-4174-8a02-d3bf9e87932c")
-		)
-		(instances
-			(project "LaunchMonitorController"
-				(path "/35b545da-3ae4-45d2-a684-fe11d3bfe82c"
-					(reference "#PWR010")
 					(unit 1)
 				)
 			)
