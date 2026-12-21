@@ -224,7 +224,9 @@ function health() {
   const pi = state.pi, cal = state.calibration, stats = pi.stats || {};
   const names = {capture: "Watching for shots", setup: "Setup mode", uncalibrated: "No calibration"};
   const unit = !pi.connected ? [line("Not connected", "big bad"),
-      line("Is kestrel-capture running, and is the PC's address in its config?", "dim")]
+      line("Looking for it at " + pi.address),
+      pi.problem ? line(pi.problem, "dim") : null,
+      line("Its address and pairing key are [unit] host and key in config/analysis.toml.", "dim")]
     : [line(names[pi.state] || "Connected", "big " + (pi.state === "capture" ? "good" : "wait")),
        line((pi.fps || 0).toFixed(0) + " frames a second · " + (pi.lost_frames || 0) + " lost"),
        pi.state === "capture" ? line(pi.ready ? "Ball at rest: ready" : pi.ball_detected ? "Ball seen" : "No ball", "dim") : null,

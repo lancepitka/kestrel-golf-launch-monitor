@@ -1045,6 +1045,8 @@ class SetupTool:
         hello = service.pi_hello
         out: dict[str, Any] = {
             "connected": service.pi_connected,
+            "address": service.unit_address,  # where this PC looks for it
+            "problem": service.unit_problem,  # why it is not connected, in words
             "version": hello.software_version if hello else "",
             "supports_setup": service.pi_supports_setup,
             "serials": list(hello.camera_serials) if hello else [],

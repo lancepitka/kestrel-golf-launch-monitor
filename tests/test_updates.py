@@ -167,6 +167,7 @@ def test_a_damaged_or_dishonest_bundle_is_refused(tmp_path):
 def test_the_pi_bundle_gets_the_pis_hardware_settings():
     text = release.pi_config((REPO / "config" / "capture.toml").read_text(encoding="utf-8"))
     assert 'backend = "galaxy"' in text and 'controller_port = "/dev/ttyAMA0"' in text
+    assert 'listen = "0.0.0.0"' in text  # provision.sh adds the key this needs
     with pytest.raises(release.ReleaseError):
         release.pi_config(text)  # the lines it changes are gone: say so, do not guess
     extras = release.bundle_extras()
@@ -579,6 +580,12 @@ def source_bundle(folder: Path, version: str, *, broken: bool = False) -> Path:
     return release.pack(folder / release.bundle_name(version), version, {TAG: site}, platform="any")
 
 
+def free_port() -> int:
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]
+
+
 class InstalledUnit:
     """The real service and Setup page on this side; on the other, the real launcher
     running the capture daemon, on the simulated rig, from an installed release."""
@@ -588,7 +595,8 @@ class InstalledUnit:
         first = source_bundle(tmp_path / "first", "1.0.0")
         launcher.activate(self.home, launcher.install(self.home, first), trial=False)
         self.cfg = cfg = AnalysisConfig()
-        cfg.service.host, cfg.service.port = "127.0.0.1", 0
+        cfg.unit.port = free_port()  # each release the launcher starts listens there
+        cfg.unit.reconnect_s = 0.1
         cfg.service.shot_dir = str(tmp_path / "shots")
         cfg.setup.session_dir = str(tmp_path / "sessions")
         cfg.update.pi_bundle = str(offered)
@@ -605,8 +613,8 @@ class InstalledUnit:
         await self.service.start()
         (self.home / "config").mkdir(exist_ok=True)
         (self.home / "config" / "capture.toml").write_text(
-            f'[link]\nhost = "127.0.0.1"\nport = {self.service.port}\n'
-            "reconnect_s = 0.1\nstatus_interval_s = 0.1\n"
+            f'[link]\nlisten = "127.0.0.1"\nport = {self.cfg.unit.port}\n'
+            "status_interval_s = 0.1\n"
             '[hardware]\nbackend = "sim"\nring_seconds = 0.25\n',
             encoding="utf-8",
         )

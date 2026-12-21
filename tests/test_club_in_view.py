@@ -156,8 +156,7 @@ class Rig:
         self.hardware = open_hardware(sim.cfg, clock=ManualClock(), sim=sim)
         self.world = self.hardware.world
         cfg = CaptureConfig()
-        cfg.link.port = 1
-        cfg.link.reconnect_s = 0.05
+        cfg.link.port = 0  # any free port: no PC connects
         cfg.link.status_interval_s = 0.05
         cfg.modes.default = mode
         calibration = sim.truth.to_calibration(created="2026-01-01")

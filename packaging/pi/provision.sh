@@ -5,10 +5,12 @@
 #
 #   mkdir kestrel-setup
 #   tar -xzf kestrel-pi-<version>.tar.gz -C kestrel-setup launcher.py pi
-#   sudo kestrel-setup/pi/provision.sh kestrel-pi-<version>.tar.gz --pc <the PC's address>
+#   sudo kestrel-setup/pi/provision.sh kestrel-pi-<version>.tar.gz
 #
-# It installs the release under /opt/kestrel, puts the PC's address in the settings and
-# installs the systemd service. After this the PC app keeps the software up to date.
+# It installs the release under /opt/kestrel, gives the unit a pairing key and installs
+# the systemd service. The unit listens and the PC app connects to it: put the unit's
+# name and the key this shows in the app's settings ([unit] host and key). After this
+# the PC app keeps the software up to date.
 #
 # With --boot-settings it also makes the changes to the boot files that the notes
 # (10.7) call for. Without it, it only says which are missing.
@@ -28,21 +30,20 @@ HOME_DIR="${KESTREL_HOME:-/opt/kestrel}"
 BOOT_DIR="${KESTREL_BOOT_DIR:-/boot/firmware}"
 SYSTEMD_DIR="${KESTREL_SYSTEMD_DIR:-/etc/systemd/system}"
 RUN_AS="${SUDO_USER:-$(id -un)}"
-PC=""
 BUNDLE=""
 BOOT_SETTINGS=0
 START=1
 
 usage() {
-    sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
     echo
-    echo "Options: --pc ADDRESS   --user NAME   --boot-settings   --no-start"
+    echo "Options: --user NAME   --boot-settings   --no-start"
     exit "${1:-0}"
 }
 
 while [ $# -gt 0 ]; do
     case "$1" in
-        --pc) PC="$2"; shift 2 ;;
+        --pc) echo "provision.sh: --pc is no longer needed: the PC connects to the unit" >&2; exit 2 ;;
         --user) RUN_AS="$2"; shift 2 ;;
         --boot-settings) BOOT_SETTINGS=1; shift ;;
         --no-start) START=0; shift ;;
@@ -60,9 +61,6 @@ fail() { echo "kestrel: $*" >&2; exit 1; }
 [ "$(id -u)" -eq 0 ] || fail "run this with sudo"
 id "$RUN_AS" >/dev/null 2>&1 || fail "there is no user $RUN_AS (see --user)"
 [ "$RUN_AS" != root ] || fail "the daemon should not run as root: give --user NAME"
-if [ -n "$PC" ] && ! [[ "$PC" =~ ^[A-Za-z0-9._:-]+$ ]]; then
-    fail "'$PC' does not look like an address or a host name"
-fi
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 LAUNCHER="$HERE/../launcher.py"
@@ -77,20 +75,31 @@ as_user() {
 
 # --- the release -------------------------------------------------------------
 install -d -o "$RUN_AS" -g "$(id -gn "$RUN_AS")" "$HOME_DIR"
+CONFIG="$HOME_DIR/config/capture.toml"
+if [ -f "$CONFIG" ] && ! grep -q '^listen = ' "$CONFIG"; then
+    # Settings from before the PC connected to the unit (2026-12-20) no longer load.
+    # The release's defaults replace them; the old file is kept beside them.
+    mv "$CONFIG" "$CONFIG.before-pairing"
+    say "settings from an older release kept as $CONFIG.before-pairing; the new release's defaults replace them"
+fi
 BUNDLE_COPY="$(mktemp --suffix=.tar.gz)"
 trap 'rm -f "$BUNDLE_COPY"' EXIT
 cp "$BUNDLE" "$BUNDLE_COPY"
 chmod 644 "$BUNDLE_COPY"
 as_user python3 "$LAUNCHER" install "$BUNDLE_COPY" --home "$HOME_DIR"
 
-CONFIG="$HOME_DIR/config/capture.toml"
-if [ -n "$PC" ]; then
-    # The first `host = ...` line is the one under [link].
-    sed -i "0,/^host = .*/s//host = \"$PC\"/" "$CONFIG"
-    say "the PC's address in $CONFIG is now $PC"
-elif grep -q '^host = "127.0.0.1"' "$CONFIG"; then
-    say "set the PC's address: edit 'host' under [link] in $CONFIG (or run this again with --pc)"
+# The pairing key: the PC must prove that it holds it before the unit serves it.
+# Made once; running this again keeps it, so the PC need not be told again.
+if grep -q '^key = ""' "$CONFIG"; then
+    KEY="$(python3 -c 'import secrets
+a = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+print("-".join("".join(secrets.choice(a) for _ in range(4)) for _ in range(4)))')"
+    sed -i "0,/^key = \"\"/s//key = \"$KEY\"/" "$CONFIG"
+    say "made a pairing key for this unit"
 fi
+chown "$RUN_AS" "$CONFIG"
+chmod 600 "$CONFIG"  # the key is in it
+KEY="$(sed -n 's/^key = "\(.*\)"$/\1/p' "$CONFIG" | head -1)"
 
 for group in dialout plugdev; do
     if getent group "$group" >/dev/null; then usermod -aG "$group" "$RUN_AS"; fi
@@ -156,3 +165,7 @@ if [ "$changed" -eq 1 ]; then
     say "restart the Pi for the boot settings to take effect"
 fi
 say "still to do by hand: PSU_MAX_CURRENT=5000 in the EEPROM, the CPU governor, and the camera SDK (see the top of this file)"
+echo
+say "in the kestrel app on the PC, under [unit] in config/analysis.toml:"
+say "    host = \"$(hostname).local\"    (or this unit's fixed address)"
+say "    key = \"$KEY\""

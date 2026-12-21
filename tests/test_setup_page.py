@@ -50,6 +50,7 @@ class FakeService:
     def __init__(self, rig: StereoRig | None = None) -> None:
         self.rig = rig
         self.pi_connected = True
+        self.unit_address, self.unit_problem = "127.0.0.1:5378", ""
         self.pi_supports_setup = True
         self.pi_hello = messages.Hello(software_version="pi", camera_serials=["a", "b"])
         self.pi_status = messages.Status(ready=False, ball_detected=False, state="setup")
@@ -423,7 +424,7 @@ class Unit:
         self.pi_file = tmp_path / "pi" / "calibration.json"
         self.pc_file = tmp_path / "pc" / "calibration.json"
         self.cfg = cfg = AnalysisConfig()
-        cfg.service.host, cfg.service.port = "127.0.0.1", 0
+        cfg.unit.reconnect_s = 0.05
         cfg.service.shot_dir = str(tmp_path / "shots")
         cfg.setup.session_dir = str(tmp_path / "sessions")
         cfg.setup.rate_hz = 20.0
@@ -441,7 +442,7 @@ class Unit:
         )
         self.tool = self.service.setup
         self.capture = capture = CaptureConfig()
-        capture.link.reconnect_s = 0.05
+        capture.link.port = 0  # any free port: the service is told which
         capture.link.status_interval_s = 0.05
         capture.hardware.ring_seconds = 0.25
         capture.hardware.calibration_file = str(self.pi_file)
@@ -451,10 +452,13 @@ class Unit:
 
     async def __aenter__(self) -> "Unit":
         await self.viewer.start()
-        await self.service.start()
-        self.capture.link.port = self.service.port
         self._daemon = asyncio.create_task(self.daemon.run())
         self._pump = asyncio.create_task(self._step_clock())
+        await self.until(
+            lambda: self.daemon.link is not None and self.daemon.link.listening.is_set()
+        )
+        self.cfg.unit.port = self.daemon.link.port
+        await self.service.start()
         await self.until(lambda: self.service.pi_status is not None)
         return self
 

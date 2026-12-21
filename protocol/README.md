@@ -10,7 +10,17 @@ uv run python -m kestrel.protocol.export
 
 A test fails if the generated files are out of date, so a wire-format change always shows up as a diff.
 
-## Pi ↔ PC (TCP, the Pi connects to the PC)
+## Pi ↔ PC (TCP, the PC connects to the Pi)
+
+The Pi listens (port 5378) and the PC connects. Before any frame, both prove that they hold the unit's pairing key, without sending it (`src/kestrel/protocol/pairing.py`):
+
+| Step | Bytes |
+|---|---|
+| Pi → PC | `kestrel\x01` (8; the last byte is this exchange's version), then the Pi's nonce (32) |
+| PC → Pi | the PC's nonce (32), then HMAC-SHA256(key, `pc` + Pi's nonce + PC's nonce) (32) |
+| Pi → PC | HMAC-SHA256(key, `unit` + Pi's nonce + PC's nonce) (32) |
+
+The key is the one `provision.sh` showed, upper-cased, without spaces or dashes, as UTF-8. A Pi that is not convinced closes the connection without answering. Then the Pi sends `hello`, the PC answers with its own, and frames flow both ways.
 
 One frame:
 

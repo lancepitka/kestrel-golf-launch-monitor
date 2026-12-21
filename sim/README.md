@@ -24,7 +24,7 @@ Each piece of hardware gets a stand-in that the real code talks to through the s
 uv run kestrel-sim ogs-server                              # listen on 127.0.0.1:3111 and print what arrives
 uv run kestrel-sim shot --mph 150 --vla 13 --out shot.kshot   # render one shot to a bundle file
 uv run kestrel-sim shot --mode putt --speed 2.5 --hla 1 --out putt.kshot   # a putt: the ball rolls on the mat
-uv run kestrel-sim send --mph 150 --vla 13                 # render a shot and send it to kestrel-service
+uv run kestrel-sim send --mph 150 --vla 13                 # render a shot; send it once kestrel-service connects
 uv run kestrel-sim calibration --out config/calibration.json  # the simulated unit's true calibration, written directly
 uv run kestrel-sim calibration-session --out captures/calib   # the board captures, for kestrel-calibrate to solve
 uv run kestrel-sim still --at 0 0 200 50 --out captures/still # balls at rest (x y pairs, mm), for kestrel-check-ball

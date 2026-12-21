@@ -28,7 +28,7 @@ A tag `v<version>` runs `.github/workflows/release.yml`, which builds all three 
 
 ## The PC
 
-The installer puts the app in `Program Files\kestrel` for all users. It can start it at sign-in and add a Windows Firewall rule that lets the capture unit reach it on private networks.
+The installer puts the app in `Program Files\kestrel` for all users. It can start it at sign-in. It adds no firewall rule: the app connects to the capture unit, and nothing needs to connect to the app.
 
 `kestrel.exe` is `kestrel-app`: the analysis service with an icon by the clock. Its files are in `%LOCALAPPDATA%\kestrel`, which the installer and the uninstaller leave alone:
 
@@ -41,6 +41,8 @@ The installer puts the app in `Program Files\kestrel` for all users. It can star
 
 To try the app from a source tree, with no installer: `uv run --group package kestrel-app --data captures/appdata`.
 
+To connect it to a capture unit, set `[unit] host` (the unit's name, such as `kestrel.local`, or its address) and `[unit] key` (the pairing key `provision.sh` showed) in `config\analysis.toml`, then restart the app. The Setup page's health panel says where it is looking and, while it is not connected, why.
+
 To see shots with no hardware, write the simulated unit's calibration into the app's `config\` folder with `uv run kestrel-sim calibration --out "$env:LOCALAPPDATA\kestrel\config\calibration.json"`, then run `uv run kestrel-capture`. The app takes the file up without a restart.
 
 The app stops with Quit in its icon's menu. Closing the replay window does not stop it: it goes on measuring shots, and the first time its icon says so. Starting it again does not restart it either: the one that is running shows its replay window. Settings are read when it starts.
@@ -52,10 +54,10 @@ Set a Pi up once. Copy the bundle to it, then:
 ```
 mkdir kestrel-setup
 tar -xzf kestrel-pi-<version>.tar.gz -C kestrel-setup launcher.py pi
-sudo kestrel-setup/pi/provision.sh kestrel-pi-<version>.tar.gz --pc <the PC's address>
+sudo kestrel-setup/pi/provision.sh kestrel-pi-<version>.tar.gz
 ```
 
-That installs the release under `/opt/kestrel`, writes the PC's address into `/opt/kestrel/config/capture.toml` and installs the `kestrel-capture` systemd service. It says which boot settings are missing; `--boot-settings` adds them and keeps the old files as `*.before-kestrel`. Three things stay jobs done by hand: the camera maker's SDK, `PSU_MAX_CURRENT=5000` in the EEPROM, and the CPU governor.
+That installs the release under `/opt/kestrel`, makes the unit's pairing key and installs the `kestrel-capture` systemd service. At the end it shows the two lines to put under `[unit]` in the PC app's `analysis.toml`: the unit's name and its key. The unit listens on port 5378 and serves only a PC that proves it holds the key (project notes 10.8). Running it again keeps the key. Settings from a release before 2026-12-20, when the Pi still connected to the PC, are moved aside as `capture.toml.before-pairing`. It says which boot settings are missing; `--boot-settings` adds them and keeps the old files as `*.before-kestrel`. Three things stay jobs done by hand: the camera maker's SDK, `PSU_MAX_CURRENT=5000` in the EEPROM, and the CPU governor.
 
 | Under `/opt/kestrel` | Contents |
 |---|---|
@@ -82,12 +84,16 @@ Both are buttons in the Software tile of the Setup page's health panel. Neither 
 
 Tried: the automated tests in `tests/test_updates.py`, which include a real update and a failed one that is taken back; the built `kestrel.exe` measuring simulated shots; and on a real Pi 5 with no cameras or control board (2026-12-20, Python 3.13): `provision.sh --boot-settings`, the service, an update from the Setup page, and one that could not reach the PC and was taken back (project notes 10.16).
 
-Not yet: the camera SDK beside the bundle's NumPy, the cameras and the board; a Pi with Python 3.11; **the installer, which has not been compiled or run**, and with it the firewall rule, starting at sign-in and the app replacing itself; the release workflow.
+Not yet: the camera SDK beside the bundle's NumPy, the cameras and the board; a Pi with Python 3.11; **the installer, which has not been compiled or run**, and with it starting at sign-in and the app replacing itself; the release workflow.
 
 ### A Pi with no cameras yet
 
 Its service can run on a recorded shot, played again and again: one every 5 s or so, sent to the PC like a real one. Copy a recording folder (from `kestrel-capture --record` on the simulated rig) to `/opt/kestrel/captures/`, then in `/opt/kestrel/config/capture.toml` set `backend = "replay"` and, under `[replay]`, `recording = "captures/<folder>"`, `loop = true` and `lead_s = 5.0`. Restart with `sudo systemctl restart kestrel-capture`. Put `backend = "galaxy"` back once the cameras are in: until then the kestrel app on the PC passes these shots to the golf simulator.
 
-### When the Pi cannot reach the PC
+### When the PC does not connect to the unit
 
-The PC must let the Pi in on port 5378. Run from a source tree, the program listening is `python.exe`; if Windows was once told not to let it through, it has a block rule for it, and a block rule wins over an allow rule. Look under *Windows Defender Firewall > Advanced settings > Inbound Rules* for rules named after Python, and check which profile (Public or Private) the network is on. From the Pi, `timeout 5 bash -c 'echo > /dev/tcp/<the PC's address>/5378' && echo open` tells whether the port can be reached.
+The Setup page's health panel says why, and so does the app's log:
+
+- *cannot reach it*: the name does not resolve or nothing answers. Try the unit's address instead of its name, and check on the unit that the service is running (`systemctl status kestrel-capture`). From the PC, `Test-NetConnection <unit> -Port 5378` in PowerShell tells whether the port can be reached.
+- *pairing refused*: the key in `[unit] key` is not the unit's. The unit's is under `[link]` in `/opt/kestrel/config/capture.toml`; the unit's log says so too (`journalctl -u kestrel-capture`).
+- *not a kestrel capture unit*, or *software from before 2026-12-20*: something else answers on that port, or the unit's release predates pairing and must be installed again by hand with `provision.sh`.

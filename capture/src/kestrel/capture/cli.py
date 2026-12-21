@@ -17,6 +17,7 @@ from kestrel.protocol.config import ConfigError
 from . import config, launcher, record
 from .daemon import CaptureDaemon, HardwareMismatch
 from .interfaces import Hardware
+from .link import check_link
 
 log = logging.getLogger("kestrel.capture")
 
@@ -108,8 +109,8 @@ def main(argv: list[str] | None = None) -> None:
         "--record", action="store_true", help="keep the raw frames around each shot"
     )
     parser.add_argument("--calibration", help="the unit's calibration file")
-    parser.add_argument("--host", help="where kestrel-service is running")
-    parser.add_argument("--port", type=int)
+    parser.add_argument("--listen", help='address the PC connects to: "0.0.0.0" for every network')
+    parser.add_argument("--port", type=int, help="port the PC connects to (0: any free one)")
     parser.add_argument("--mode", choices=["double", "single", "putt"], help="mode to start in")
     parser.add_argument("--duration", type=float, help="stop after this many seconds and report")
     parser.add_argument("--report", type=float, default=10.0, help="seconds between counter lines")
@@ -141,10 +142,14 @@ def main(argv: list[str] | None = None) -> None:
         cfg.record.enabled = True
     if args.calibration:
         cfg.hardware.calibration_file = args.calibration
-    if args.host:
-        cfg.link.host = args.host
-    if args.port:
+    if args.listen:
+        cfg.link.listen = args.listen
+    if args.port is not None:
         cfg.link.port = args.port
+    try:
+        check_link(cfg.link)
+    except ValueError as exc:
+        raise SystemExit(f"kestrel-capture: {exc}") from exc
     if args.mode:
         cfg.modes.default = args.mode
     recording = None
