@@ -11,7 +11,7 @@ status_interval_s = 1.0
 
 [hardware]
 # "sim": the simulated rig (kestrel.sim), settings in config/sim.toml.
-# "replay": a raw recording played back (kestrel-capture --recording <folder>).
+# "replay": a raw recording played back (--recording <folder>, or [replay] below).
 # "galaxy": the Daheng cameras (through gxipy) and the control board. Written from the
 # SDK manual and not yet run against a camera.
 backend = "sim"
@@ -162,3 +162,8 @@ wait_s = 0.3                 # how long to wait for the last frames before givin
 lead_s = 0.5                 # the first frame is repeated this long: the ball lying still
 tail_s = 0.1                 # the last frame is repeated this long
 speed = 1.0                  # below 1: slower than it happened, for a slow computer
+# A Pi with no cameras yet can run its service on a recording: backend = "replay"
+# above, the recording's folder here, and loop = true for a shot every lead_s or so.
+# --recording on the command line takes the place of this.
+recording = ""
+loop = false                 # play it again and again, instead of stopping after one shot
