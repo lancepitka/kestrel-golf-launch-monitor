@@ -169,6 +169,10 @@ class ReplayConfig(Section):
     lead_s: float = 0.5  # the first frame is repeated this long: the ball lying still
     tail_s: float = 0.1  # the last frame is repeated this long
     speed: float = 1.0  # below 1: slower than it happened, for a slow computer
+    # The recording to play when none is named on the command line: lets the service on
+    # a Pi with no cameras run on one (backend = "replay").
+    recording: str = ""
+    loop: bool = False  # play it again and again, instead of stopping after one shot
 
 
 class ModeConfig(Section):

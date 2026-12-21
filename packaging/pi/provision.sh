@@ -19,8 +19,8 @@
 #   - the USB current limit in the EEPROM: PSU_MAX_CURRENT=5000, set with
 #     `sudo rpi-eeprom-config --edit`
 #
-# NOT YET RUN ON A PI. The steps under /opt/kestrel are tested in a container; the
-# systemd and boot-file steps are written from the documentation.
+# Run on a Raspberry Pi 5 with Raspberry Pi OS on Debian 13 (Python 3.13) on 2026-12-20,
+# with --boot-settings. Not yet on Bookworm (Python 3.11).
 
 set -euo pipefail
 

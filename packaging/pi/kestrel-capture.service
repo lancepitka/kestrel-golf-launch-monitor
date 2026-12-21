@@ -1,6 +1,5 @@
 # The kestrel capture daemon, run from the installed release by its launcher
 # (docs/project-notes.md 10.16). Installed by provision.sh, which fills in the user.
-# Not yet run on a Pi.
 
 [Unit]
 Description=kestrel capture daemon

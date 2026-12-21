@@ -151,10 +151,14 @@ def main(argv: list[str] | None = None) -> None:
     if cfg.hardware.backend == "replay":
         from .backends import replay
 
-        if not args.recording:
-            raise SystemExit("kestrel-capture: the replay backend needs --recording <folder>")
+        folder = args.recording or cfg.replay.recording
+        if not folder:
+            raise SystemExit(
+                "kestrel-capture: the replay backend needs --recording <folder>, "
+                "or replay.recording in the settings"
+            )
         try:
-            recording = record.load(args.recording)
+            recording = record.load(folder)
         except record.RecordingError as exc:
             raise SystemExit(f"kestrel-capture: {exc}") from exc
         calibration = replay.prepare(cfg, recording)

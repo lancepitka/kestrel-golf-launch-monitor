@@ -80,6 +80,14 @@ Both are buttons in the Software tile of the Setup page's health panel. Neither 
 
 ## What has and has not been tried
 
-Tried, without hardware: the automated tests in `tests/test_updates.py`, which include a real update and a failed one that is taken back; the real bundle on 64-bit ARM Linux in a container, set up with `provision.sh` and updated from the PC over the network; the built `kestrel.exe` measuring simulated shots.
+Tried: the automated tests in `tests/test_updates.py`, which include a real update and a failed one that is taken back; the built `kestrel.exe` measuring simulated shots; and on a real Pi 5 with no cameras or control board (2026-12-20, Python 3.13): `provision.sh --boot-settings`, the service, an update from the Setup page, and one that could not reach the PC and was taken back (project notes 10.16).
 
-Not yet: anything on a real Pi (systemd, the boot files, Python 3.13, the SDK beside the bundle's NumPy); **the installer, which has not been compiled or run**, and with it the firewall rule, starting at sign-in and the app replacing itself; the release workflow.
+Not yet: the camera SDK beside the bundle's NumPy, the cameras and the board; a Pi with Python 3.11; **the installer, which has not been compiled or run**, and with it the firewall rule, starting at sign-in and the app replacing itself; the release workflow.
+
+### A Pi with no cameras yet
+
+Its service can run on a recorded shot, played again and again: one every 5 s or so, sent to the PC like a real one. Copy a recording folder (from `kestrel-capture --record` on the simulated rig) to `/opt/kestrel/captures/`, then in `/opt/kestrel/config/capture.toml` set `backend = "replay"` and, under `[replay]`, `recording = "captures/<folder>"`, `loop = true` and `lead_s = 5.0`. Restart with `sudo systemctl restart kestrel-capture`. Put `backend = "galaxy"` back once the cameras are in: until then the kestrel app on the PC passes these shots to the golf simulator.
+
+### When the Pi cannot reach the PC
+
+The PC must let the Pi in on port 5378. Run from a source tree, the program listening is `python.exe`; if Windows was once told not to let it through, it has a block rule for it, and a block rule wins over an allow rule. Look under *Windows Defender Firewall > Advanced settings > Inbound Rules* for rules named after Python, and check which profile (Public or Private) the network is on. From the Pi, `timeout 5 bash -c 'echo > /dev/tcp/<the PC's address>/5378' && echo open` tells whether the port can be reached.
