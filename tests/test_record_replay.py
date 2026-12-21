@@ -273,7 +273,7 @@ async def test_a_frame_lost_in_the_recording_is_lost_again(recorded, tmp_path):
 def test_the_command_line_plays_a_recording(recorded, capsys, monkeypatch, tmp_path):
     _, folder, _ = recorded
     monkeypatch.chdir(tmp_path)  # no config folder here: built-in settings
-    cli.main(["--recording", str(folder), "--port", "1"])
+    cli.main(["--recording", str(folder), "--port", "0"])
     out = capsys.readouterr().out
     assert "lost 0" in out and "shots 1 (0 sent)" in out and "trigger restarts 1" in out
 
@@ -360,7 +360,7 @@ def test_the_service_plays_the_recording_its_settings_name(recorded, capsys, mon
         f'[hardware]\nbackend = "replay"\n\n[replay]\nrecording = "{folder.as_posix()}"\n',
         encoding="utf-8",
     )
-    cli.main(["--config", "unit.toml", "--port", "1"])
+    cli.main(["--config", "unit.toml", "--port", "0"])
     assert "shots 1 (0 sent)" in capsys.readouterr().out
     with pytest.raises(SystemExit, match="or replay.recording in the settings"):
         cli.main(["--backend", "replay"])
