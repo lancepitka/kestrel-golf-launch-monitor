@@ -25,7 +25,7 @@ calibration_file = "config/calibration.json"
 # header), or the COM port of a Nucleo's ST-LINK. Any pyserial URL works, such as
 # socket://127.0.0.1:5380. Not used by the simulated rig.
 controller_port = ""
-controller_baud = 460800     # proposed for the UART link; the firmware must use the same
+controller_baud = 921600     # the UART link; the firmware must use the same
 controller_timeout_s = 0.5
 
 ring_seconds = 1.0           # how much of each camera's past is kept in memory (about 340 MB each)

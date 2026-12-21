@@ -9,7 +9,7 @@ Board: 200 x 56 mm, hangs under the bar on 8 mm M3 standoffs at bar holes C (45 
 |---|---|---|---|
 | 1 | VBAT | | 3V3 |
 | 5, 6 | PF0 / PF1 | HSE OSC_IN / OSC_OUT | 8 MHz crystal, load caps to GND (per crystal CL) |
-| 7 | PG10-NRST | Reset | 100 nF to GND, SWD header, optional reset button. Proposed: drain of the PI_NRST N-FET (see Link to the Pi) |
+| 7 | PG10-NRST | Reset | 100 nF to GND, SWD header, optional reset button. ~{MCU_RST}: 10k pull-up (R11); drain of Q2, driven from Pi GPIO17 (see Link to the Pi) |
 | 9 | PA1 | COMP1_INP + ADC1_IN2 | STROBE_ISENSE: shunt top via 100 ohm, 1 nF to GND (Kelvin trace) |
 | 10 | PA2 | USART2_TX (AF7) or LPUART1_TX (AF12) | Proposed: STM_TX, 1k series to the Pi's RXD (J2 pin 10); 3-pin bench header |
 | 11 | PA3 | USART2_RX (AF7) or LPUART1_RX (AF12) | Proposed: STM_RX, 1k series from the Pi's TXD (J2 pin 8); 3-pin bench header |
@@ -30,11 +30,12 @@ Board: 200 x 56 mm, hangs under the bar on 8 mm M3 standoffs at bar holes C (45 
 | 42 | PB5 | GPIO out | Status LED (green) via 1k |
 | 43 | PB6 | TIM8_CH1 (AF5) | STROBE: to pulse limiter, then gate driver |
 | 44 | PB7 | TIM8_BKIN (AF5), spare | Optional external fault input (test pad) |
-| 45 | PB8-BOOT0 | | 10k to GND + push button to 3V3. Proposed: PI_BOOT0 through 1k (see Link to the Pi) |
+| 45 | PB8-BOOT0 | | 10k to GND + push button to 3V3. MCU_BOOT0: 1k from Pi GPIO27 (see Link to the Pi) |
 | 46 | PB9 | GPIO out | Fault LED (red) via 1k |
 | 23, 35, 47 | VSS | | GND |
 | 24, 36, 48 | VDD | | 3V3, 100 nF each at the pin, plus 4.7 uF bulk |
-| 2, 8, 12-15, 17, 18, 28, 29, 32-34, 39 | PC13, PA0, PA4-PA7, PB1, PB2, PB14, PB15, PA10, PA11, PA12, PA15 | Spare | Test pads or header. PA11/PA12 were USB until 2026-12-15. Proposed: 10k from PA10 to 3V3 (see Debug) |
+| 28 | PB14 | GPIO out | MCU_EVENT: 1k series to Pi GPIO22 (see Link to the Pi) |
+| 2, 8, 12-15, 17, 18, 29, 32-34, 39 | PC13, PA0, PA4-PA7, PB1, PB2, PB15, PA10, PA11, PA12, PA15 | Spare | Test pads or header. PA11/PA12 were USB until 2026-12-15. Proposed: 10k from PA10 to 3V3 (see Debug) |
 
 Internal (no pins): TIM1 TRGO -> TIM8 trigger (double flash, one-pulse mode, RCR = 1). TIM2 reset from TIM1 so exposure captures are relative to the trigger edge. COMP1 INM = internal DAC3_CH1 threshold (about 0.33 V = 6.5 A on the 0.05 ohm shunt). COMP1 output -> TIM8 break (BKCMP1E): hardware LED shutdown in tens of ns.
 
@@ -97,30 +98,28 @@ Per camera, a 3-pin JST-PH (or similar under 7 mm) on the board:
 ## Link to the Pi (40-pin header J2)
 Decided 2026-12-15: the board talks to the Pi over a UART on the Pi's 40-pin header, not over USB. The USB-C receptacle, its CC resistors and the USBLC6-2SC6 are gone, and PA11/PA12 are spare.
 
-As drawn in the schematic on 2026-12-15 (J2, 2x20 pin header, 2.54 mm, Raspberry Pi pinout):
-- +5V on pins 2 and 4. GND on pins 6, 9, 14, 20, 25, 30, 34 and 39.
-- The Pi's own 3V3 pins (1 and 17) are joined to each other and to nothing else. Keep them off the board's 3V3: two regulators must not share a rail.
-- Every other pin is unconnected so far.
+Changed 2026-12-21: a 16-pin ribbon to the Pi's header pins 1 to 16, and an event line added. As drawn in the schematic on 2026-12-21 (net labels `PI_TX_MCU_RX`, `PI_RX_MCU_TX`, `~{MCU_RST}`, `MCU_BOOT0`, `MCU_EVENT`):
 
-Proposed 2026-12-15, not yet drawn:
-
-| J2 pin | Pi signal | Board net | Connects to |
+| Pi pin | Pi signal | Board net | Connects to |
 |---|---|---|---|
-| 8 | GPIO14, TXD0 | STM_RX | 1k series to PA3 |
-| 10 | GPIO15, RXD0 | STM_TX | 1k series from PA2 |
-| 11 | GPIO17 | PI_BOOT0 | 1k to PB8-BOOT0 (the 10k to GND stays) |
-| 13 | GPIO27 | PI_NRST | Gate of an N-FET (e.g. AO3400A), 100k gate to GND; drain to NRST, source to GND |
+| 1 | 3V3 out | not connected | Two regulators must not share a rail |
+| 2, 4 | 5V in | +5V | The Pi's supply |
+| 6, 9, 14 | GND | GND | |
+| 8 | GPIO14, TXD0 | PI_TX_MCU_RX | 1k series to PA3 |
+| 10 | GPIO15, RXD0 | PI_RX_MCU_TX | 1k series from PA2 |
+| 11 | GPIO17 | (gate of Q2) | 100 ohm (R12) to the gate of Q2, AO3400A; 10k gate to GND (R16); drain = ~{MCU_RST}, source = GND |
+| 13 | GPIO27 | MCU_BOOT0 | 1k to PB8-BOOT0 (the 10k to GND stays) |
+| 15 | GPIO22 | MCU_EVENT | 1k series from PB14 |
 
 - PA2/PA3 because the chip's built-in bootloader listens there as USART2, so the Pi can reflash the board over the same two wires. Its other UARTs are USART1 on PA9/PA10 (PA9 is CAM2_TRIG) and USART3 on PC10/PC11 (not on the LQFP-48). Verify in ST's AN2606, current revision.
-- PI_BOOT0 high plus a pulse on PI_NRST starts the bootloader whatever the firmware is doing. PI_NRST is high for reset: while the Pi's pin is not driven (the Pi booting), the 100k keeps the FET off and the board runs.
-- GPIO17 and GPIO27 are examples: any GPIO whose default is pull-down (GPIO9 to 27) will do. Verify the defaults on the Pi 5.
-- Pi side: `dtparam=uart0=on` in config.txt, device `/dev/ttyAMA0` (to verify on the Pi).
+- MCU_BOOT0 high plus a high pulse on GPIO17 (Q2 on, ~{MCU_RST} low) starts the bootloader whatever the firmware is doing. Q2 only pulls NRST down, so it never fights the STM32's own resets; while the Pi is booting and GPIO17 is not driven, R16 keeps Q2 off and the board runs.
+- Pi side (checked on a Pi 5, 2026-12-21; `tools/pi-setup`): `dtparam=uart0=on` gives `/dev/ttyAMA0`. `gpio=17=op,dl`, `gpio=27=op,dl` and `gpio=22=ip,pd` in config.txt set the lines from power-up.
 
 ## Laser
 - J_LASER 2-pin: +5V and LASER_LOW. LASER_LOW = drain of AO3400A; source to GND; gate from PB4 via 100 ohm, 100k to GND.
 
 ## Debug
 - SWD: 6-pin 2.54 mm header matching the Nucleo CN4 (1 VDD_TARGET, 2 SWCLK, 3 GND, 4 SWDIO, 5 NRST, 6 SWO), so the Nucleo-G491RE's ST-LINK can program it (remove the Nucleo's CN2 jumpers).
-- UART: 3-pin header GND, PA2 TX, PA3 RX, on the MCU side of the 1k resistors. These are the nets of the link to the Pi (proposed), so the header is for a USB-serial cable on the bench when no Pi is fitted. Debug text goes out on SWO.
+- UART: 3-pin header GND, PA2 TX, PA3 RX, on the MCU side of the 1k resistors. These are the nets of the link to the Pi, so the header is for a USB-serial cable on the bench when no Pi is fitted. Debug text goes out on SWO.
 - BOOT0 (the button, or PI_BOOT0) with a reset starts the chip's built-in bootloader, and the board is reflashed through it over the same UART (USART2 on PA2/PA3, 8 data bits, even parity; ST AN3155) without the ST-LINK.
 - Proposed: 10k from PA10 to 3V3. PA10 is the bootloader's USART1 receive pin, and AN2606 asks that the receive pins of the interfaces not in use be held at a known level when the bootloader starts (check the current revision).

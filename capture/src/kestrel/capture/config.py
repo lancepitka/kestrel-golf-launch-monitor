@@ -32,7 +32,7 @@ class HardwareConfig(Section):
     # header), or the COM port of a Nucleo's ST-LINK. Any pyserial URL works, such as
     # socket://127.0.0.1:5380.
     controller_port: str = ""
-    controller_baud: int = 460800  # proposed for the UART link (project notes 10.5)
+    controller_baud: int = 921600  # the UART link (project notes 10.5)
     controller_timeout_s: float = 0.5
     ring_seconds: float = 1.0  # how much of each camera's past is kept in memory
     camera_timeout_s: float = 0.25

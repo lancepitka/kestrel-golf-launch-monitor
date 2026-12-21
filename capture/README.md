@@ -90,4 +90,4 @@ On the simulated rig only `strip` works (the simulated cameras deliver strips; `
 - Setup mode on real cameras: changing a camera between its strip and the full sensor (`set_region` in `backends/galaxy.py`) is written from the manual and has not been run.
 - Putting has only met a simulated ball, alone or with the simulator's putter following it.
 - Running on the Pi. The release bundle, the launcher and an update from the PC have been tried on 64-bit ARM Linux in a container, not on a Pi (project notes 10.16). The bundle does not hold the simulated rig, which needs OpenCV; to check that the Pi keeps up before the cameras are connected, use a source tree there.
-- A lost reply from the control board is not asked for again. The link is to be a bare UART (`controller_baud`, 460 800 unless changed), which has no error checking of its own.
+- A lost reply from the control board is not asked for again. The link is to be a bare UART (`controller_baud`, 921 600 unless changed), which has no error checking of its own.
