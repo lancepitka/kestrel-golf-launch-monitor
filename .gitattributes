@@ -3,3 +3,4 @@
 # puts them right, in kestrel.tools.release.)
 *.sh text eol=lf
 packaging/pi/* text eol=lf
+tools/pi-setup/* text eol=lf

@@ -152,7 +152,7 @@ class SerialLink:
     against the board's UART.
     """
 
-    def __init__(self, port: str, *, baudrate: int = 460800, wait_s: float = 0.02) -> None:
+    def __init__(self, port: str, *, baudrate: int = 921600, wait_s: float = 0.02) -> None:
         import serial  # pyserial
 
         self._port = serial.serial_for_url(port, baudrate=baudrate, timeout=wait_s)
