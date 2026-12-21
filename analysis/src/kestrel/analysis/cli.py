@@ -30,14 +30,25 @@ def service_main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="kestrel-service", description=service_main.__doc__)
     parser.add_argument("--config", help="analysis config file (default config/analysis.toml)")
     parser.add_argument("--calibration", help="calibration file (default from the config)")
-    parser.add_argument("--port", type=int, help="port to listen on for the Pi")
+    parser.add_argument(
+        "--unit",
+        metavar="HOST[:PORT]",
+        help="the capture unit to connect to (default from the config)",
+    )
+    parser.add_argument("--key", help="the capture unit's pairing key (default from the config)")
     parser.add_argument("-v", "--verbose", action="store_true", help="debug logging")
     args = parser.parse_args(argv)
     _logging(args.verbose)
 
     cfg = analysis_config.load(args.config)
-    if args.port is not None:
-        cfg.service.port = args.port
+    if args.unit:
+        host, _, port = args.unit.rpartition(":") if args.unit.count(":") == 1 else ("", "", "")
+        if host and port.isdigit():
+            cfg.unit.host, cfg.unit.port = host, int(port)
+        else:
+            cfg.unit.host = args.unit
+    if args.key is not None:
+        cfg.unit.key = args.key
     path = args.calibration or cfg.service.calibration_file
     rig = calibration = None
     try:

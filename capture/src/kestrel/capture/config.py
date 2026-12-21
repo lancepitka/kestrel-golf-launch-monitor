@@ -11,11 +11,15 @@ from kestrel.protocol.timing import TimingConfig
 
 
 class LinkConfig(Section):
-    """Where the analysis service on the golf simulator PC is."""
+    """Where the PC's analysis service finds this unit (it connects; the unit listens)."""
 
-    host: str = "127.0.0.1"
+    # The address to listen on: "0.0.0.0" for every network, or "127.0.0.1" for this
+    # computer only (the simulated rig beside the service on one PC).
+    listen: str = "127.0.0.1"
     port: int = 5378
-    reconnect_s: float = 2.0
+    # The pairing key the PC must prove it holds (kestrel.protocol.pairing). It may be
+    # empty only while listening on this computer alone.
+    key: str = ""
     status_interval_s: float = 1.0
 
 

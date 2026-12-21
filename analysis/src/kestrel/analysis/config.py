@@ -194,9 +194,24 @@ class SpinConfig(Section):
     agree_fraction: float = 0.06
 
 
+class UnitConfig(Section):
+    """The capture unit. This PC connects to it; the unit listens (project notes 10.8)."""
+
+    host: str = "127.0.0.1"  # its name or address on the network
+    port: int = 5378
+    key: str = ""  # its pairing key, which provision.sh showed when the unit was set up
+    reconnect_s: float = 2.0
+    # A unit not heard from for this long is taken to be gone, and connected to again.
+    # It reports several times a second, so this only matters if it lost power or the
+    # network went: the connection would otherwise look open for minutes.
+    silence_s: float = 10.0
+
+
 class ServiceConfig(Section):
-    host: str = "0.0.0.0"
-    port: int = 5378  # the Pi connects here
+    # No longer used: the service listened here when the unit connected to it (before
+    # 2026-12-20). Kept so that a settings file from then still loads.
+    host: str | None = None
+    port: int | None = None
     calibration_file: str = "config/calibration.json"
     shot_dir: str = "captures/shots"
     save_shots: bool = True
@@ -332,6 +347,7 @@ class UpdateConfig(Section):
 
 class AnalysisConfig(Section):
     service: ServiceConfig = msgspec.field(default_factory=ServiceConfig)
+    unit: UnitConfig = msgspec.field(default_factory=UnitConfig)
     viewer: ViewerConfig = msgspec.field(default_factory=ViewerConfig)
     setup: SetupConfig = msgspec.field(default_factory=SetupConfig)
     update: UpdateConfig = msgspec.field(default_factory=UpdateConfig)

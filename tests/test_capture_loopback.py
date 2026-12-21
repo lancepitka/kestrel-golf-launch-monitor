@@ -51,13 +51,12 @@ def launch(speed: float, vla: float = 12.0, hla: float = 0.0) -> BallLaunch:
 class Loop:
     """The capture daemon running against a simulated rig on a stepped clock."""
 
-    def __init__(self, sim, *, port: int = 1, mode: str = "double", **overrides) -> None:
+    def __init__(self, sim, *, mode: str = "double", **overrides) -> None:
         self.sim = sim
         self.hardware = open_hardware(sim.cfg, clock=ManualClock(), sim=sim)
         self.world = self.hardware.world
         cfg = CaptureConfig()
-        cfg.link.port = port  # port 1: nothing listens, so the daemon runs without a PC
-        cfg.link.reconnect_s = 0.05
+        cfg.link.port = 0  # any free port; until a PC connects, the daemon runs without one
         cfg.link.status_interval_s = 0.05
         cfg.hardware.ring_seconds = 0.25
         cfg.modes.default = mode
@@ -346,8 +345,7 @@ async def test_the_whole_chain_from_mat_to_simulator(sim, tmp_path):
     ogs = FakeOpenGolfSim(port=0, club=("Pitching Wedge", "PW"))
     await ogs.start()
     cfg = AnalysisConfig()
-    cfg.service.host = "127.0.0.1"
-    cfg.service.port = 0
+    cfg.unit.reconnect_s = 0.05
     cfg.service.shot_dir = str(tmp_path / "shots")
     cfg.sinks.opengolfsim.port = ogs.port
     cfg.sinks.opengolfsim.reconnect_s = 0.1
@@ -361,10 +359,12 @@ async def test_the_whole_chain_from_mat_to_simulator(sim, tmp_path):
         on_result=lambda result, bundle: results.append(result),
         viewer=viewer,
     )
-    await service.start()
     try:
-        async with Loop(sim, port=service.port) as loop:
+        async with Loop(sim) as loop:
             daemon, world = loop.daemon, loop.world
+            await daemon.link.listening.wait()
+            cfg.unit.port = daemon.link.port  # the PC connects to the unit
+            await service.start()
             # The simulator has a wedge selected, so the daemon is told to use one flash.
             await loop.until(lambda: daemon.mode == "single" and world.run.running)
             assert daemon.link.peer.calibration_id == sim.truth.calibration_id

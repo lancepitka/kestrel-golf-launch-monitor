@@ -14,9 +14,8 @@ from kestrel.calibration.config import BoardConfig
 from kestrel.capture.config import CaptureConfig
 from kestrel.capture.daemon import CaptureDaemon
 from kestrel.capture.monitor import ShotCaptured
-from kestrel.protocol import calibfile, framing, messages
+from kestrel.protocol import calibfile, framing, messages, pairing
 from kestrel.protocol.result import BallLaunch
-from kestrel.protocol.servers import close_server
 from kestrel.sim.backend import open_hardware
 from kestrel.sim.world import ManualClock
 
@@ -40,18 +39,20 @@ class FakePc:
         self.stills: list[tuple[messages.Still, bytes]] = []
         self.shots: list[messages.Shot] = []
         self._writer: asyncio.StreamWriter | None = None
-        self._writers: set[asyncio.StreamWriter] = set()
-        self._server: asyncio.Server | None = None
+        self._task: asyncio.Task | None = None
 
-    async def start(self) -> int:
-        self._server = await asyncio.start_server(self._serve, "127.0.0.1", 0)
-        return self._server.sockets[0].getsockname()[1]
+    async def connect(self, port: int) -> None:
+        """Connect to the daemon, as the service does, and serve it in the background."""
+        reader, writer = await asyncio.open_connection("127.0.0.1", port)
+        await pairing.answer(reader, writer, "")
+        self._task = asyncio.create_task(self._serve(reader, writer))
 
     async def stop(self) -> None:
-        await close_server(self._server, self._writers)
+        if self._task is not None:
+            self._task.cancel()
+            await asyncio.gather(self._task, return_exceptions=True)
 
     async def _serve(self, reader, writer) -> None:
-        self._writers.add(writer)
         try:
             hello, _ = await framing.read_frame(reader)
             assert isinstance(hello, messages.Hello)
@@ -77,8 +78,7 @@ class FakePc:
         except (asyncio.IncompleteReadError, ConnectionError):
             pass
         finally:
-            self._writers.discard(writer)
-            writer.close()  # or the server would wait for this connection for ever
+            writer.close()
 
     @property
     def status(self) -> messages.Status | None:
@@ -106,7 +106,6 @@ class Rig:
         self.world = self.hardware.world
         self.pc = FakePc(sim.truth.calibration_id)
         self.cfg = cfg = CaptureConfig()
-        cfg.link.reconnect_s = 0.05
         cfg.link.status_interval_s = 0.05
         cfg.hardware.ring_seconds = 0.25
         cfg.hardware.calibration_file = str(tmp_path / "unit" / "calibration.json")
@@ -115,7 +114,7 @@ class Rig:
         self.events: list = []
 
     async def __aenter__(self) -> "Rig":
-        self.cfg.link.port = await self.pc.start()
+        self.cfg.link.port = 0
         self.daemon = CaptureDaemon(
             self.cfg,
             self.hardware,
@@ -124,6 +123,10 @@ class Rig:
         )
         self.daemon.on_event = self.events.append
         self._task = asyncio.create_task(self.daemon.run())
+        await self.until(
+            lambda: self.daemon.link is not None and self.daemon.link.listening.is_set()
+        )
+        await self.pc.connect(self.daemon.link.port)
         await self.until(lambda: self.pc.status is not None)
         return self
 

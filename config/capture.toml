@@ -3,10 +3,14 @@
 # The brightness thresholds were tuned on simulated frames. Check them on real ones.
 
 [link]
-# The analysis service on the golf simulator PC. On the Pi, put the PC's address here.
-host = "127.0.0.1"
+# The analysis service on the golf simulator PC connects here; this unit listens.
+# "127.0.0.1": this computer only (the simulated rig beside the service on one PC).
+# "0.0.0.0": every network, as on the Pi, where a pairing key is then required.
+listen = "127.0.0.1"
 port = 5378
-reconnect_s = 2.0
+# The PC must prove that it holds this key before it is served (provision.sh makes
+# one and shows it; type it into the PC's settings as [unit] key).
+key = ""
 status_interval_s = 1.0
 
 [hardware]

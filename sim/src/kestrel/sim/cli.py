@@ -81,12 +81,15 @@ def _send(args: argparse.Namespace) -> None:
     async def go() -> None:
         sim, bundle = _render(args, args.seed)
         pi = FakePi(
-            args.host,
-            args.port,
             serials=[cam.serial for cam in sim.truth.cameras],
             calibration_id=sim.truth.calibration_id,
+            listen=args.listen,
+            port=args.port,
+            key=args.key,
         )
-        hello = await pi.connect()
+        await pi.start()
+        print(f"waiting on {args.listen}:{pi.port} for kestrel-service to connect")
+        hello = await pi.connect(args.wait)
         print(f"connected to the analysis service (calibration '{hello.calibration_id}')")
         await pi.send_status(ready=True, mode=args.mode)
         for index in range(args.count):
@@ -100,10 +103,15 @@ def _send(args: argparse.Namespace) -> None:
 
     try:
         asyncio.run(go())
+    except TimeoutError as exc:
+        raise SystemExit(
+            f"kestrel-sim send: kestrel-service did not connect within {args.wait:.0f} s. "
+            f"Is it running, and looking for the unit at {args.listen}:{args.port}?"
+        ) from exc
     except OSError as exc:
         raise SystemExit(
-            f"kestrel-sim send: could not reach the analysis service at "
-            f"{args.host}:{args.port} ({exc}). Is kestrel-service running?"
+            f"kestrel-sim send: cannot listen on {args.listen}:{args.port} ({exc}). "
+            "Is kestrel-capture running there already?"
         ) from exc
 
 
@@ -218,11 +226,21 @@ def main(argv: list[str] | None = None) -> None:
     shot.set_defaults(func=_shot)
 
     send = sub.add_parser(
-        "send", help="render shots and send them to the analysis service, as the Pi would"
+        "send",
+        help="render shots and send them to the analysis service, as the Pi would "
+        "(it listens like the Pi, and the service connects to it)",
     )
     shot_options(send)
-    send.add_argument("--host", default="127.0.0.1", help="where kestrel-service is running")
+    send.add_argument(
+        "--listen", default="127.0.0.1", help="address kestrel-service connects to, as the Pi's"
+    )
     send.add_argument("--port", type=int, default=5378)
+    send.add_argument(
+        "--key", default="", help="pairing key ([unit] key in the service's settings)"
+    )
+    send.add_argument(
+        "--wait", type=float, default=30.0, help="seconds to wait for kestrel-service to connect"
+    )
     send.add_argument("--count", type=int, default=1, help="number of shots (seed goes up by one)")
     send.add_argument("--interval", type=float, default=3.0, help="seconds between shots")
     send.add_argument(

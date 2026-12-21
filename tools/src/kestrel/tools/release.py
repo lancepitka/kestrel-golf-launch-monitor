@@ -78,8 +78,10 @@ def python_tag(version: str) -> str:
 
 
 def pi_config(text: str) -> str:
-    """config/capture.toml as a new Pi should have it: the real cameras and the UART."""
+    """config/capture.toml as a new Pi should have it: the real cameras and the UART, and
+    open to the network (provision.sh puts in the pairing key that this then needs)."""
     for old, new in (
+        ('listen = "127.0.0.1"\n', 'listen = "0.0.0.0"\n'),
         ('backend = "sim"\n', 'backend = "galaxy"\n'),
         ('controller_port = ""\n', 'controller_port = "/dev/ttyAMA0"\n'),
     ):

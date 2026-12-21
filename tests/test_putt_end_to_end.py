@@ -174,8 +174,7 @@ def scenario(test):
 
 class Running:
     def __init__(self, cfg, hardware, calibration) -> None:
-        cfg.link.port = 1  # nothing listens: the daemon runs without a PC
-        cfg.link.reconnect_s = 0.05
+        cfg.link.port = 0  # any free port; no PC connects, so the daemon runs without one
         cfg.link.status_interval_s = 0.05
         self.hardware = hardware
         self.daemon = CaptureDaemon(cfg, hardware, calibration, shot_prefix="putt")

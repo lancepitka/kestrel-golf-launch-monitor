@@ -17,7 +17,6 @@
   #define AppVersion "0.0.0"
 #endif
 #define Repo "https://github.com/lancepitka/kestrel-golf-launch-monitor"
-#define FirewallRule "kestrel (capture unit link)"
 
 [Setup]
 AppId={{E3E3300B-8711-42A9-B23E-EA8F6085DE60}
@@ -50,7 +49,6 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "startup"; Description: "Start kestrel when someone signs in to Windows"
-Name: "firewall"; Description: "Let the capture unit reach kestrel through Windows Firewall (private networks)"
 
 [InstallDelete]
 ; Nothing of the release before may stay behind to be loaded by this one.
@@ -65,14 +63,9 @@ Name: "{group}\kestrel"; Filename: "{app}\kestrel.exe"
 Name: "{commonstartup}\kestrel"; Filename: "{app}\kestrel.exe"; Tasks: startup
 
 [Run]
-; The capture unit connects to this program (TCP 5378 unless the settings say otherwise).
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""{#FirewallRule}"""; Flags: runhidden; Tasks: firewall
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""{#FirewallRule}"" dir=in action=allow protocol=TCP program=""{app}\kestrel.exe"" profile=private,domain"; Flags: runhidden; Tasks: firewall
+; No firewall rule: kestrel connects out to the capture unit, and nothing connects in.
 ; Also after a silent update, so that the app comes back by itself.
 Filename: "{app}\kestrel.exe"; Description: "Start kestrel"; Flags: nowait postinstall runasoriginaluser
-
-[UninstallRun]
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""{#FirewallRule}"""; Flags: runhidden; RunOnceId: "kestrel-firewall"
 
 [Code]
 const

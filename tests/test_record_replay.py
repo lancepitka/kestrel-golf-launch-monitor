@@ -40,8 +40,7 @@ class Running:
     """A capture daemon running until the block ends. Nothing listens for its shots."""
 
     def __init__(self, cfg, hardware, calibration) -> None:
-        cfg.link.port = 1
-        cfg.link.reconnect_s = 0.05
+        cfg.link.port = 0  # any free port: no PC connects
         cfg.link.status_interval_s = 0.05
         self.hardware = hardware
         self.daemon = CaptureDaemon(cfg, hardware, calibration, shot_prefix="rec")

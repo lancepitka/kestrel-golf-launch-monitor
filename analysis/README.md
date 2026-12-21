@@ -24,7 +24,7 @@ Nothing here has seen a real camera frame yet. Accuracy figures in the project n
 ## Commands
 
 ```
-uv run kestrel-service                    # listen for the Pi on port 5378 until Ctrl+C; opens the replay window
+uv run kestrel-service                    # connect to the Pi ([unit] in the config) until Ctrl+C; opens the replay window
 uv run kestrel-analyse shot.kshot         # measure one saved shot bundle
 uv run kestrel-analyse shot.kshot --send  # ...and send the result to OpenGolfSim
 uv run --group package kestrel-app --data captures/appdata   # the installed app, from a source tree
@@ -100,7 +100,7 @@ In three terminals:
 ```
 uv run kestrel-sim ogs-server                         # stand-in for OpenGolfSim (skip if the real app is running)
 uv run kestrel-service
-uv run kestrel-sim send --mph 150 --vla 13 --hla -2   # stand-in for the Pi: renders a shot and sends it
+uv run kestrel-sim send --mph 150 --vla 13 --hla -2   # stand-in for the Pi: waits for the service, then sends a shot
 # or: uv run kestrel-capture                          # the real capture daemon on simulated cameras, a shot every 6 s
 ```
 

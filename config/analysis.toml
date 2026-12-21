@@ -151,13 +151,21 @@ heartbeat_s = 5.0
 connect_timeout_s = 3.0
 reconnect_s = 2.0
 
-[service]
-# Where the capture daemon on the Pi connects. 0.0.0.0 listens on every network
-# interface; once the direct link to the Pi has a fixed address, put that address
-# here so nothing else on the network can reach the port.
-host = "0.0.0.0"
+[unit]
+# The capture unit (the Pi). This PC connects to it, so the PC's firewall needs no
+# opening. `host` is its name or address on the network: the name it was given when
+# its SD card was written, such as "kestrel.local", or a fixed address. 127.0.0.1 is
+# kestrel-capture on this PC, with the simulated rig.
+host = "127.0.0.1"
 port = 5378
+# The pairing key that provision.sh showed when the unit was set up (it is also in
+# /opt/kestrel/config/capture.toml on the unit). Case, spaces and dashes do not matter.
+# Without it the unit refuses this PC. Empty for kestrel-capture on this PC.
+key = ""
+reconnect_s = 2.0
+silence_s = 10.0         # a unit not heard from for this long is connected to again
 
+[service]
 # The unit's calibration (calibration/ writes it; for a simulated rig:
 # `uv run kestrel-sim calibration --out config/calibration.json`). Not in git.
 calibration_file = "config/calibration.json"
