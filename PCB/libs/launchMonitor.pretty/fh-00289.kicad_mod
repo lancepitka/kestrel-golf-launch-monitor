@@ -2066,7 +2066,7 @@
 		(uuid "17e5d217-47b6-4b7a-a1b9-62b011866329")
 	)
 	(embedded_fonts no)
-	(model "C:/Users/lance/OneDrive/Documents/LanceGitRepos/kestral-golf-launch-monitor/PCB/libs/3dModels/fh-00289.step"
+	(model "${KIPRJMOD}/../libs/3dModels/fh-00289.step"
 		(offset
 			(xyz 0 0 0)
 		)
