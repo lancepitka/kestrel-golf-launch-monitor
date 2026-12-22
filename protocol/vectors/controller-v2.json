@@ -1,5 +1,5 @@
 {
-  "protocol_version": 1,
+  "protocol_version": 2,
   "description": "raw_hex is type | payload | CRC-16/CCITT-FALSE (little-endian). wire_hex is COBS(raw) followed by the 0x00 delimiter.",
   "vectors": [
     {
@@ -71,26 +71,6 @@
       "wire_hex": "0406368100"
     },
     {
-      "name": "laser_on",
-      "message": "Laser",
-      "type": "0x07",
-      "fields": {
-        "on": 1
-      },
-      "raw_hex": "0701b994",
-      "wire_hex": "050701b99400"
-    },
-    {
-      "name": "laser_off",
-      "message": "Laser",
-      "type": "0x07",
-      "fields": {
-        "on": 0
-      },
-      "raw_hex": "07009884",
-      "wire_hex": "020703988400"
-    },
-    {
       "name": "clear_fault",
       "message": "ClearFault",
       "type": "0x08",
@@ -103,13 +83,13 @@
       "message": "Pong",
       "type": "0x81",
       "fields": {
-        "protocol_version": 1,
+        "protocol_version": 2,
         "fw_major": 0,
         "fw_minor": 1,
         "fw_patch": 0
       },
-      "raw_hex": "810100010008dc",
-      "wire_hex": "03810102010308dc00"
+      "raw_hex": "8102000100d447",
+      "wire_hex": "038102020103d44700"
     },
     {
       "name": "status_running",
@@ -122,11 +102,10 @@
         "power_good": 1,
         "fault_flags": 0,
         "temperature_dc": 312,
-        "frame_counter": 123456,
-        "laser": 0
+        "frame_counter": 123456
       },
-      "raw_hex": "8202f25dea13010000380140e2010000db3f",
-      "wire_hex": "088202f25dea13010106380140e2010103db3f00"
+      "raw_hex": "8202f25dea13010000380140e2010098b0",
+      "wire_hex": "088202f25dea13010106380140e2010398b000"
     },
     {
       "name": "status_fault_cold",
@@ -139,11 +118,10 @@
         "power_good": 0,
         "fault_flags": 3,
         "temperature_dc": -55,
-        "frame_counter": 0,
-        "laser": 1
+        "frame_counter": 0
       },
-      "raw_hex": "8203ec450000000300c9ff0000000001ea18",
-      "wire_hex": "058203ec450101020303c9ff0101010401ea1800"
+      "raw_hex": "8203ec450000000300c9ff00000000ada1",
+      "wire_hex": "058203ec450101020303c9ff01010103ada100"
     },
     {
       "name": "ack_ok",

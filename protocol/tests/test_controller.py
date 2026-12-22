@@ -72,12 +72,12 @@ def test_golden_vectors_match_the_codec():
 
 
 def test_decoder_handles_split_and_joined_packets():
-    stream = c.encode(c.Ping()) + c.encode(c.Laser(on=1)) + c.encode(c.Stop())
+    stream = c.encode(c.Ping()) + c.encode(c.Arm()) + c.encode(c.Stop())
     decoder = c.PacketDecoder()
     out = []
     for i in range(len(stream)):
         out += decoder.feed(stream[i : i + 1])
-    assert out == [c.Ping(), c.Laser(on=1), c.Stop()]
+    assert out == [c.Ping(), c.Arm(), c.Stop()]
     assert decoder.errors == 0
 
 

@@ -3,31 +3,37 @@
 The Raspberry Pi 5's end of the link to kestrel's STM32G431 control board:
 
 - **`setup.sh`** sets up the boot settings, packages and groups.
-- **`kestrel-mcu`** resets the board, starts its bootloader, flashes it, watches the link and tests the UART.
+- **`kestrel-mcu`** resets the board, starts its bootloader, flashes it, watches the link and tests the UART. It also switches the laser and sets the red and green LED strips, which the Pi drives itself.
 
-Both work with no board connected, except `flash` and `monitor`, which need one to be useful.
+Both work with no board connected, except `flash` and `monitor`, which need one to be useful. `laser` and `led` run without a board but light nothing.
 
 This is separate from `packaging/pi/provision.sh`, which installs the capture software. The two share `dtparam=uart0=on`, `usb_max_current_enable=1` and `usbcore.usbfs_memory_mb=1000`, and each adds only what is missing.
 
 ## Safety
 
-- **Never plug a USB-C supply into the Pi while the ribbon is connected.** The board feeds the Pi through header pins 2 and 4, and two supplies must not meet.
-- **Check the ribbon's pin-1 stripe on the Pi's header every time.** The header has no shroud, so the ribbon goes on either way round, or one row off.
+- **Never plug a USB-C supply into the Pi while the board is fitted.** The board feeds the Pi through header pins 2 and 4, and two supplies must not meet.
+- **Check that the board's socket sits on all 40 of the Pi's pins.** A socket pushed on one row off puts 5 V and the signals on the wrong pins.
+- **The laser is Class 2:** `kestrel-mcu laser on` turns it on. Don't look into it.
 
 ## Wiring
 
-A 16-pin ribbon on the Pi's 40-pin header, pins 1 to 16. All signals are 3.3 V logic. The UART, BOOT0 and event lines have 1k in series on the board.
+The board plugs onto the Pi's 40-pin header with a 2 x 20 socket, J2 (changed 2026-12-22 from a 16-pin ribbon on pins 1 to 16). All signals are 3.3 V logic. The UART, BOOT0 and event lines have 1k in series on the board; each FET gate has 100 Ω in series and 10k to ground. Reference designators are the schematic's on 2026-12-22.
 
 | Pi pin | Pi signal | Direction | Board end | Notes |
 |---|---|---|---|---|
-| 1 | 3.3 V out | not connected | | Two regulators must not share a rail |
+| 1, 17 | 3.3 V out | not connected | | Two regulators must not share a rail |
 | 2, 4 | 5 V in | board → Pi | +5V | The Pi's supply |
-| 6, 9, 14 | GND | | GND | |
-| 8 | GPIO14, TXD0 | Pi → board | PA3, USART2 RX | 1k series |
-| 10 | GPIO15, RXD0 | board → Pi | PA2, USART2 TX | 1k series |
-| 11 | GPIO17 | Pi → board | Gate of Q2 (AO3400A), whose drain is NRST | 100 Ω series (R12), 10k gate pull-down (R16), 10k pull-up on NRST (R11). GPIO17 **high** = reset |
-| 13 | GPIO27 | Pi → board | BOOT0 (PB8) | 1k series; 10k pull-down on the board. High during a reset starts ST's bootloader |
-| 15 | GPIO22 | board → Pi | PB14 | 1k series. Events from the firmware ("armed", "shot") as rising edges |
+| 6, 9, 14, 20, 25, 30, 34, 39 | GND | | GND | |
+| 8 | GPIO14, TXD0 | Pi → board | PA3, USART2 RX | 1k series (R16) |
+| 10 | GPIO15, RXD0 | board → Pi | PA2, USART2 TX | 1k series (R17) |
+| 11 | GPIO17 | Pi → board | Gate of Q1 (AO3422), whose drain is NRST | 100 Ω (R18), 10k gate pull-down (R13), 10k pull-up on NRST (R2). GPIO17 **high** = reset |
+| 13 | GPIO27 | Pi → board | BOOT0 (PB8) | 1k series (R20); 10k pull-down on the board (R1). High during a reset starts ST's bootloader |
+| 15 | GPIO22 | board → Pi | PB14 | 1k series (R19). Events from the firmware ("armed", "shot") as rising edges |
+| 32 | GPIO12, PWM0 channel 0 | Pi → board | Red strip: Q4 → J3 pin 2; red LED D2 through Q2 | 100 Ω to each gate (R23, R11), 10k pull-downs (R24, R12) |
+| 33 | GPIO13, PWM0 channel 1 | Pi → board | Green strip: Q5 → J3 pin 3; green LED D5 through Q3 | 100 Ω to each gate (R26, R22), 10k pull-downs (R28, R21) |
+| 40 | GPIO21 | Pi → board | Laser: Q6 → J4 pin 2 (pin 1 is +5V) | 100 Ω (R31), 10k pull-down (R32). High = laser on |
+
+The other header pins are not connected. The strips' supply, J3 pin 1, is +24V through R29; R27 (+5V) and R25 (+3.3V) are unfitted alternatives. The strip and laser FETs are AO3422s (55 V), low-side switches.
 
 The application link runs at 921 600 baud, 8N1. ST's bootloader uses the same two wires at 115 200 baud, 8E1.
 
@@ -54,6 +60,11 @@ The first run keeps the original boot files as `config.txt.before-pi-setup` and 
 | `gpio=17=op,dl` | Reset FET's gate: driven low from power-up, so the board runs. If it were ever left high, the board would be held in reset |
 | `gpio=27=op,dl` | BOOT0 line: driven low from power-up, so the board always starts its firmware when the Pi starts |
 | `gpio=22=ip,pd` | Event line: an input, pulled down, so it reads low while the firmware is not running |
+| `gpio=12=op,dl`, `gpio=13=op,dl` | Red and green strips: low from power-up. Once Linux starts, the overlay below hands the pins to the PWM, still low until `kestrel-mcu led` sets a brightness |
+| `gpio=21=op,dl` | Laser: off from power-up |
+| `dtoverlay=pwm-2chan,pin=12,func=4,pin2=13,func2=4` | The RP1's hardware PWM on GPIO12 (channel 0) and GPIO13 (channel 1). It appears as `/sys/class/pwm/pwmchipN`, device `1f00098000.pwm`. N changes with how the overlay was loaded (0 when it comes from config.txt, 1 when it was loaded after the fan's chip), so the tool finds it by the device |
+
+Load `pwm-2chan` only from config.txt. Removing it while the Pi runs (`sudo dtoverlay -r pwm-2chan`) crashed the kernel on a Pi 5 on 2026-12-22, and the Pi needed a restart. A `dtoverlay=pwm-2chan` line already in config.txt with other pins is replaced; other `dtoverlay` lines are left alone.
 
 `/boot/firmware/cmdline.txt`, which must stay one line: `usbcore.usbfs_memory_mb=1000` gives the two cameras' USB transfers room (the default is 16 MB).
 
@@ -90,11 +101,16 @@ kestrel-mcu flash FILE       bootloader, then stm32flash writes, verifies and st
                              (.bin or .hex), then run. Exit code nonzero on any failure
 kestrel-mcu monitor          UART bytes as hex, and GPIO22 rising edges, with times
 kestrel-mcu loopback         the UART test below
+kestrel-mcu laser on|off     GPIO21 high or low. It stays so after the program ends. Stop the
+                             capture service first: while it runs, it holds GPIO21 and the strips
+kestrel-mcu led red|green PERCENT [--hz 1000]
+                             the strip's brightness, 0 to 100 %, by hardware PWM at 1 kHz.
+                             It keeps running after the program ends; 0 % leaves it off
 ```
 
-Options: `--port` (default `/dev/ttyAMA0`), and `--baud` for `monitor` and `loopback` (default 921 600).
+Options: `--port` (default `/dev/ttyAMA0`), and `--baud` for `monitor` and `loopback` (default 921 600). `laser` and `led` need no sudo: the `gpio` group may use both, though a PWM channel's files reach the group a moment after it is first used, and `led` waits for that.
 
-- **Finding the lines:** they are found by name (`GPIO17`, `GPIO27`, `GPIO22`) on whichever GPIO chip has them. On a Pi 5 that is the RP1's `gpiochip0`; `/dev/gpiochip4` is a link to the same chip.
+- **Finding the lines:** they are found by name (`GPIO17`, `GPIO27`, `GPIO22`, `GPIO21`) on whichever GPIO chip has them. On a Pi 5 that is the RP1's `gpiochip0`; `/dev/gpiochip4` is a link to the same chip.
 - **Lines keep their state:** a line stays as `kestrel-mcu` left it after the program ends. That is what keeps BOOT0 high between `bootloader` and `run`. libgpiod does not promise this, but it was checked on a Pi 5 on 2026-12-21.
 - **A busy port:** `flash`, `monitor` and `loopback` refuse to start if another process has the UART open. If the capture service has it, stop the service first with `sudo systemctl stop kestrel-capture`.
 
@@ -106,7 +122,7 @@ kestrel-mcu flash kestrel-firmware.bin
 sudo systemctl start kestrel-capture
 ```
 
-If `stm32flash` fails, the board is left in its bootloader. That's safe: the bootloader drives none of the strobe, laser or camera lines. Run the same `flash` again. The ROM bootloader cannot be erased, so a failed or interrupted flash can always be redone this way, provided the firmware never changes the boot option bytes (nSWBOOT0, BOOT_LOCK).
+If `stm32flash` fails, the board is left in its bootloader. That's safe: the bootloader drives neither the strobe nor the camera lines, and R30 holds the strobe driver's input low while PB6 floats. The laser and the strips belong to the Pi, so a flash doesn't touch them. Run the same `flash` again. The ROM bootloader cannot be erased, so a failed or interrupted flash can always be redone this way, provided the firmware never changes the boot option bytes (nSWBOOT0, BOOT_LOCK).
 
 To flash by hand:
 
@@ -118,7 +134,7 @@ kestrel-mcu run
 
 ### Testing the UART with no board
 
-With the board's ribbon **unplugged**, put a jumper from pin 8 (TXD) to pin 10 (RXD), then:
+With the board **off the Pi**, put a jumper from pin 8 (TXD) to pin 10 (RXD), then:
 
 ```
 kestrel-mcu loopback               # 64 KiB of random bytes at 921 600 baud
@@ -135,10 +151,14 @@ It passes if every byte comes back unchanged, and exits 1 otherwise.
 - that GPIO17 always ends low, so the board is not left in reset, even if `reset` is interrupted;
 - that a failed flash leaves the board in its bootloader;
 - the line lookup;
-- the loopback test's verdicts.
+- the loopback test's verdicts;
+- that `laser` drives GPIO21 only, and that `led` finds the RP1's PWM chip by its device, exports a channel when needed, and writes the period and duty in a safe order.
 
 ## Not yet checked
 
-- Everything with a board connected: the reset pulse, the bootloader starting, `flash`, `monitor` seeing real bytes and events.
+- Everything with a board connected: the reset pulse, the bootloader starting, `flash`, `monitor` seeing real bytes and events, and the laser and strips lighting.
 - The Pi's bootloader log is off (`BOOT_UART=0`), so whether it would have reached GPIO14 no longer matters.
-- The loopback test, until the jumper is fitted.
+
+Checked on the Pi with no board:
+- 2026-12-21: the loopback test passed with the jumper fitted.
+- 2026-12-22: `setup.sh --verify` passed every check with the PWM overlay and the GPIO12, 13 and 21 lines. As the `lance` user, without sudo, `led red 25` read GPIO12 high in 103 of 400 samples, and `led green 75 --hz 2000` read GPIO13 high in 312 of 400. `laser on` and `laser off` set GPIO21 high and low.

@@ -220,7 +220,6 @@ class ReplayBoard:
                 fault_flags=wire.Fault.NONE,
                 temperature_dc=250,
                 frame_counter=self._player.state()[1],
-                laser=0,
             )
         if isinstance(msg, wire.Start):
             self._player.start()

@@ -61,9 +61,7 @@ def test_ping_and_status_of_an_idle_board(rig):
     status = rig.client.status()
     assert status.state is wire.State.IDLE and status.fault_flags == wire.Fault.NONE
     assert 23_900 <= status.vin_mv <= 24_100 and 4_950 <= status.v5_mv <= 5_050
-    assert status.power_good == 1 and status.frame_counter == 0 and status.laser == 0
-    rig.client.laser(True)
-    assert rig.client.status().laser == 1
+    assert status.power_good == 1 and status.frame_counter == 0
 
 
 def test_the_trigger_train_starts_stopped_armed_and_counts_from_zero(rig):

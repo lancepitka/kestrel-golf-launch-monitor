@@ -18,6 +18,8 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 CONFIG="$BOOT_DIR/config.txt"
 CMDLINE="$BOOT_DIR/cmdline.txt"
 RP1_UART0="1f00030000.serial"  # the RP1 UART on GPIO14/15 (device tree alias uart0)
+RP1_PWM0="1f00098000.pwm"      # the RP1 PWM on GPIO12/13 (the fan has another, 1f0009c000)
+PWM_OVERLAY="dtoverlay=pwm-2chan,pin=12,func=4,pin2=13,func2=4"
 
 CONFIG_LINES=(
     "dtparam=uart0=on"         # UART0 on GPIO14/15 (pins 8, 10): /dev/ttyAMA0
@@ -25,6 +27,10 @@ CONFIG_LINES=(
     "gpio=17=op,dl"            # the reset FET's gate: driven low from power-up, so the board runs
     "gpio=27=op,dl"            # BOOT0: driven low from power-up, so the firmware runs
     "gpio=22=ip,pd"            # the board's event line: an input, pulled down
+    "gpio=12=op,dl"            # red LED strip: low from power-up until the PWM takes over
+    "gpio=13=op,dl"            # green LED strip: the same
+    "gpio=21=op,dl"            # the laser: off from power-up
+    "$PWM_OVERLAY"             # hardware PWM on GPIO12/13 for the strips (never dtoverlay -r it)
 )
 CMDLINE_WORD="usbcore.usbfs_memory_mb=1000"
 EEPROM_SETTINGS=(
@@ -55,11 +61,28 @@ in_scope() {  # FILE LINE
         s && $0 == want { found = 1 } END { exit !found }' "$1"
 }
 
-# True if a line setting KEY is in force on a Pi 5; with "print", prints it.
-in_scope_key() {  # FILE KEY [print]
-    awk -v key="$2=" -v show="${3:-}" 'BEGIN { s = 1 } /^\[.*\]/ { s = ($0 == "[all]" || $0 == "[pi5]") }
-        s && index($0, key) == 1 { found = 1; if (show) print } END { exit !found }' "$1"
+# What makes two config.txt lines the same setting: "gpio=17" for gpio=17=op,dl,
+# "dtoverlay=pwm-2chan" for an overlay with its parameters.
+setting_key() {  # LINE
+    case "$1" in
+        dtoverlay=*) echo "${1%%,*}" ;;
+        *) echo "${1%=*}" ;;
+    esac
 }
+
+# True if a line of the same setting as KEY is in force on a Pi 5; with "print", prints it.
+# An overlay matches with or without parameters; another setting must be followed by "=".
+in_scope_key() {  # FILE KEY [print]
+    awk -v key="$2" -v show="${3:-}" "$KEY_MATCH"'
+        BEGIN { s = 1 } /^\[.*\]/ { s = ($0 == "[all]" || $0 == "[pi5]") }
+        s && same($0) { found = 1; if (show) print } END { exit !found }' "$1"
+}
+KEY_MATCH='function same(l,  rest) {
+    if (index(l, key) != 1) return 0
+    rest = substr(l, length(key) + 1)
+    if (key ~ /^dtoverlay=/) return rest == "" || substr(rest, 1, 1) == ","
+    return substr(rest, 1, 1) == "="
+}'
 
 # The device of the UART on GPIO14/15, found from the kernel rather than assumed.
 uart_device() {
@@ -149,6 +172,18 @@ if [ "$MODE" = verify ]; then
     echo "$pins" | grep -qE '^27: op dl ' && pass "GPIO27 (BOOT0): output, low" || flunk "GPIO27 (BOOT0) is not an output driven low"
     echo "$pins" | grep -qE '^22: ip +pd ' && pass "GPIO22 (event): input, pull-down" || flunk "GPIO22 (event) is not an input with a pull-down"
 
+    echo "== the laser and the LED strips"
+    pins="$(pinctrl get 12,13,21)"
+    echo "$pins" | sed 's/^/        pinctrl:  /'
+    echo "$pins" | grep -qE '^21: op dl ' && pass "GPIO21 (laser): output, low" || flunk "GPIO21 (laser) is not an output driven low"
+    echo "$pins" | grep -qE '^12: a0 .*PWM0_CHAN0' && pass "GPIO12 (red strip): PWM0 channel 0" || flunk "GPIO12 is not PWM0_CHAN0: is $PWM_OVERLAY in force?"
+    echo "$pins" | grep -qE '^13: a0 .*PWM0_CHAN1' && pass "GPIO13 (green strip): PWM0 channel 1" || flunk "GPIO13 is not PWM0_CHAN1"
+    chip=""
+    for c in /sys/class/pwm/pwmchip*; do
+        case "$(readlink -f "$c/device")" in */"$RP1_PWM0") chip="$c" ;; esac
+    done
+    [ -n "$chip" ] && pass "PWM for the strips: $chip ($RP1_PWM0)" || flunk "no PWM chip for $RP1_PWM0"
+
     echo "== software"
     check "packages: ${PACKAGES[*]}" dpkg-query -W "${PACKAGES[@]}"
     groups="$(id -nG "$RUN_AS")"
@@ -160,6 +195,7 @@ if [ "$MODE" = verify ]; then
     [ -z "$missing" ] && pass "EEPROM: ${EEPROM_SETTINGS[*]}" || flunk "EEPROM: missing $missing(sudo $0 --write-eeprom)"
     echo
     echo "The UART itself: jumper pin 8 to pin 10 with the board unplugged, then run kestrel-mcu loopback."
+    echo "With the board fitted: kestrel-mcu laser on|off, kestrel-mcu led red|green PERCENT."
     exit "$bad"
 fi
 
@@ -175,13 +211,14 @@ changed=0
 # config.txt, under [all]
 for line in "${CONFIG_LINES[@]}"; do
     in_scope "$CONFIG" "$line" && continue
-    key="${line%=*}"  # gpio=17, dtparam=uart0, usb_max_current_enable
+    key="$(setting_key "$line")"  # gpio=17, dtparam=uart0, dtoverlay=pwm-2chan
     # A line for the same setting with another value, in force on a Pi 5, is replaced where it is.
     if in_scope_key "$CONFIG" "$key"; then
         old="$(in_scope_key "$CONFIG" "$key" print)"
         tmp="$(mktemp)"
-        awk -v key="$key=" -v line="$line" 'BEGIN { s = 1 } /^\[.*\]/ { s = ($0 == "[all]" || $0 == "[pi5]") }
-            s && index($0, key) == 1 { print line; next } { print }' "$CONFIG" > "$tmp"
+        awk -v key="$key" -v line="$line" "$KEY_MATCH"'
+            BEGIN { s = 1 } /^\[.*\]/ { s = ($0 == "[all]" || $0 == "[pi5]") }
+            s && same($0) { print line; next } { print }' "$CONFIG" > "$tmp"
         cat "$tmp" > "$CONFIG"; rm -f "$tmp"
         say "replaced '$old' with '$line' in $CONFIG"; changed=1
         continue

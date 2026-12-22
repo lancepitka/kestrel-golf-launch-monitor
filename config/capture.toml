@@ -171,3 +171,16 @@ speed = 1.0                  # below 1: slower than it happened, for a slow comp
 # --recording on the command line takes the place of this.
 recording = ""
 loop = false                 # play it again and again, instead of stopping after one shot
+
+[lights]
+# The laser (GPIO21) and the red and green LED strips (PWM on GPIO12 and GPIO13), which
+# the Pi drives itself. Red while no ball is ready, green once one is.
+# "auto": the Pi's pins on a Raspberry Pi 5, nothing elsewhere. "pi": the Pi's pins.
+# "none": drive nothing. The pins need tools/pi-setup/setup.sh (the PWM overlay) and the
+# gpio group, which the service has.
+driver = "auto"
+# "until_ready": on until a ball is ready to hit, and in setup mode. "on": always on
+# while the daemon runs. "off": never.
+laser = "until_ready"
+brightness_percent = 100.0   # of whichever strip is lit
+pwm_hz = 1000

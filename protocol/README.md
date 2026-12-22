@@ -51,6 +51,7 @@ COBS( type:u8 | payload | crc16:u16 LE ) | 0x00
 - CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF, no reflection, no final XOR) over type and payload. Check value: CRC of ASCII `123456789` is `0x29B1`.
 - Multi-byte fields are little-endian. A packet is at most 255 bytes before COBS.
 - Every command gets a reply: `PONG` for `PING`, `STATUS` for `GET_STATUS`, `ACK` for the rest.
+- `PONG` carries the protocol version, which is 2. Version 2 (2026-12-22) took out `LASER` and STATUS's `laser` byte, because the Pi drives the laser and the LED strips itself. The capture daemon refuses a board that speaks another version.
 
 | Type | Name | Direction | Payload |
 |---|---|---|---|
@@ -60,10 +61,10 @@ COBS( type:u8 | payload | crc16:u16 LE ) | 0x00
 | 0x04 | ARM | Pi → STM32 | none. Loads the timing and resets the frame counter to 0 |
 | 0x05 | START | Pi → STM32 | none. First trigger is frame 0 |
 | 0x06 | STOP | Pi → STM32 | none |
-| 0x07 | LASER | Pi → STM32 | on u8 |
+| 0x07 | (unused) | | Was LASER until protocol 2 (2026-12-22): the Pi drives the laser itself |
 | 0x08 | CLEAR_FAULT | Pi → STM32 | none |
 | 0x81 | PONG | STM32 → Pi | protocol_version u8, fw_major u8, fw_minor u8, fw_patch u8 |
-| 0x82 | STATUS | STM32 → Pi | state u8, vin_mv u16, v5_mv u16, power_good u8, fault_flags u16, temperature_dc i16, frame_counter u32, laser u8 |
+| 0x82 | STATUS | STM32 → Pi | state u8, vin_mv u16, v5_mv u16, power_good u8, fault_flags u16, temperature_dc i16, frame_counter u32 |
 | 0x83 | ACK | STM32 → Pi | cmd u8, result u8 |
 | 0x84 | TELEMETRY | STM32 → Pi | count u8, then count × {frame_counter u32, cam1_delay_ticks u16, cam2_delay_ticks u16, strobe_peak_adc u16}; at most 24 records |
 
@@ -78,7 +79,7 @@ COBS( type:u8 | payload | crc16:u16 LE ) | 0x00
 - Exposure delays are TIM2 ticks at 170 MHz; `0xFFFF` means no ExposureActive edge was captured for that frame.
 - `temperature_dc` is in tenths of a degree C.
 
-`vectors/controller-v1.json` holds one example of each message as `raw_hex` (before COBS) and `wire_hex` (as sent). The firmware's tests should decode and re-encode the same vectors.
+`vectors/controller-v2.json` holds one example of each message as `raw_hex` (before COBS) and `wire_hex` (as sent). The firmware's tests should decode and re-encode the same vectors.
 
 ## Not a wire format
 

@@ -39,7 +39,6 @@ class SimController:
         self.telemetry_batch = min(telemetry_batch, wire.MAX_TELEMETRY_RECORDS)
         self.state = wire.State.IDLE
         self.faults = wire.Fault.NONE
-        self.laser = False
         self.commands = 0
         self.bad_packets = 0
         self._timing = wire.SetTiming(
@@ -116,9 +115,6 @@ class SimController:
             return wire.Pong(wire.PROTOCOL_VERSION, *FW_VERSION)
         if isinstance(msg, wire.GetStatus):
             return self._status()
-        if isinstance(msg, wire.Laser):
-            self.laser = bool(msg.on)
-            return ok
         if isinstance(msg, wire.Stop):
             self._stop()
             if self.state is not wire.State.FAULT:
@@ -192,7 +188,6 @@ class SimController:
             fault_flags=self.faults,
             temperature_dc=352,
             frame_counter=self.world.frames_issued() & 0xFFFFFFFF,
-            laser=int(self.laser),
         )
 
     # ------------------------------------------------------------------ telemetry

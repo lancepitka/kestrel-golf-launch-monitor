@@ -2,7 +2,8 @@
 """kestrel-mcu: the Raspberry Pi's end of the link to the kestrel control board.
 
 Resets the STM32, starts its ROM bootloader, flashes it with stm32flash, watches the
-UART and the event line, and tests the UART with a jumper. See README.md beside this
+UART and the event line, and tests the UART with a jumper. Also switches the laser and
+sets the red and green LED strips, which the Pi drives itself. See README.md beside this
 file for the wiring.
 
 The lines are found by name with libgpiod v2, not by chip number:
@@ -10,6 +11,12 @@ The lines are found by name with libgpiod v2, not by chip number:
     GPIO17 (pin 11) -> 100R -> N-FET gate; the FET pulls NRST low. High = reset
     GPIO27 (pin 13) -> 1k -> BOOT0   high during a reset = ST's bootloader
     GPIO22 (pin 15) <- 1k <- PB14    events from the board (rising edges)
+    GPIO21 (pin 40) -> 100R -> the laser's FET gate. High = laser on
+
+The LED strips are on the RP1's hardware PWM, through sysfs (dtoverlay=pwm-2chan):
+
+    GPIO12 (pin 32) PWM0 channel 0 -> 100R -> the red strip's FET (and red LED D2)
+    GPIO13 (pin 33) PWM0 channel 1 -> 100R -> the green strip's FET (and green LED D5)
 """
 
 from __future__ import annotations
@@ -29,6 +36,12 @@ from typing import Any
 RESET_LINE = "GPIO17"
 BOOT0_LINE = "GPIO27"
 EVENT_LINE = "GPIO22"
+LASER_LINE = "GPIO21"
+
+PWM_ROOT = "/sys/class/pwm"
+RP1_PWM0 = "1f00098000.pwm"  # GPIO12/13; the chip number varies (pwmchip0 is the fan's)
+LED_CHANNELS = {"red": 0, "green": 1}
+LED_HZ = 1_000
 
 DEFAULT_PORT = "/dev/ttyAMA0"  # RP1 uart0 on GPIO14/15. Not /dev/serial0: that is the debug port.
 APP_BAUD = 921_600
@@ -127,6 +140,63 @@ class Gpio:
         return self.gpiod.request_lines(path, consumer=CONSUMER, config={offset: settings})
 
 
+# --- PWM, for the LED strips --------------------------------------------------
+
+
+class Pwm:
+    """The RP1's PWM0 through sysfs: channel 0 on GPIO12, channel 1 on GPIO13.
+
+    It appears only with `dtoverlay=pwm-2chan,pin=12,func=4,pin2=13,func2=4` in
+    config.txt (setup.sh adds it). Load it from config.txt only: removing it at run time
+    with `dtoverlay -r` crashed the kernel on a Pi 5 on 2026-12-22.
+    """
+
+    def __init__(self, root: str = PWM_ROOT, *, sleep: Callable[[float], None] = time.sleep):
+        self.root = Path(root)
+        self.sleep = sleep
+
+    def chip(self) -> Path:
+        for chip in sorted(self.root.glob("pwmchip*")):
+            if Path(os.path.realpath(chip / "device")).name == RP1_PWM0:
+                return chip
+        raise McuError(
+            f"no PWM chip for GPIO12/13 ({RP1_PWM0}) in {self.root}: is "
+            "dtoverlay=pwm-2chan,pin=12,func=4,pin2=13,func2=4 in config.txt? "
+            "(sudo setup.sh, then restart)"
+        )
+
+    def _write(self, path: Path, value: int | str) -> None:
+        try:
+            path.write_text(f"{value}\n")
+        except PermissionError as exc:
+            raise McuError(f"may not write {path}: try sudo") from exc
+
+    def set(self, channel: int, percent: float, hz: int = LED_HZ) -> None:
+        """Run CHANNEL at PERCENT duty and HZ. 0 % leaves the output low; it keeps running
+        after the program ends, until set again or the Pi restarts."""
+        if not 0 <= percent <= 100:
+            raise McuError(f"brightness must be 0 to 100 %, not {percent}")
+        if not 1 <= hz <= 1_000_000:
+            raise McuError(f"frequency must be 1 Hz to 1 MHz, not {hz}")
+        chip = self.chip()
+        pwm = chip / f"pwm{channel}"
+        if not pwm.is_dir():
+            self._write(chip / "export", channel)
+            # udev gives the new files to the gpio group a moment after they appear: wait
+            # until they can be written, not just until they exist (seen on a Pi 5).
+            for _ in range(100):
+                if all(os.access(pwm / name, os.W_OK) for name in ("duty_cycle", "enable")):
+                    break
+                self.sleep(0.02)
+            else:
+                raise McuError(f"exported channel {channel} on {chip}, but {pwm} did not appear")
+        period = round(1e9 / hz)
+        self._write(pwm / "duty_cycle", 0)  # the duty may never exceed the period
+        self._write(pwm / "period", period)
+        self._write(pwm / "duty_cycle", round(period * percent / 100))
+        self._write(pwm / "enable", 1)
+
+
 # --- the board ----------------------------------------------------------------
 
 
@@ -146,6 +216,11 @@ def run(gpio: Gpio, *, sleep: Callable[[float], None] = time.sleep) -> None:
     """BOOT0 low, then a reset: the firmware starts."""
     gpio.drive(BOOT0_LINE, False)
     reset(gpio)
+
+
+def laser(gpio: Gpio, on: bool) -> None:
+    """Switch the laser (GPIO21, its FET's gate) on or off. It stays so."""
+    gpio.drive(LASER_LINE, on)
 
 
 def stm32flash_command(image: str, port: str) -> list[str]:
@@ -298,7 +373,7 @@ def monitor(ser: Any, edges: Any, *, seconds: float | None = None, out: Any = sy
 # --- the command line -----------------------------------------------------------
 
 
-def main(argv: list[str] | None = None, *, gpio: Gpio | None = None) -> int:
+def main(argv: list[str] | None = None, *, gpio: Gpio | None = None, pwm: Pwm | None = None) -> int:
     parser = argparse.ArgumentParser(prog="kestrel-mcu", description=__doc__.splitlines()[0])
     parser.add_argument("--port", default=DEFAULT_PORT, help=f"the UART (default {DEFAULT_PORT})")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -313,6 +388,12 @@ def main(argv: list[str] | None = None, *, gpio: Gpio | None = None) -> int:
     p = sub.add_parser("loopback", help="test the UART with pin 8 jumpered to pin 10, no board")
     p.add_argument("--baud", type=int, default=APP_BAUD)
     p.add_argument("--bytes", type=int, default=65_536)
+    p = sub.add_parser("laser", help="switch the laser on GPIO21 on or off")
+    p.add_argument("state", choices=["on", "off"])
+    p = sub.add_parser("led", help="set the red (GPIO12) or green (GPIO13) LED strip")
+    p.add_argument("colour", choices=list(LED_CHANNELS))
+    p.add_argument("percent", type=float, help="brightness, 0 (off) to 100")
+    p.add_argument("--hz", type=int, default=LED_HZ, help=f"PWM frequency (default {LED_HZ})")
     args = parser.parse_args(argv)
 
     try:
@@ -322,6 +403,10 @@ def main(argv: list[str] | None = None, *, gpio: Gpio | None = None) -> int:
                 ok, message = loopback(ser, args.bytes)
             print(f"kestrel-mcu: loopback {message}")
             return 0 if ok else 1
+        if args.command == "led":
+            (pwm or Pwm()).set(LED_CHANNELS[args.colour], args.percent, args.hz)
+            print(f"kestrel-mcu: {args.colour} strip at {args.percent:g} % ({args.hz} Hz)")
+            return 0
         gpio = gpio or Gpio()
         if args.command == "reset":
             reset(gpio)
@@ -330,6 +415,9 @@ def main(argv: list[str] | None = None, *, gpio: Gpio | None = None) -> int:
             print("kestrel-mcu: BOOT0 high and reset: the bootloader is on the UART until `run`")
         elif args.command == "run":
             run(gpio)
+        elif args.command == "laser":
+            laser(gpio, args.state == "on")
+            print(f"kestrel-mcu: laser {args.state}")
         elif args.command == "flash":
             return flash(gpio, args.image, args.port)
         elif args.command == "monitor":

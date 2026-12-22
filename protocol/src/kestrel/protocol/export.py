@@ -76,10 +76,8 @@ def _example_messages() -> list[tuple[str, controller.Message]]:
         ("arm", c.Arm()),
         ("start", c.Start()),
         ("stop", c.Stop()),
-        ("laser_on", c.Laser(on=1)),
-        ("laser_off", c.Laser(on=0)),
         ("clear_fault", c.ClearFault()),
-        ("pong", c.Pong(protocol_version=1, fw_major=0, fw_minor=1, fw_patch=0)),
+        ("pong", c.Pong(protocol_version=c.PROTOCOL_VERSION, fw_major=0, fw_minor=1, fw_patch=0)),
         (
             "status_running",
             c.Status(
@@ -90,7 +88,6 @@ def _example_messages() -> list[tuple[str, controller.Message]]:
                 fault_flags=c.Fault.NONE,
                 temperature_dc=312,
                 frame_counter=123456,
-                laser=0,
             ),
         ),
         (
@@ -103,7 +100,6 @@ def _example_messages() -> list[tuple[str, controller.Message]]:
                 fault_flags=c.Fault.COMP_TRIP | c.Fault.UNDERVOLTAGE,
                 temperature_dc=-55,
                 frame_counter=0,
-                laser=1,
             ),
         ),
         ("ack_ok", c.Ack(cmd=c.SetTiming.TYPE, result=c.Result.OK)),

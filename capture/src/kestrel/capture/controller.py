@@ -138,9 +138,6 @@ class ControllerClient:
     def stop_triggers(self) -> None:
         self._request(wire.Stop(), wire.Ack)
 
-    def laser(self, on: bool) -> None:
-        self._request(wire.Laser(on=int(on)), wire.Ack)
-
     def clear_fault(self) -> None:
         self._request(wire.ClearFault(), wire.Ack)
 

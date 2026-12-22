@@ -19,7 +19,9 @@ import struct
 from dataclasses import dataclass
 from typing import ClassVar
 
-PROTOCOL_VERSION = 1
+# 2 (2026-12-22): LASER (0x07) and STATUS's laser byte removed; the Pi drives the
+# laser itself. 0x07 stays unused, so an old message is refused, not misread.
+PROTOCOL_VERSION = 2
 MAX_PACKET = 255  # type + payload + CRC, before COBS
 MAX_TELEMETRY_RECORDS = 24
 
@@ -199,13 +201,6 @@ class Stop(_Fixed):
 
 
 @dataclass(frozen=True)
-class Laser(_Fixed):
-    TYPE: ClassVar[int] = 0x07
-    FMT: ClassVar[str] = "B"
-    on: int
-
-
-@dataclass(frozen=True)
 class ClearFault(_Fixed):
     TYPE: ClassVar[int] = 0x08
 
@@ -226,7 +221,7 @@ class Pong(_Fixed):
 @dataclass(frozen=True)
 class Status(_Fixed):
     TYPE: ClassVar[int] = 0x82
-    FMT: ClassVar[str] = "BHHBHhIB"
+    FMT: ClassVar[str] = "BHHBHhI"
     state: State
     vin_mv: int
     v5_mv: int
@@ -234,7 +229,6 @@ class Status(_Fixed):
     fault_flags: Fault
     temperature_dc: int  # tenths of a degree C
     frame_counter: int
-    laser: int
 
 
 @dataclass(frozen=True)
@@ -284,18 +278,7 @@ class Telemetry:
 
 
 Message = (
-    Ping
-    | GetStatus
-    | SetTiming
-    | Arm
-    | Start
-    | Stop
-    | Laser
-    | ClearFault
-    | Pong
-    | Status
-    | Ack
-    | Telemetry
+    Ping | GetStatus | SetTiming | Arm | Start | Stop | ClearFault | Pong | Status | Ack | Telemetry
 )
 
 MESSAGE_TYPES: dict[int, type] = {
@@ -307,7 +290,6 @@ MESSAGE_TYPES: dict[int, type] = {
         Arm,
         Start,
         Stop,
-        Laser,
         ClearFault,
         Pong,
         Status,
