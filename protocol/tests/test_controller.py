@@ -1,4 +1,5 @@
 import json
+import struct
 from pathlib import Path
 
 import pytest
@@ -72,12 +73,12 @@ def test_golden_vectors_match_the_codec():
 
 
 def test_decoder_handles_split_and_joined_packets():
-    stream = c.encode(c.Ping()) + c.encode(c.Laser(on=1)) + c.encode(c.Stop())
+    stream = c.encode(c.Ping()) + c.encode(c.Arm()) + c.encode(c.Stop())
     decoder = c.PacketDecoder()
     out = []
     for i in range(len(stream)):
         out += decoder.feed(stream[i : i + 1])
-    assert out == [c.Ping(), c.Laser(on=1), c.Stop()]
+    assert out == [c.Ping(), c.Arm(), c.Stop()]
     assert decoder.errors == 0
 
 
@@ -114,10 +115,40 @@ def test_unknown_enum_value_is_a_packet_error():
 
 
 def test_telemetry_record_limit():
-    rec = c.TelemetryRecord(1, 2, 3, 4)
+    rec = c.TelemetryRecord(1, 2, 3, 4, 5)
     c.encode(c.Telemetry(records=(rec,) * c.MAX_TELEMETRY_RECORDS))
     with pytest.raises(c.PacketError):
         c.encode(c.Telemetry(records=(rec,) * (c.MAX_TELEMETRY_RECORDS + 1)))
+
+
+def test_the_most_records_fill_a_packet():
+    rec = c.TelemetryRecord(1, 2, 3, 4, 5)
+    raw = c.encode_raw(c.Telemetry(records=(rec,) * c.MAX_TELEMETRY_RECORDS))
+    assert len(raw) <= c.MAX_PACKET < len(raw) + struct.calcsize("<" + c.TelemetryRecord.FMT)
+
+
+def test_strobe_current_conversion():
+    assert c.adc_to_amps(c.ADC_NONE) is None
+    assert c.adc_to_amps(323) == pytest.approx(5.21, abs=0.01)  # six strings at 0.87 A
+    assert c.amps_to_adc(7.5) == 465  # the default trip level
+    assert c.amps_to_adc(1.0) == 62  # the self-test's trip level
+    assert c.amps_to_adc(0.5) == 31  # the stuck-on level
+    assert c.CONFIG[c.ConfigKey.TRIP_DAC].default == 465
+    assert c.TelemetryRecord(0, 0, 0, 270, c.ADC_NONE).strobe_adc() == 270
+    assert c.TelemetryRecord(0, 0, 0, c.ADC_NONE, c.ADC_NONE).strobe_adc() == 0
+
+
+def test_config_table_is_consistent():
+    assert set(c.CONFIG) == set(c.ConfigKey)
+    for limits in c.CONFIG.values():
+        assert limits.minimum <= limits.default <= limits.maximum <= 0xFFFFFFFF
+
+
+def test_unsolicited_messages_are_device_to_host():
+    for cls in c.UNSOLICITED:
+        assert cls.TYPE >= 0x80
+    assert c.LATCHING & c.Fault.STROBE_OVERCURRENT
+    assert not c.LATCHING & c.Fault.HEALTH_LOW
 
 
 def test_exposure_delay_tick_conversion():

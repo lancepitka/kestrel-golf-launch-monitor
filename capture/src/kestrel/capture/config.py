@@ -179,6 +179,19 @@ class ReplayConfig(Section):
     loop: bool = False  # play it again and again, instead of stopping after one shot
 
 
+class LightsConfig(Section):
+    """The laser and the red and green LED strips, driven by the Pi (lights.py)."""
+
+    # "auto": the Pi's pins on a Raspberry Pi 5, nothing elsewhere. "pi": the Pi's pins.
+    # "none": drive nothing.
+    driver: str = "auto"
+    # "until_ready": on until a ball is ready to hit, then off. "on": always on while
+    # the daemon runs. "off": never.
+    laser: str = "until_ready"
+    brightness_percent: float = 100.0  # of the strip that is lit
+    pwm_hz: int = 1000
+
+
 class ModeConfig(Section):
     """Choosing the flash mode (project notes 10.4)."""
 
@@ -204,6 +217,7 @@ class CaptureConfig(Section):
     record: RecordConfig = msgspec.field(default_factory=RecordConfig)
     clip: ClipConfig = msgspec.field(default_factory=ClipConfig)
     replay: ReplayConfig = msgspec.field(default_factory=ReplayConfig)
+    lights: LightsConfig = msgspec.field(default_factory=LightsConfig)
 
 
 def load(path: str | None = None) -> CaptureConfig:

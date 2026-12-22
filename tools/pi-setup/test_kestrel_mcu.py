@@ -19,7 +19,7 @@ mcu = importlib.util.module_from_spec(_spec)
 sys.modules["kestrel_mcu"] = mcu
 _spec.loader.exec_module(mcu)
 
-LINES = {"GPIO17": 17, "GPIO22": 22, "GPIO27": 27}
+LINES = {"GPIO17": 17, "GPIO21": 21, "GPIO22": 22, "GPIO27": 27}
 NAMES = {v: k for k, v in LINES.items()}
 
 
@@ -264,3 +264,84 @@ def test_loopback_counts_damaged_and_missing_bytes():
 
 def test_hex_line():
     assert mcu.hex_line(b"\x00\x0a\xff") == "00 0a ff"
+
+
+# --- the laser and the LED strips ------------------------------------------------
+
+
+def test_laser_drives_gpio21_and_leaves_it():
+    fake, gpio = make()
+    assert mcu.main(["laser", "on"], gpio=gpio) == 0
+    assert fake.state["GPIO21"] == {"direction": "output", "output_value": 1}
+    assert mcu.main(["laser", "off"], gpio=gpio) == 0
+    assert fake.state["GPIO21"] == {"direction": "output", "output_value": 0}
+    assert {"GPIO17", "GPIO27"}.isdisjoint(fake.state)  # the board is left alone
+
+
+def fake_sysfs(tmp_path, monkeypatch, *, overlay=True, exported=()):
+    """/sys/class/pwm with the fan's chip, and the RP1's PWM0 if the overlay is loaded."""
+    devices = {"pwmchip0": "/sys/devices/platform/axi/1f0009c000.pwm"}
+    if overlay:
+        devices["pwmchip1"] = f"/sys/devices/platform/{mcu.RP1_PWM0}"
+    for chip in devices:
+        (tmp_path / chip).mkdir()
+        (tmp_path / chip / "export").write_text("")
+    for channel in exported:
+        pwm = tmp_path / "pwmchip1" / f"pwm{channel}"
+        pwm.mkdir()
+        for name in ("period", "duty_cycle", "enable"):
+            (pwm / name).write_text("0\n")
+    real = mcu.os.path.realpath
+
+    def realpath(path, *args, **kwargs):
+        path = PurePosixPath(Path(path).as_posix())
+        if path.name == "device" and path.parent.name in devices:
+            return devices[path.parent.name]
+        return real(path, *args, **kwargs)
+
+    monkeypatch.setattr(mcu.os.path, "realpath", realpath)
+    return tmp_path / "pwmchip1"
+
+
+def read(path):
+    return path.read_text().strip()
+
+
+def test_led_sets_the_channel_on_the_rp1_pwm_chip(tmp_path, monkeypatch):
+    chip = fake_sysfs(tmp_path, monkeypatch, exported=(0, 1))
+    pwm = mcu.Pwm(str(tmp_path))
+    assert mcu.main(["led", "green", "25"], pwm=pwm) == 0
+    assert read(chip / "pwm1" / "period") == "1000000"  # 1 kHz
+    assert read(chip / "pwm1" / "duty_cycle") == "250000"
+    assert read(chip / "pwm1" / "enable") == "1"
+    assert read(chip / "pwm0" / "enable") == "0"  # red untouched
+    assert mcu.main(["led", "red", "0", "--hz", "2000"], pwm=pwm) == 0
+    assert read(chip / "pwm0" / "period") == "500000"
+    assert read(chip / "pwm0" / "duty_cycle") == "0"  # 0 %: running, output low
+
+
+def test_led_exports_the_channel_first(tmp_path, monkeypatch):
+    chip = fake_sysfs(tmp_path, monkeypatch)
+
+    def appear(_seconds):  # what the kernel does after the write to export
+        assert read(chip / "export") == "0"
+        fake_sysfs_channel = chip / "pwm0"
+        fake_sysfs_channel.mkdir(exist_ok=True)
+        for name in ("period", "duty_cycle", "enable"):
+            (fake_sysfs_channel / name).write_text("0\n")
+
+    mcu.Pwm(str(tmp_path), sleep=appear).set(0, 100)
+    assert read(chip / "pwm0" / "duty_cycle") == read(chip / "pwm0" / "period") == "1000000"
+
+
+def test_led_without_the_overlay_says_what_to_add(tmp_path, monkeypatch, capsys):
+    fake_sysfs(tmp_path, monkeypatch, overlay=False)
+    assert mcu.main(["led", "red", "50"], pwm=mcu.Pwm(str(tmp_path))) == 2
+    assert "dtoverlay=pwm-2chan,pin=12,func=4,pin2=13,func2=4" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(("percent", "hz"), [(-1, 1000), (101, 1000), (50, 0)])
+def test_led_refuses_out_of_range_values(tmp_path, monkeypatch, percent, hz):
+    fake_sysfs(tmp_path, monkeypatch, exported=(0,))
+    with pytest.raises(mcu.McuError):
+        mcu.Pwm(str(tmp_path)).set(0, percent, hz)

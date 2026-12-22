@@ -1,7 +1,8 @@
 """Client for the control board (project notes 10.5), over any serial-like byte link.
 
-Commands are sent one at a time and each waits for its reply. Telemetry arrives on
-its own and is handed to a callback from the reader thread.
+Commands are sent one at a time and each waits for its reply. Telemetry, strobe
+summaries and fault events arrive on their own and are handed to callbacks from the
+reader thread.
 """
 
 import logging
@@ -39,10 +40,13 @@ def wire_mode(mode: str) -> wire.Mode:
 
 
 class ControllerClient:
-    def __init__(self, link: ByteLink, *, timeout_s: float = 0.5, on_telemetry=None) -> None:
+    def __init__(
+        self, link: ByteLink, *, timeout_s: float = 0.5, on_telemetry=None, on_event=None
+    ) -> None:
         self._link = link
         self._timeout_s = timeout_s
         self._on_telemetry = on_telemetry  # called with a tuple of TelemetryRecord
+        self._on_event = on_event  # called with a StrobeSummary or FaultEvent
         self._decoder = wire.PacketDecoder()
         self._replies: queue.Queue = queue.Queue()
         self._command_lock = threading.Lock()
@@ -74,6 +78,15 @@ class ControllerClient:
                 if isinstance(message, wire.Telemetry):
                     if self._on_telemetry is not None:
                         self._on_telemetry(message.records)
+                elif isinstance(message, wire.UNSOLICITED):
+                    if isinstance(message, wire.FaultEvent):
+                        log.warning(
+                            "control board fault at frame %d: %s",
+                            message.frame_counter,
+                            message.fault_flags,
+                        )
+                    if self._on_event is not None:
+                        self._on_event(message)
                 else:
                     self._replies.put(message)
 
@@ -138,11 +151,17 @@ class ControllerClient:
     def stop_triggers(self) -> None:
         self._request(wire.Stop(), wire.Ack)
 
-    def laser(self, on: bool) -> None:
-        self._request(wire.Laser(on=int(on)), wire.Ack)
-
     def clear_fault(self) -> None:
         self._request(wire.ClearFault(), wire.Ack)
+
+    def get_config(self, key: wire.ConfigKey) -> int:
+        reply = self._request(wire.GetConfig(key=key), wire.Config)
+        if reply.key != key:
+            raise ControllerError(f"asked for config {key!r}, got key {reply.key}")
+        return reply.value
+
+    def set_config(self, key: wire.ConfigKey, value: int) -> None:
+        self._request(wire.SetConfig(key=key, value=value), wire.Ack)
 
 
 class SerialLink:

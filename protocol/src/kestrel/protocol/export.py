@@ -76,10 +76,8 @@ def _example_messages() -> list[tuple[str, controller.Message]]:
         ("arm", c.Arm()),
         ("start", c.Start()),
         ("stop", c.Stop()),
-        ("laser_on", c.Laser(on=1)),
-        ("laser_off", c.Laser(on=0)),
         ("clear_fault", c.ClearFault()),
-        ("pong", c.Pong(protocol_version=1, fw_major=0, fw_minor=1, fw_patch=0)),
+        ("pong", c.Pong(protocol_version=c.PROTOCOL_VERSION, fw_major=0, fw_minor=1, fw_patch=0)),
         (
             "status_running",
             c.Status(
@@ -90,7 +88,6 @@ def _example_messages() -> list[tuple[str, controller.Message]]:
                 fault_flags=c.Fault.NONE,
                 temperature_dc=312,
                 frame_counter=123456,
-                laser=0,
             ),
         ),
         (
@@ -100,10 +97,9 @@ def _example_messages() -> list[tuple[str, controller.Message]]:
                 vin_mv=17900,
                 v5_mv=0,
                 power_good=0,
-                fault_flags=c.Fault.COMP_TRIP | c.Fault.UNDERVOLTAGE,
+                fault_flags=c.Fault.STROBE_OVERCURRENT | c.Fault.CLEAR_LOCKED,
                 temperature_dc=-55,
                 frame_counter=0,
-                laser=1,
             ),
         ),
         ("ack_ok", c.Ack(cmd=c.SetTiming.TYPE, result=c.Result.OK)),
@@ -117,15 +113,43 @@ def _example_messages() -> list[tuple[str, controller.Message]]:
                         frame_counter=0,
                         cam1_delay_ticks=2185,
                         cam2_delay_ticks=2702,
-                        strobe_peak_adc=1810,
+                        flash1_adc=323,
+                        flash2_adc=319,
                     ),
                     c.TelemetryRecord(
                         frame_counter=256,
                         cam1_delay_ticks=2300,
                         cam2_delay_ticks=c.DELAY_MISSING,
-                        strobe_peak_adc=0,
+                        flash1_adc=270,
+                        flash2_adc=c.ADC_NONE,
                     ),
                 )
+            ),
+        ),
+        ("get_config", c.GetConfig(key=c.ConfigKey.TRIP_DAC)),
+        ("set_config", c.SetConfig(key=c.ConfigKey.NOMINAL_ADC, value=323)),
+        ("config", c.Config(key=c.ConfigKey.FAULT_MS, value=0x01020304)),
+        (
+            "strobe_summary",
+            c.StrobeSummary(
+                frame_counter=4878,
+                flash1_count=488,
+                flash1_mean=323,
+                flash1_min=318,
+                flash1_max=329,
+                flash2_count=0,
+                flash2_mean=c.ADC_NONE,
+                flash2_min=c.ADC_NONE,
+                flash2_max=c.ADC_NONE,
+            ),
+        ),
+        (
+            "fault_event",
+            c.FaultEvent(
+                state=c.State.FAULT,
+                fault_flags=c.Fault.STROBE_STUCK_ON | c.Fault.HEALTH_HIGH,
+                frame_counter=70000,
+                uptime_ms=3_600_000,
             ),
         ),
     ]
@@ -163,6 +187,18 @@ def vector_files() -> dict[str, str]:
             "wire_hex is COBS(raw) followed by the 0x00 delimiter."
         ),
         "vectors": vectors,
+        "config": [
+            {
+                "key": int(key),
+                "name": key.name,
+                "default": lim.default,
+                "minimum": lim.minimum,
+                "maximum": lim.maximum,
+                "writable": lim.writable,
+            }
+            for key, lim in controller.CONFIG.items()
+        ],
+        "fault_flags": {f.name: int(f) for f in controller.Fault if f.value},
     }
     return {
         f"controller-v{controller.PROTOCOL_VERSION}.json": json.dumps(doc, indent=2) + "\n",

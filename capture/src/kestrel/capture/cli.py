@@ -17,6 +17,7 @@ from kestrel.protocol.config import ConfigError
 from . import config, launcher, record
 from .daemon import CaptureDaemon, HardwareMismatch
 from .interfaces import Hardware
+from .lights import open_lights
 from .link import check_link
 
 log = logging.getLogger("kestrel.capture")
@@ -186,14 +187,21 @@ def main(argv: list[str] | None = None) -> None:
     hardware = open_hardware(cfg, args, calibration, recording)
     log.info("hardware: %s", hardware.description or cfg.hardware.backend)
     try:
-        daemon = CaptureDaemon(cfg, hardware, calibration)
+        lights = open_lights(cfg.lights)
+    except ValueError as exc:
+        hardware.close()
+        raise SystemExit(f"kestrel-capture: {exc}") from exc
+    try:
+        daemon = CaptureDaemon(cfg, hardware, calibration, lights=lights)
     except HardwareMismatch as exc:
+        lights.close()
         hardware.close()
         raise SystemExit(f"kestrel-capture: {exc}") from exc
     try:
         with contextlib.suppress(KeyboardInterrupt):
             asyncio.run(_run(daemon, args.duration, args.report))
     finally:
+        lights.close()
         hardware.close()
 
     s = daemon.stats()

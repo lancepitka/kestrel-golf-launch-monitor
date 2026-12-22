@@ -1142,7 +1142,7 @@
 		(uuid "a8115dfb-a5b7-4646-9813-3af55ae82ce8")
 	)
 	(embedded_fonts no)
-	(model "${KIPRJMOD}/3dModels/LM61460AANQRJRRQ1.step"
+	(model "${KIPRJMOD}/../libs/3dModels/LM61460AANQRJRRQ1.step"
 		(offset
 			(xyz 0 0 0)
 		)

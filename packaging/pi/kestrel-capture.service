@@ -13,7 +13,8 @@ StartLimitIntervalSec=0
 Type=simple
 User=@USER@
 # dialout: the UART to the control board. plugdev: the cameras, through the SDK's udev rules.
-SupplementaryGroups=dialout plugdev
+# gpio: the laser and the LED strips (GPIO21, and the PWM on GPIO12 and GPIO13).
+SupplementaryGroups=dialout plugdev gpio
 WorkingDirectory=@HOME@
 Environment=KESTREL_HOME=@HOME@
 Environment=PYTHONUNBUFFERED=1

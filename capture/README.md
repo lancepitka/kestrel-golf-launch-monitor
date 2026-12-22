@@ -33,6 +33,7 @@ Settings are in `config/capture.toml`. The daemon uses the unit's calibration fi
 | `launcher.py` | On the Pi, what systemd starts: it runs the daemon from an installed release, and goes back to the release before if a new one cannot reach the PC. Standard library only. See [`packaging/`](../packaging/README.md). |
 | `update.py` | Taking a new release from the PC over the link, checking it and installing it beside the running one for the launcher to start. |
 | `daemon.py` | Threads and the main loop that tie the above together. |
+| `lights.py` | The laser (GPIO21) and the red and green LED strips (PWM on GPIO12 and GPIO13), which the Pi drives itself: red while no ball is ready, green once one is, the laser on until a ball is ready. `[lights]` in `config/capture.toml`. Off the Pi, nothing is driven. |
 | `geometry.py` | Where the rest point and a ball appear in each camera's strip, from the calibration file. NumPy only, so the Pi does not need OpenCV. |
 | `backends/galaxy.py` | The Daheng cameras as `FrameSource`s, set up as notes 10.6 say, and the control board's serial port. **Not yet run against a camera.** |
 | `clip.py` | The impact replay clip: one camera's strip, reduced, sent to the PC after the shot for the replay page. |
