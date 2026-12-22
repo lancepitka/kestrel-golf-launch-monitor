@@ -59,6 +59,8 @@ void Error_Handler(void);
 /* Private defines -----------------------------------------------------------*/
 #define PGOOD_5V_Pin GPIO_PIN_5
 #define PGOOD_5V_GPIO_Port GPIOA
+#define LED_CURR_MEAS_Pin GPIO_PIN_1
+#define LED_CURR_MEAS_GPIO_Port GPIOB
 #define MCU_EVENT_Pin GPIO_PIN_14
 #define MCU_EVENT_GPIO_Port GPIOB
 #define GPO_STATUS_LED_Pin GPIO_PIN_15

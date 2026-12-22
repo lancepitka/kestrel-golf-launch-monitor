@@ -258,7 +258,8 @@ class ReplayBoard:
                         frame_counter=trigger,
                         cam1_delay_ticks=wire.us_to_ticks(delays[0]),
                         cam2_delay_ticks=wire.us_to_ticks(delays[1]),
-                        strobe_peak_adc=strobe,
+                        flash1_adc=strobe,  # a recording keeps one reading a frame
+                        flash2_adc=wire.ADC_NONE,
                     )
                 )
             out += wire.encode(wire.Telemetry(tuple(records)))

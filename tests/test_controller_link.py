@@ -36,12 +36,16 @@ def rig(sim):
     board = SimController(world)
     link = SimSerial(board)
     records: list = []
-    client = ControllerClient(link, timeout_s=2.0, on_telemetry=records.extend)
+    events: list = []
+    client = ControllerClient(
+        link, timeout_s=2.0, on_telemetry=records.extend, on_event=events.append
+    )
     yield SimpleNamespace(
         world=world,
         board=board,
         client=client,
         records=records,
+        events=events,
         double=sim.cfg.timing.timing("double"),
         single=sim.cfg.timing.timing("single"),
     )
@@ -118,9 +122,11 @@ def timing(**changes) -> Timing:
     [
         timing(flash_width_us=51.0),  # over the 50 us limit
         timing(flash_width_us=0.0),
-        timing(period_us=1999.0),  # faster than the camera can read out
+        timing(period_us=2049.0),  # faster than the camera can read out
         timing(flash_offsets_us=(20.0, 30.0)),  # second flash before the first has ended
-        timing(flash_offsets_us=(20.0, 2040.0)),  # runs into the next frame
+        timing(flash_offsets_us=(20.0, 2020.0)),  # runs into the next frame
+        timing(flash_offsets_us=(20.0, 1290.0)),  # ends after the 1300 us exposure
+        timing(flash_offsets_us=(10.0, 1220.0)),  # before the exposure has started
     ],
 )
 def test_the_board_refuses_timing_over_its_safety_limits(rig, bad):
@@ -148,11 +154,17 @@ def test_safety_limits_at_their_edges():
         values.update(changes)
         return wire.SetTiming(**values)
 
+    # The same edges as the firmware's host tests (firmware/tests/test_firmware.c).
     assert timing_allowed(request())
     assert timing_allowed(request(width_us=50)) and not timing_allowed(request(width_us=51))
-    assert timing_allowed(request(period_us=2000)) and not timing_allowed(request(period_us=1999))
-    assert timing_allowed(request(flash2_us=2030)) and not timing_allowed(request(flash2_us=2031))
-    assert timing_allowed(request(flash2_us=40)) and not timing_allowed(request(flash2_us=39))
+    assert timing_allowed(request(period_us=2050)) and not timing_allowed(request(period_us=2049))
+    assert timing_allowed(request(period_us=65535, mode=wire.Mode.SINGLE))
+    assert not timing_allowed(request(period_us=65536, mode=wire.Mode.SINGLE))
+    assert timing_allowed(request(flash2_us=1280)) and not timing_allowed(request(flash2_us=1281))
+    assert timing_allowed(request(flash2_us=61)) and not timing_allowed(request(flash2_us=60))
+    assert not timing_allowed(request(flash1_us=19))
+    # The setup page's slow single flash, and putting's single flash.
+    assert timing_allowed(request(period_us=20000, mode=wire.Mode.SINGLE, flash2_us=0))
     # With the strobe off only the frame period matters.
     assert timing_allowed(request(mode=wire.Mode.OFF, width_us=0, flash1_us=0, flash2_us=0))
     # One flash: the second offset is ignored.
@@ -174,7 +186,8 @@ def test_telemetry_reports_every_frame_once(rig, sim):
                 <= delay
                 <= cam.exposure_delay_us + cam.exposure_jitter_us + 0.01
             )
-        assert 300 <= record.strobe_peak_adc <= 320
+        assert 315 <= record.flash1_adc <= 330 and 315 <= record.flash2_adc <= 330
+        assert 5.0 < wire.adc_to_amps(record.flash1_adc) < 5.4
     assert len({r.cam1_delay_ticks for r in rig.records}) > 10  # it jitters
 
     rig.client.stop_triggers()  # what is left over is sent when the train stops
@@ -207,10 +220,13 @@ def test_an_overcurrent_trip_latches_until_it_is_cleared(rig):
     rig.world.trip_strobe(at_s=rig.world.run.trigger_ns(10) / 1e9)
     rig.world.clock.advance(30 * PERIOD_NS)
     status = rig.client.status()
-    assert status.state is wire.State.FAULT and status.fault_flags & wire.Fault.COMP_TRIP
+    assert status.state is wire.State.FAULT and status.fault_flags & wire.Fault.STROBE_OVERCURRENT
     assert rig.world.run.running  # the cameras are still triggered; only the strobe is dark
     assert wait_for(lambda: len(rig.records) >= 24)
-    assert rig.records[-1].strobe_peak_adc == 0
+    assert rig.records[-1].flash1_adc == 0 and rig.records[-1].flash2_adc == 0
+    assert wait_for(lambda: any(isinstance(e, wire.FaultEvent) for e in rig.events))
+    event = next(e for e in rig.events if isinstance(e, wire.FaultEvent))
+    assert event.fault_flags & wire.Fault.STROBE_OVERCURRENT and event.state is wire.State.FAULT
 
     for command in (rig.client.arm, rig.client.start_triggers):
         with pytest.raises(CommandRejected) as refused:
@@ -225,6 +241,44 @@ def test_an_overcurrent_trip_latches_until_it_is_cleared(rig):
     assert not rig.world.run.running and not rig.world.tripped()
     start(rig)
     assert rig.client.status().state is wire.State.RUNNING
+
+
+def test_one_flash_reports_no_second_reading(rig):
+    start(rig, "single")
+    rig.world.clock.advance(9 * PERIOD_NS)
+    assert wait_for(lambda: len(rig.records) >= 8)
+    assert all(r.flash2_adc == wire.ADC_NONE and r.flash1_adc > 300 for r in rig.records)
+
+
+def test_a_strobe_summary_comes_once_a_second(rig):
+    start(rig)
+    frames_per_s = round(1e6 / 2050)
+    rig.world.clock.advance((frames_per_s + 9) * PERIOD_NS)
+    assert wait_for(lambda: any(isinstance(e, wire.StrobeSummary) for e in rig.events))
+    summary = next(e for e in rig.events if isinstance(e, wire.StrobeSummary))
+    assert summary.flash1_count == summary.flash2_count == frames_per_s
+    assert summary.frame_counter == frames_per_s - 1
+    assert summary.flash1_min <= summary.flash1_mean <= summary.flash1_max
+    rig.client.status()  # a summary never gets in the way of a command's reply
+
+
+def test_config_can_be_read_and_set_within_its_limits(rig):
+    assert rig.client.get_config(wire.ConfigKey.TRIP_DAC) == 465
+    rig.client.set_config(wire.ConfigKey.NOMINAL_ADC, 323)
+    assert rig.client.get_config(wire.ConfigKey.NOMINAL_ADC) == 323
+    for key, value in (
+        (wire.ConfigKey.TRIP_DAC, 4095),  # a trip at 66 A is no protection
+        (wire.ConfigKey.BASELINE1_ADC, 300),  # read only
+        (99, 1),  # no such key
+    ):
+        with pytest.raises(CommandRejected) as refused:
+            rig.client.set_config(key, value)
+        assert refused.value.result is wire.Result.INVALID
+    start(rig)
+    with pytest.raises(CommandRejected) as refused:
+        rig.client.set_config(wire.ConfigKey.NOMINAL_ADC, 300)
+    assert refused.value.result is wire.Result.BAD_STATE
+    assert rig.client.get_config(wire.ConfigKey.NOMINAL_ADC) == 323  # reading is always allowed
 
 
 def raw_packet(kind: int, payload: bytes = b"") -> bytes:

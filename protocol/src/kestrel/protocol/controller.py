@@ -21,9 +21,17 @@ from typing import ClassVar
 
 # 2 (2026-12-22): LASER (0x07) and STATUS's laser byte removed; the Pi drives the
 # laser itself. 0x07 stays unused, so an old message is refused, not misread.
-PROTOCOL_VERSION = 2
+# 3 (2026-12-22): strobe current sense. Telemetry carries both flashes' currents;
+# GET_CONFIG/SET_CONFIG, STROBE_SUMMARY and FAULT_EVENT added; new fault flags.
+PROTOCOL_VERSION = 3
 MAX_PACKET = 255  # type + payload + CRC, before COBS
-MAX_TELEMETRY_RECORDS = 24
+MAX_TELEMETRY_RECORDS = 20
+
+# Strobe current: PB1 reads the 0.05 ohm shunt under the strobe FET, 12 bits on 3.3 V.
+ADC_FULL_SCALE_V = 3.3
+ADC_COUNTS = 4095
+SHUNT_OHMS = 0.05
+ADC_NONE = 0xFFFF  # no reading: that flash was not fired or not sampled
 
 # Exposure-delay captures are TIM2 ticks at the 170 MHz timer clock.
 EXPOSURE_TICK_HZ = 170_000_000
@@ -116,11 +124,84 @@ class Result(enum.IntEnum):
 
 
 class Fault(enum.IntFlag):
+    """STATUS's fault_flags. LATCHING ones put the board in FAULT; the rest are warnings
+    that stay set until CLEAR_FAULT."""
+
     NONE = 0
-    COMP_TRIP = 1  # strobe overcurrent comparator tripped the timer break
-    UNDERVOLTAGE = 2
-    EXPOSURE_MISSING = 4  # a camera's ExposureActive feedback did not arrive
-    TIMING_REJECTED = 8  # the last SET_TIMING was over a safety limit
+    STROBE_OVERCURRENT = 0x0001  # COMP1 tripped TIM8's break: the strobe is off (latches)
+    UNDERVOLTAGE = 0x0002  # not on this board: no voltage sense
+    EXPOSURE_MISSING = 0x0004  # a camera's ExposureActive feedback did not arrive
+    TIMING_REJECTED = 0x0008  # the last SET_TIMING was over a safety limit
+    STROBE_STUCK_ON = 0x0010  # current while the strobe should be dark (latches)
+    SELFTEST_FAIL = 0x0020  # the trip chain did not trip on a test flash (latches)
+    SELFTEST_NO_LOAD = 0x0040  # the test flash drew no current: no LEDs connected?
+    HEALTH_LOW = 0x0080  # a flash's current under the low limit for several frames
+    HEALTH_HIGH = 0x0100  # a flash's current over the high limit for several frames
+    CLEAR_LOCKED = 0x0200  # tripped again soon after a clear: clears refused until reset
+
+
+LATCHING = Fault.STROBE_OVERCURRENT | Fault.STROBE_STUCK_ON | Fault.SELFTEST_FAIL
+
+
+class ConfigKey(enum.IntEnum):
+    """GET_CONFIG / SET_CONFIG keys. Values are u32; see CONFIG for defaults and limits."""
+
+    TRIP_DAC = 1  # overcurrent trip, DAC3 counts on 3.3 V (465 = 0.375 V = 7.5 A)
+    NOMINAL_ADC = 2  # expected flash current in ADC counts; 0 = learn it at power-up
+    HEALTH_LOW_PCT = 3
+    HEALTH_HIGH_PCT = 4
+    HEALTH_FRAMES = 5  # frames in a row outside the limits before a warning
+    BASELINE_FRAMES = 6  # frames averaged after power-up for the learnt baseline
+    STUCK_ADC = 7  # current that counts as "on" in a dark-time reading (31 = 0.5 A)
+    STUCK_SAMPLES = 8  # dark-time readings in a row (10 ms apart) that latch STUCK_ON
+    RETRIP_WINDOW_S = 9  # a trip this soon after a clear locks out further clears
+    SELFTEST_ENABLE = 10  # 1: test the trip chain before the first flash
+    SELFTEST_DAC = 11  # the trip level for the test flash (62 = 1.0 A)
+    NO_LOAD_ADC = 12  # a test flash under this reads as "no LEDs connected"
+    BASELINE1_ADC = 13  # read only: the baseline in use for flash 1 (0 = not learnt yet)
+    BASELINE2_ADC = 14  # read only: the same for flash 2
+    FAULT_FRAME = 15  # read only: the frame counter when the last fault latched
+    FAULT_MS = 16  # read only: milliseconds since power-up when it latched
+
+
+@dataclass(frozen=True)
+class ConfigLimits:
+    default: int
+    minimum: int
+    maximum: int
+    writable: bool = True
+
+
+# The firmware's table must match (firmware/tests checks it against the vectors).
+CONFIG: dict[ConfigKey, ConfigLimits] = {
+    ConfigKey.TRIP_DAC: ConfigLimits(465, 31, 620),  # 0.5 A to 10 A
+    ConfigKey.NOMINAL_ADC: ConfigLimits(0, 0, 4095),
+    ConfigKey.HEALTH_LOW_PCT: ConfigLimits(85, 10, 100),
+    ConfigKey.HEALTH_HIGH_PCT: ConfigLimits(115, 100, 400),
+    ConfigKey.HEALTH_FRAMES: ConfigLimits(10, 1, 10000),
+    ConfigKey.BASELINE_FRAMES: ConfigLimits(200, 10, 100000),
+    ConfigKey.STUCK_ADC: ConfigLimits(31, 5, 620),
+    ConfigKey.STUCK_SAMPLES: ConfigLimits(3, 2, 100),
+    ConfigKey.RETRIP_WINDOW_S: ConfigLimits(10, 0, 3600),
+    ConfigKey.SELFTEST_ENABLE: ConfigLimits(1, 0, 1),
+    ConfigKey.SELFTEST_DAC: ConfigLimits(62, 16, 465),
+    ConfigKey.NO_LOAD_ADC: ConfigLimits(16, 1, 620),
+    ConfigKey.BASELINE1_ADC: ConfigLimits(0, 0, 0xFFFFFFFF, writable=False),
+    ConfigKey.BASELINE2_ADC: ConfigLimits(0, 0, 0xFFFFFFFF, writable=False),
+    ConfigKey.FAULT_FRAME: ConfigLimits(0, 0, 0xFFFFFFFF, writable=False),
+    ConfigKey.FAULT_MS: ConfigLimits(0, 0, 0xFFFFFFFF, writable=False),
+}
+
+
+def adc_to_amps(counts: int) -> float | None:
+    """A strobe current reading in amps (None for ADC_NONE)."""
+    if counts == ADC_NONE:
+        return None
+    return counts * ADC_FULL_SCALE_V / ADC_COUNTS / SHUNT_OHMS
+
+
+def amps_to_adc(amps: float) -> int:
+    return min(ADC_COUNTS, max(0, round(amps * SHUNT_OHMS * ADC_COUNTS / ADC_FULL_SCALE_V)))
 
 
 # --------------------------------------------------------------------------- messages
@@ -202,7 +283,30 @@ class Stop(_Fixed):
 
 @dataclass(frozen=True)
 class ClearFault(_Fixed):
+    """Back to IDLE with the triggers stopped. Refused (Ack FAULT) while the cause is
+    still there: COMP1 high, current in the dark, or CLEAR_LOCKED."""
+
     TYPE: ClassVar[int] = 0x08
+
+
+@dataclass(frozen=True)
+class GetConfig(_Fixed):
+    """Reply: CONFIG, or Ack INVALID for an unknown key."""
+
+    TYPE: ClassVar[int] = 0x09
+    FMT: ClassVar[str] = "B"
+    key: int
+
+
+@dataclass(frozen=True)
+class SetConfig(_Fixed):
+    """Ack OK; INVALID for an unknown or read-only key or a value outside CONFIG's
+    limits; BAD_STATE unless IDLE."""
+
+    TYPE: ClassVar[int] = 0x0A
+    FMT: ClassVar[str] = "BI"
+    key: int
+    value: int
 
 
 # Device -> host
@@ -243,11 +347,19 @@ class Ack(_Fixed):
 
 @dataclass(frozen=True)
 class TelemetryRecord:
-    FMT: ClassVar[str] = "IHHH"
+    """One frame. flashN_adc: the strobe current mid-flash (ADC counts, adc_to_amps),
+    ADC_NONE if that flash was not fired."""
+
+    FMT: ClassVar[str] = "IHHHH"
     frame_counter: int
     cam1_delay_ticks: int
     cam2_delay_ticks: int
-    strobe_peak_adc: int
+    flash1_adc: int
+    flash2_adc: int
+
+    def strobe_adc(self) -> int:
+        """The frame's highest flash reading, 0 if neither flash was read."""
+        return max((v for v in (self.flash1_adc, self.flash2_adc) if v != ADC_NONE), default=0)
 
 
 @dataclass(frozen=True)
@@ -277,8 +389,66 @@ class Telemetry:
         return cls(records)
 
 
+@dataclass(frozen=True)
+class Config(_Fixed):
+    """Reply to GET_CONFIG."""
+
+    TYPE: ClassVar[int] = 0x85
+    FMT: ClassVar[str] = "BI"
+    key: int
+    value: int
+
+
+@dataclass(frozen=True)
+class StrobeSummary(_Fixed):
+    """Sent on its own once a second while RUNNING: each flash's current over that
+    second, in ADC counts. A flash with count 0 has mean, min and max ADC_NONE."""
+
+    TYPE: ClassVar[int] = 0x86
+    FMT: ClassVar[str] = "IHHHHHHHH"
+    frame_counter: int  # the last frame counted
+    flash1_count: int
+    flash1_mean: int
+    flash1_min: int
+    flash1_max: int
+    flash2_count: int
+    flash2_mean: int
+    flash2_min: int
+    flash2_max: int
+
+
+@dataclass(frozen=True)
+class FaultEvent(_Fixed):
+    """Sent on its own when a fault latches (the event line to the Pi pulses too)."""
+
+    TYPE: ClassVar[int] = 0x87
+    FMT: ClassVar[str] = "BHII"
+    state: State
+    fault_flags: Fault
+    frame_counter: int
+    uptime_ms: int
+
+
+# Device -> host messages that are not replies to a command.
+UNSOLICITED = (Telemetry, StrobeSummary, FaultEvent)
+
 Message = (
-    Ping | GetStatus | SetTiming | Arm | Start | Stop | ClearFault | Pong | Status | Ack | Telemetry
+    Ping
+    | GetStatus
+    | SetTiming
+    | Arm
+    | Start
+    | Stop
+    | ClearFault
+    | GetConfig
+    | SetConfig
+    | Pong
+    | Status
+    | Ack
+    | Telemetry
+    | Config
+    | StrobeSummary
+    | FaultEvent
 )
 
 MESSAGE_TYPES: dict[int, type] = {
@@ -291,10 +461,15 @@ MESSAGE_TYPES: dict[int, type] = {
         Start,
         Stop,
         ClearFault,
+        GetConfig,
+        SetConfig,
         Pong,
         Status,
         Ack,
         Telemetry,
+        Config,
+        StrobeSummary,
+        FaultEvent,
     )
 }
 

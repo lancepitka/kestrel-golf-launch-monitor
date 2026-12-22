@@ -50,8 +50,8 @@ COBS( type:u8 | payload | crc16:u16 LE ) | 0x00
 
 - CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF, no reflection, no final XOR) over type and payload. Check value: CRC of ASCII `123456789` is `0x29B1`.
 - Multi-byte fields are little-endian. A packet is at most 255 bytes before COBS.
-- Every command gets a reply: `PONG` for `PING`, `STATUS` for `GET_STATUS`, `ACK` for the rest.
-- `PONG` carries the protocol version, which is 2. Version 2 (2026-12-22) took out `LASER` and STATUS's `laser` byte, because the Pi drives the laser and the LED strips itself. The capture daemon refuses a board that speaks another version.
+- Every command gets a reply: `PONG` for `PING`, `STATUS` for `GET_STATUS`, `CONFIG` for `GET_CONFIG`, `ACK` for the rest. `TELEMETRY`, `STROBE_SUMMARY` and `FAULT_EVENT` are sent on their own and are never a reply.
+- `PONG` carries the protocol version, which is 3. Version 2 (2026-12-22) took out `LASER` and STATUS's `laser` byte, because the Pi drives the laser and the LED strips itself. Version 3 (2026-12-22) added the strobe current sense: both flashes' currents in each telemetry record, the config messages, the summary and the fault event, and new fault flags. The capture daemon refuses a board that speaks another version.
 
 | Type | Name | Direction | Payload |
 |---|---|---|---|
@@ -62,24 +62,32 @@ COBS( type:u8 | payload | crc16:u16 LE ) | 0x00
 | 0x05 | START | Pi → STM32 | none. First trigger is frame 0 |
 | 0x06 | STOP | Pi → STM32 | none |
 | 0x07 | (unused) | | Was LASER until protocol 2 (2026-12-22): the Pi drives the laser itself |
-| 0x08 | CLEAR_FAULT | Pi → STM32 | none |
+| 0x08 | CLEAR_FAULT | Pi → STM32 | none. Refused (ACK fault) while the cause is still there: COMP1 high, current with the strobe dark, or clear locked |
+| 0x09 | GET_CONFIG | Pi → STM32 | key u8. Reply CONFIG, or ACK invalid for an unknown key. Allowed in any state |
+| 0x0A | SET_CONFIG | Pi → STM32 | key u8, value u32. ACK invalid for an unknown or read-only key or a value outside its limits; bad state unless idle |
 | 0x81 | PONG | STM32 → Pi | protocol_version u8, fw_major u8, fw_minor u8, fw_patch u8 |
 | 0x82 | STATUS | STM32 → Pi | state u8, vin_mv u16, v5_mv u16, power_good u8, fault_flags u16, temperature_dc i16, frame_counter u32 |
 | 0x83 | ACK | STM32 → Pi | cmd u8, result u8 |
-| 0x84 | TELEMETRY | STM32 → Pi | count u8, then count × {frame_counter u32, cam1_delay_ticks u16, cam2_delay_ticks u16, strobe_peak_adc u16}; at most 24 records |
+| 0x84 | TELEMETRY | STM32 → Pi | count u8, then count × {frame_counter u32, cam1_delay_ticks u16, cam2_delay_ticks u16, flash1_adc u16, flash2_adc u16}; at most 20 records. Sent on its own |
+| 0x85 | CONFIG | STM32 → Pi | key u8, value u32 |
+| 0x86 | STROBE_SUMMARY | STM32 → Pi | frame_counter u32, then for flash 1 and flash 2: count u16, mean u16, min u16, max u16. Sent on its own once a second while running |
+| 0x87 | FAULT_EVENT | STM32 → Pi | state u8, fault_flags u16, frame_counter u32, uptime_ms u32. Sent on its own when a fault or warning appears; the event line (Pi GPIO22) pulses with it |
 
 | Enum | Values |
 |---|---|
 | mode | 0 off (triggers only), 1 single flash, 2 double flash |
 | state | 0 idle, 1 armed, 2 running, 3 fault |
 | result | 0 ok, 1 invalid (out of range or over a safety limit), 2 bad state, 3 unknown command, 4 fault latched |
-| fault_flags (bits) | 0x01 comparator trip, 0x02 undervoltage, 0x04 exposure feedback missing, 0x08 timing rejected |
+| fault_flags (bits) | Latching (state fault): 0x0001 strobe overcurrent (COMP1 tripped TIM8's break), 0x0010 strobe stuck on (current while it should be dark), 0x0020 self-test failed (the trip chain did not trip). Warnings, kept until CLEAR_FAULT: 0x0002 undervoltage (not on this board), 0x0004 exposure feedback missing, 0x0008 timing rejected, 0x0040 self-test drew no current (no LEDs?), 0x0080 flash current low, 0x0100 flash current high, 0x0200 clear locked (tripped again within the re-trip window: clears refused until a reset) |
+| config keys | 1 trip level (DAC counts, 465 = 7.5 A, 31 to 620), 2 nominal flash current (ADC counts, 0 = learn it), 3 and 4 health low and high (% of baseline, 85 and 115), 5 frames in a row before a health warning (10), 6 frames averaged for the baseline (200), 7 and 8 stuck-on level (31 = 0.5 A) and readings in a row (3), 9 re-trip window (10 s), 10 self-test on (1), 11 self-test trip level (62 = 1 A), 12 no-load level (16). Read only: 13 and 14 the baselines in use, 15 and 16 the frame and uptime when the last fault latched. Defaults and limits: `CONFIG` in `controller.py` |
 
 - Flash offsets in SET_TIMING are measured from the camera trigger edge.
 - Exposure delays are TIM2 ticks at 170 MHz; `0xFFFF` means no ExposureActive edge was captured for that frame.
-- `temperature_dc` is in tenths of a degree C.
+- `temperature_dc` is in tenths of a degree C, from the MCU's own sensor.
+- Strobe currents are ADC counts of the 0.05 Ω shunt on 3.3 V and 12 bits: amps = counts × 0.016117 (`adc_to_amps`). `0xFFFF` means that flash was not fired or not read.
+- Protocol 3 (2026-12-22) added the strobe current sense. The Pi checks PONG's version and refuses a board that speaks another.
 
-`vectors/controller-v2.json` holds one example of each message as `raw_hex` (before COBS) and `wire_hex` (as sent). The firmware's tests should decode and re-encode the same vectors.
+`vectors/controller-v3.json` holds one example of each message as `raw_hex` (before COBS) and `wire_hex` (as sent), with the config table and fault flags. The firmware's host tests (`firmware/tests`) decode and re-encode every one and check the table against the firmware's.
 
 ## Not a wire format
 

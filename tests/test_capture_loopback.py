@@ -316,11 +316,11 @@ async def test_a_strobe_fault_stops_shots_until_it_is_cleared(sim):
         world.trip_strobe(at_s=loop.now + 0.05)
         await loop.advance(0.3)
         await loop.until(lambda: daemon.fault_latched)
-        assert daemon.fault_flags & wire.Fault.COMP_TRIP
+        assert daemon.fault_flags & wire.Fault.STROBE_OVERCURRENT
         # No light: the ball cannot be seen, so nothing is ready and no shot is made up.
         assert not daemon.monitor.ready and loop.shots() == []
         status = daemon._status(ready=True, ball_detected=True)
-        assert status.ready is False and status.controller_faults & wire.Fault.COMP_TRIP
+        assert status.ready is False and status.controller_faults & wire.Fault.STROBE_OVERCURRENT
         await loop.advance(0.2)
         assert daemon.fault_latched and daemon.resyncs == 1  # it does not clear itself
         await loop.until(lambda: lights.state == LightState(laser=True, red=100.0))

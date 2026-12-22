@@ -18,6 +18,9 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "adc.h"
+#include "comp.h"
+#include "dac.h"
 #include "dma.h"
 #include "tim.h"
 #include "usart.h"
@@ -25,7 +28,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "kestrel_app.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -94,9 +97,12 @@ int main(void)
   MX_TIM1_Init();
   MX_TIM2_Init();
   MX_USART3_UART_Init();
+  MX_DAC3_Init();
+  MX_COMP1_Init();
+  MX_ADC1_Init();
   MX_TIM8_Init();
   /* USER CODE BEGIN 2 */
-
+  kestrel_app_init();
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -106,6 +112,7 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+    kestrel_app_poll();
   }
   /* USER CODE END 3 */
 }

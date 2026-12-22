@@ -45,16 +45,24 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 # Add sources to executable
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user sources here
+    App/kestrel_app.c
+    App/kestrel_board.c
+    App/kestrel_proto.c
 )
 
 # Add include paths
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined include paths
+    App
 )
+
+# Bench build for a NUCLEO-G491RE with a potentiometer on PB1 (firmware/README.md)
+option(KESTREL_BENCH "Build the strobe trip-chain bench test" OFF)
 
 # Add project symbols (macros)
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined symbols
+    $<$<BOOL:${KESTREL_BENCH}>:KESTREL_BENCH=1>
 )
 
 # Remove wrong libob.a library dependency when using cpp files

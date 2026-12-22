@@ -63,8 +63,8 @@ average = 4                  # frames averaged into each picture
 timeout_s = 2.0              # give up if a camera delivers nothing for this long
 
 [timing]
-# Project notes 10.4. The control board refuses a flash wider than 50 us or a period
-# under 2000 us whatever is written here.
+# Project notes 10.4. The control board refuses, whatever is written here, a period under
+# 2050 us, a flash wider than 50 us, a first flash before 20 us or a flash ending after 1300 us.
 period_us = 2050.0           # about 488 frames a second at 480 rows
 exposure_us = 1300.0         # camera ExposureTime
 flash1_us = 20.0             # flash starts, measured from the trigger edge

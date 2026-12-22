@@ -355,7 +355,7 @@ class CaptureDaemon:
                 wire.ticks_to_us(record.cam1_delay_ticks),
                 wire.ticks_to_us(record.cam2_delay_ticks),
             )
-            self.telemetry.add(record.frame_counter, delays, record.strobe_peak_adc)
+            self.telemetry.add(record.frame_counter, delays, record.strobe_adc())
             for cam, delay in enumerate(delays):
                 if delay is None and self.rings[cam].has(record.frame_counter):
                     # A frame is numbered as a trigger this camera never exposed.
