@@ -32,11 +32,12 @@ Board: layout in progress (2026-12-22). It plugs onto the Pi's 40-pin header wit
 | 45 | PB8-BOOT0 | | MCU_BOOT0: R1 10k to GND; R20 1k from Pi GPIO27 (J2 pin 13) |
 | 23, 35, 47 | VSS | | GND |
 | 24, 36, 48 | VDD | | +3V3 |
-| 2-4, 12, 14-18, 26, 27, 29, 33, 34, 40-42, 44, 46 | PC13-PC15, PA4, PA6, PA7, PB0-PB2, PB12, PB13, PB15, PA11, PA12, PB3-PB5, PB7, PB9 | Spare | No-connect flags. PB3 is SWO, not wired to J5 pin 8 |
+| 17 | PB1 | Analog: COMP1_INP and ADC1_IN12 | LED_CURR_MEAS: R46 1k from the top of the shunt R45 (net Q7-S), C40 100 pF to GND at the pin (see Strobe) |
+| 2-4, 12, 14-16, 18, 26, 27, 29, 33, 34, 40-42, 44, 46 | PC13-PC15, PA4, PA6, PA7, PB0, PB2, PB12, PB13, PB15, PA11, PA12, PB3-PB5, PB7, PB9 | Spare | No-connect flags. PB3 is SWO, not wired to J5 pin 8 |
 
 Decoupling on +3V3: C3 1 uF, C4, C8, C9 and C12 100 nF, C14 4.7 uF, C16 1 uF, C18 10 nF. Place one at each supply pin, including VDDA and VREF+.
 
-Internal (no pins): TIM1 TRGO -> TIM8 trigger (double flash, one-pulse mode, RCR = 1). TIM2 reset from TIM1 TRGO, so the exposure captures are relative to the trigger edge. No comparator or current sense on this revision (see Strobe).
+Internal (no pins): TIM1 TRGO -> TIM8 trigger (double flash, one-pulse mode, RCR = 1). TIM2 reset from TIM1 TRGO, so the exposure captures are relative to the trigger edge. COMP1 (PB1 against DAC3 channel 1) -> TIM8 break. TIM8 CH4 -> TRGO2 -> ADC1 injected conversion of IN12 mid-flash.
 
 ## Power
 - 24 V from a Mean Well GST90A24-P1M (5.5 x 2.5 mm plug, centre positive) into a Switchcraft 712AFMS panel jack on enclosure end panel A, then an 18 AWG pigtail to J1.
@@ -57,12 +58,16 @@ Internal (no pins): TIM1 TRGO -> TIM8 trigger (double flash, one-pulse mode, RCR
 - There is no voltage monitoring on the ADC on this revision; the buck's PGOOD is the only supply signal the MCU sees.
 
 ## Strobe
-Decided 2026-12-22: no pulse limiter and no current sense. The firmware's limits (10.4 in the project notes), R30, and F1 are what protect the LEDs.
+No pulse limiter. A current shunt was added later on 2026-12-22: COMP1 trips TIM8's break at 7.5 A, and the ADC reads every flash (10.5 in the project notes). With the firmware's limits, R30 and F1, that is what protects the LEDs.
 
 Signal chain:
 - PB6 (TIM8_CH1) -> U5 TC4427A (SOIC-8, TC4427AEOA713) pin 2 IN_A. R30 10k from IN_A to GND holds it low while PB6 floats: in reset, in the ROM bootloader, with no firmware, and while the Pi holds the board in reset.
 - U5: pin 6 VDD = +12V; pin 3 GND; pin 4 IN_B = GND; pin 5 OUT_B, pins 1 and 8 not connected. Pin 7 OUT_A -> R33 10 ohm -> Q7 gate; R34 10k gate to GND.
-- Q7 IRLR2905 (55 V, logic level, DPAK): source to GND; drain to pin 2 of J6, J7 and J8.
+- Q7 IRLR2905 (55 V, logic level, DPAK): source to the shunt (net Q7-S); drain to pin 2 of J6, J7 and J8.
+- R45 0.05 ohm 2512 (JER2512F2R050, LCSC C49164908; check that it is 50 mOhm): pin 2 Q7's source (net Q7-S), pin 1 GND. 0.26 V at a 5.2 A flash; the 7.5 A trip is 0.375 V.
+- R46 1k 0603: from R45's top (net Q7-S) to PB1 (net LED_CURR_MEAS). With C40 it filters at about 0.1 us, and it limits the current into PB1 if the shunt's top rings or Q7 fails short to the 24 V side.
+- C40 100 pF 0603 C0G (CL10C101JB8NNNC): LED_CURR_MEAS to GND, on PB1's side of R46.
+- Layout (2026-12-22): R45 beside Q7's source; R46 and C40 at PB1 (U1 pin 17). Take the trace to R46 from R45's pad, not from the ground pour (Kelvin).
 - J6, J7, J8 (JST-XH 2-pin, S2B-XH-A-1, horizontal): pin 1 +24V, pin 2 the LED return (Q7 drain). One per LED board.
 
 LED boards (`PCB/LEDStrips`, three of them):
@@ -72,7 +77,7 @@ LED boards (`PCB/LEDStrips`, three of them):
 - Held on by a fault, a string would carry the same current continuously: about 6.6 W in each 1 W resistor, and far over the LEDs' 100 mA continuous rating. That is why R30 matters, and why the firmware should stop TIM8's output while the debugger halts the core (DBGMCU).
 
 Layout:
-- Smallest loop: bulk caps + -> J6-J8 -> LEDs -> resistors -> Q7 drain -> Q7 source -> bulk caps -. A solid ground pour under it.
+- Smallest loop: bulk caps + -> J6-J8 -> LEDs -> resistors -> Q7 drain -> Q7 source -> R45 -> bulk caps -. A solid ground pour under it. R45's ground end goes to the bulk caps' ground, and PB1's trace runs from its other pad, away from the loop.
 - Join the strobe's return to logic GND at one point near the bulk caps; keep the MCU and the UART to the Pi on logic GND.
 
 ## Camera I/O (Hirose HR25 8-pin, open-ended right-angle cable)
