@@ -57,6 +57,10 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
+#define PGOOD_5V_Pin GPIO_PIN_5
+#define PGOOD_5V_GPIO_Port GPIOA
+#define MCU_EVENT_Pin GPIO_PIN_14
+#define MCU_EVENT_GPIO_Port GPIOB
 #define GPO_STATUS_LED_Pin GPIO_PIN_15
 #define GPO_STATUS_LED_GPIO_Port GPIOA
 
