@@ -4,13 +4,13 @@ As drawn in `PCB/Controller/LaunchMonitorController.kicad_sch` on 2026-12-22 (12
 
 MCU: STM32G431CBT6 (LQFP-48). Every pin used here also exists on the Nucleo-G491RE with the same alternate function, so prototype firmware carries over. Exceptions: on the Nucleo, PA5 drives the user LED (LD2), and PA2/PA3 are the ST-LINK's virtual COM port.
 
-Board: layout in progress (2026-12-22). It plugs onto the Pi's 40-pin header with a 2 x 20 SMD socket, J2 (FH-00289), and has four M2.5 mounting holes (H1 to H4, 2.7 mm). Outline and placement (2026-12-22): 100.2 x 57.2 mm over the Pi and 35.2 mm past its SD-card end, with a Ø22 hole over the Active Cooler's fan; see section 6 of the project notes. Not routed. The IR LEDs are on separate boards, `PCB/LEDStrips` (see Strobe).
+Board: layout in progress (2026-12-23). It plugs onto the Pi's 40-pin header with a 2 x 20 SMD socket, J2 (FH-00289), and has four M2.5 mounting holes (H1 to H4, 2.7 mm). Outline and placement (2026-12-22): 100.2 x 57.2 mm over the Pi and 35.2 mm past its SD-card end, with a Ø22 hole over the Active Cooler's fan; see section 6 of the project notes. Routed (2026-12-23). The IR LEDs are on separate boards, `PCB/LEDStrips` (see Strobe).
 
 ## MCU pin map
 | Pin | Signal | Function | Connects to |
 |---|---|---|---|
 | 1 | VBAT | | +3V3 |
-| 5, 6 | PF0 / PF1 | HSE OSC_IN / OSC_OUT | Y1, 8 MHz (X32258MOB4SI), with C1 and C2, 15 pF, to GND. Check the crystal's load capacitance: 15 pF suits one of about 10 pF |
+| 5, 6 | PF0 / PF1 | HSE OSC_IN / OSC_OUT | Y1, 8 MHz (X32258MOB4SI), with C1 and C2, 15 pF, to GND. The crystal wants 12 pF; 15 pF each side gives about 12.5 pF with ST's 10 pF estimate for pin and board (checked 2026-12-23) |
 | 7 | PG10-NRST | Reset | ~{MCU_RST}: R2 10k pull-up, C21 100 nF to GND, D8 TVS, J5 pin 12, drain of Q1 (driven from Pi GPIO17) |
 | 8 | PA0 | TIM2_CH1 (AF1) input capture | CAMERA_1_FB: R35 2.2k pull-up to 3V3; R38 100 ohm to J9 pin 2 |
 | 9 | PA1 | TIM2_CH2 (AF1) input capture | CAMERA_2_FB: R36 2.2k pull-up; R40 100 ohm to J10 pin 2 |
@@ -49,7 +49,7 @@ Internal (no pins): TIM1 TRGO -> TIM8 trigger (double flash, one-pulse mode, RCR
   - RT: R5 33.2k, 400 kHz (TI's table: 0.36-0.44 MHz).
   - FB: R6 100k from +5V, R7 24.3k to GND: 5.12 V with the 1.0 V reference.
   - CBOOT/RBOOT: C7 100 nF to SW. VCC: C11 1 uF. BIAS: +5V.
-  - SW: L1 6.8 uH, SMMS1350-6R8M (LCSC C149517). Its footprint is `L_Sunlord_MWSA1206S-8R2`: check the pads against the SMMS1350 datasheet.
+  - SW: L1 6.8 uH, SMMS1350-6R8M (LCSC C149517). Its footprint is `L_Sunlord_MWSA1206S-8R2`: its pads (3.25 x 5.5 mm, 8.0 mm apart) fit the SMMS1350 land pattern (3.3 x 5.0 mm, 8.0 mm apart; checked 2026-12-23).
   - Output: C15, C17, C19, C20, 4 x 47 uF 10 V X5R 1206.
   - PGOOD: to PA5, R10 10k to 3V3.
 - +5V feeds the Pi (J2 pins 2 and 4), the laser (J4 pin 1), the 3.3 V regulator, and, through R27 if fitted, the LED strips. The Pi and both cameras take 3 A or more through the two header pins.
