@@ -4,7 +4,7 @@ As drawn in `PCB/Controller/LaunchMonitorController.kicad_sch` on 2026-12-22 (12
 
 MCU: STM32G431CBT6 (LQFP-48). Every pin used here also exists on the Nucleo-G491RE with the same alternate function, so prototype firmware carries over. Exceptions: on the Nucleo, PA5 drives the user LED (LD2), and PA2/PA3 are the ST-LINK's virtual COM port.
 
-Board: layout in progress (2026-12-22). It plugs onto the Pi's 40-pin header with a 2 x 20 SMD socket, J2 (FH-00289), and has four M2.5 mounting holes (H1 to H4, 2.7 mm). Outline and placement (2026-12-22): 100.2 x 57.2 mm over the Pi and 35.2 mm past its SD-card end, with a Ø22 hole over the Active Cooler's fan; see section 6 of the project notes. Not routed. The IR LEDs are on separate boards, `PCB/LEDStrips` (see Strobe).
+Board: layout in progress (2026-12-23). It plugs onto the Pi's 40-pin header with a 2 x 20 SMD socket, J2 (FH-00289), and has four M2.5 mounting holes (H1 to H4, 2.7 mm). Outline and placement (2026-12-22): 100.2 x 57.2 mm over the Pi and 35.2 mm past its SD-card end, with a Ø22 hole over the Active Cooler's fan; see section 6 of the project notes. Routed (2026-12-23). The IR LEDs are on separate boards, `PCB/LEDStrips` (see Strobe).
 
 ## MCU pin map
 | Pin | Signal | Function | Connects to |
