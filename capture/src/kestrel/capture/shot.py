@@ -83,8 +83,13 @@ def reduce_block(image: np.ndarray, scale: int) -> np.ndarray:
     if scale <= 1:
         return image.copy()
     h, w = (image.shape[0] // scale) * scale, (image.shape[1] // scale) * scale
-    blocks = image[:h, :w].reshape(h // scale, scale, w // scale, scale)
-    return (blocks.sum(axis=(1, 3), dtype=np.uint32) // (scale * scale)).astype(np.uint8)
+    # Adding up whole pictures is several times faster on the Pi than a sum over blocks.
+    # 16 bits hold the sum of 16 x 16 pixels.
+    total = np.zeros((h // scale, w // scale), dtype=np.uint16 if scale <= 16 else np.uint32)
+    for row in range(scale):
+        for col in range(scale):
+            total += image[row:h:scale, col:w:scale]
+    return (total // (scale * scale)).astype(np.uint8)
 
 
 def club_rect(
