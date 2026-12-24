@@ -162,3 +162,19 @@ It passes if every byte comes back unchanged, and exits 1 otherwise.
 Checked on the Pi with no board:
 - 2026-12-21: the loopback test passed with the jumper fitted.
 - 2026-12-22: `setup.sh --verify` passed every check with the PWM overlay and the GPIO12, 13 and 21 lines. As the `lance` user, without sudo, `led red 25` read GPIO12 high in 103 of 400 samples, and `led green 75 --hz 2000` read GPIO13 high in 312 of 400. `laser on` and `laser off` set GPIO21 high and low.
+
+## The camera SDK on a Pi 5
+
+Tried on 2026-12-23 with the Galaxy SDK 2.4.2507 for ARM64 (from VA Imaging's customer downloads page) on Debian 13. Daheng's own installer works for the files, but it also allows every program real-time priority, enlarges the network buffers and adds a service, none of which kestrel needs. The parts that are needed, from the unpacked `Galaxy_camera` folder:
+
+```
+python3 realign_library.py lib/armv8/liblog4cplus_gx.so /tmp/liblog4cplus_gx.so
+sudo install -m 755 lib/armv8/libgxiapi.so lib/armv8/GxU3VTL.cti /tmp/liblog4cplus_gx.so /usr/lib/
+sudo install -D -m 644 config/log4cplus.properties /etc/Galaxy/cfg/log4cplus.properties
+sudo install -d -m 775 -g plugdev /var/log/Galaxy
+sudo cp -r <the Python SDK>/api/gxipy /usr/local/lib/python3.13/dist-packages/
+```
+
+- **`realign_library.py`** is needed because the Pi 5's standard kernel uses 16 KB memory pages and that library is laid out for 4 KB: without it nothing in the SDK loads, and gxipy says only "Cannot find libgxiapi.so". The other way is Raspberry Pi's 4 KB kernel (`kernel=kernel8.img` in `config.txt`), not tried.
+- The cameras can be opened without root once `packaging/pi/provision.sh` has written its udev rule.
+- To unpack the installer without running it: `tail -n +$(awk '/^__ARCHIVE_FOLLOWS__/ {print NR+1; exit}' Galaxy_camera.run) Galaxy_camera.run | tar -xz`.
