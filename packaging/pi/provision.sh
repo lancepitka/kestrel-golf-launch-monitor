@@ -17,7 +17,7 @@
 #
 # Not here, because they cannot be given away or are safer done by hand:
 #   - the camera maker's SDK (Galaxy SDK for ARM64 Linux, with its Python package gxipy),
-#     from VA Imaging's customer downloads page
+#     from VA Imaging's customer downloads page: see tools/pi-setup/README.md
 #   - the EEPROM (PSU_MAX_CURRENT=5000, BOOT_UART=0), the control board's GPIO lines
 #     and kestrel-mcu: tools/pi-setup/setup.sh, from the repository
 #
@@ -104,6 +104,19 @@ KEY="$(sed -n 's/^key = "\(.*\)"$/\1/p' "$CONFIG" | head -1)"
 for group in dialout plugdev; do
     if getent group "$group" >/dev/null; then usermod -aG "$group" "$RUN_AS"; fi
 done
+
+# --- the cameras ---------------------------------------------------------------
+# Without this only root can open them. 2ba2 is Daheng's USB vendor number.
+UDEV_DIR="${KESTREL_UDEV_DIR:-/etc/udev/rules.d}"
+if [ -d "$UDEV_DIR" ]; then
+    echo 'SUBSYSTEM=="usb", ATTR{idVendor}=="2ba2", MODE="0660", GROUP="plugdev"' \
+        > "$UDEV_DIR/99-kestrel-cameras.rules"
+    if command -v udevadm >/dev/null 2>&1; then
+        udevadm control --reload || true
+        udevadm trigger --subsystem-match=usb --attr-match=idVendor=2ba2 || true
+    fi
+    say "the cameras can be opened by the plugdev group"
+fi
 
 # --- the service -------------------------------------------------------------
 if [ -d "$SYSTEMD_DIR" ]; then

@@ -5,6 +5,7 @@ that the backend drives that API as intended. They cannot show that a real camer
 accepts the feature names and values: that needs the camera (see the module's notes).
 """
 
+import gc
 import sys
 import types
 
@@ -192,7 +193,10 @@ def test_the_cameras_are_set_up_as_the_notes_say(gx):
         ("LineMode", "Output"),
         ("LineSource", "ExposureActive"),
     ]
-    assert "BlackLevel" not in values and "DeviceLinkThroughputLimit" not in values
+    # A fixed black level, and none of the camera's own 300 MB/s limit (433 fps).
+    assert values["BlackLevelAuto"] == "Off" and values["BlackLevel"] == 15.0
+    assert values["DeviceLinkThroughputLimitMode"] == "Off"
+    assert "DeviceLinkThroughputLimit" not in values
 
     stream = gx["CAM-A"].data_stream[0]
     assert stream.buffers == 64
@@ -209,6 +213,28 @@ def test_the_whole_sensor_for_calibration_captures(gx):
     assert (cam0.height, cam0.offset_y) == (1080, 0)
     assert values["Height"] == 1080 and values["OffsetY"] == 0
     assert values["BlackLevel"] == 4.0 and values["DeviceLinkThroughputLimit"] == 200_000_000
+    assert values["DeviceLinkThroughputLimitMode"] == "On"
+
+
+def test_the_device_manager_lives_as_long_as_the_cameras(gx, monkeypatch):
+    # gxipy closes its library under the open cameras when the last one is collected.
+    closed = []
+    manager = sys.modules["gxipy"].DeviceManager
+    monkeypatch.setattr(manager, "__del__", lambda self: closed.append(1), raising=False)
+    cameras = galaxy.open_cameras(CaptureConfig(), specs())
+    gc.collect()
+    assert not closed
+    del cameras
+    gc.collect()
+    assert closed
+
+
+def test_gxipy_finds_the_numpy_module_it_imports(gx, monkeypatch):
+    monkeypatch.setitem(sys.modules, "numpy.compat", None)  # as in a NumPy without it
+    galaxy.load_gxipy()
+    from numpy.compat import long
+
+    assert long is int
 
 
 def test_frames_are_read_in_order_with_their_ids_and_times(gx):
