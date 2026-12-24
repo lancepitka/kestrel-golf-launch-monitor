@@ -75,7 +75,7 @@ Ceiling unit ("kestrel")                                  Floor
 │ 2 x Daheng MER2-160-227U3M (USB3) ──► Raspberry Pi 5 ──Ethernet──► Golf sim PC
 │        ▲ Line2 trigger │ Line3 exposure    ▲ UART                 (analysis service
 │        └──── STM32G431 control PCB ────────┘                       + OpenGolfSim / GSPro output)
-│              strobe (35 IR LEDs), laser, 24 V → 5 V buck
+│              strobe (42 IR LEDs), laser, 24 V → 5 V buck
 └──────────────────────────────────────────┘ ◄── 24 V Mean Well brick
 ```
 
@@ -89,7 +89,8 @@ Ceiling unit ("kestrel")                                  Floor
 |---|---|
 | [`docs/project-notes.md`](docs/project-notes.md) | **The design reference.** Decisions, open items, test plan. Start here. |
 | [`docs/pcb-schematic-connections.md`](docs/pcb-schematic-connections.md) | Control PCB netlist, pin map and layout rules |
-| [`PCB/`](PCB/) | KiCad 10 project for the control PCB, with its custom symbol and footprint libraries |
+| [`docs/ordering-boards.md`](docs/ordering-boards.md) | How to order both boards, assembled, from JLCPCB |
+| [`PCB/`](PCB/) | KiCad 10 projects for the control PCB and the IR LED boards, with their production files and the custom symbol and footprint libraries |
 | [`firmware/`](firmware/) | STM32G431 firmware (not started) |
 | [`protocol/`](protocol/) | Message formats shared by all components: Pi ↔ PC, Pi ↔ STM32, calibration file, shot result |
 | [`capture/`](capture/) | Raspberry Pi 5 capture daemon. Runs against the simulated rig; the real camera backend is written but has never met a camera |

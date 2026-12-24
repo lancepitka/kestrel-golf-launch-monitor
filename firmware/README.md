@@ -38,6 +38,16 @@ cmake -S firmware/Kestrel-controller -B build/fw -G Ninja -DCMAKE_BUILD_TYPE=Deb
 cmake --build build/fw
 ```
 
+### VS Code
+
+Open the repository's root folder and install the recommended extensions (C/C++, CMake Tools, Cortex-Debug). STM32CubeCLT must be on `PATH`. `.vscode/` sets up the rest:
+- **First time:** run "CMake: Select Configure Preset" and pick `Debug`. CMake Tools then configures the project and gives the editor each file's defines and include paths.
+- **Build:** Ctrl+Shift+B. The output is `Kestrel-controller/build/Debug/Kestrel-controller.elf`.
+- **Flash:** the task "Firmware: flash (Debug, ST-LINK)".
+- **Debug:** F5, over an ST-LINK. Cortex-Debug finds ST's GDB server and programmer in STM32CubeIDE; without it, set `cortex-debug.stlinkPath` and `cortex-debug.stm32cubeprogrammer`.
+
+### Flashing
+
 Flash with STM32CubeProgrammer over SWD, or from the Pi over the UART: `kestrel-mcu flash FILE` (`tools/pi-setup/README.md`).
 
 ## Host tests

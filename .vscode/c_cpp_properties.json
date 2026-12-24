@@ -1,0 +1,25 @@
+{
+    "version": 4,
+    "configurations": [
+        {
+            // CMake Tools supplies the real flags for each file once it has configured.
+            // The rest is the fallback for before that, and for files outside the build.
+            // Keep it in step with firmware/Kestrel-controller/cmake/.
+            "name": "STM32G431",
+            "configurationProvider": "ms-vscode.cmake-tools",
+            "compilerPath": "arm-none-eabi-gcc",
+            "compilerArgs": ["-mcpu=cortex-m4", "-mfpu=fpv4-sp-d16", "-mfloat-abi=hard"],
+            "intelliSenseMode": "gcc-arm",
+            "cStandard": "gnu11",
+            "defines": ["USE_HAL_DRIVER", "STM32G431xx", "DEBUG"],
+            "includePath": [
+                "${workspaceFolder}/firmware/Kestrel-controller/App",
+                "${workspaceFolder}/firmware/Kestrel-controller/Core/Inc",
+                "${workspaceFolder}/firmware/Kestrel-controller/Drivers/STM32G4xx_HAL_Driver/Inc",
+                "${workspaceFolder}/firmware/Kestrel-controller/Drivers/STM32G4xx_HAL_Driver/Inc/Legacy",
+                "${workspaceFolder}/firmware/Kestrel-controller/Drivers/CMSIS/Device/ST/STM32G4xx/Include",
+                "${workspaceFolder}/firmware/Kestrel-controller/Drivers/CMSIS/Include"
+            ]
+        }
+    ]
+}

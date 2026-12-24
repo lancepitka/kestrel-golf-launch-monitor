@@ -1,0 +1,19 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            // STM32CLT_PATH is set by the STM32CubeCLT installer.
+            "name": "Firmware: debug (ST-LINK)",
+            "type": "cortex-debug",
+            "request": "launch",
+            "servertype": "stlink",
+            "interface": "swd",
+            "device": "STM32G431CB",
+            "cwd": "${workspaceFolder}/firmware/Kestrel-controller",
+            "executable": "${workspaceFolder}/firmware/Kestrel-controller/build/Debug/Kestrel-controller.elf",
+            "svdFile": "${env:STM32CLT_PATH}/STMicroelectronics_CMSIS_SVD/STM32G431.svd",
+            "runToEntryPoint": "main",
+            "preLaunchTask": "Firmware: build (Debug)"
+        }
+    ]
+}

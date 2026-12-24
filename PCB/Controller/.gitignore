@@ -49,7 +49,10 @@ fp-info-cache
 *.zip
 gerbers/
 fabrication/
-production/
+
+# The files to order the board with are committed (docs/ordering-boards.md),
+# whatever the patterns above say
+!**/production/*
 
 # Python bytecode from KiCad plugins
 __pycache__/
