@@ -4,13 +4,13 @@ Raspberry Pi 5 capture daemon. Python package `kestrel.capture`, commands `kestr
 
 It reads both cameras into RAM ring buffers, watches for a ball at rest, notices when it is struck, cuts the ball out of the frames around impact and sends the shot to the analysis service on the PC.
 
-**Status:** built and tested against the simulated rig in `sim/`. The backend for the real cameras (`backends/galaxy.py`, Galaxy SDK / gxipy) is written from Daheng's Python manual and tested only against a stand-in for the SDK. Nothing here has run on real hardware or on the Pi yet.
+**Status:** built and tested against the simulated rig in `sim/`. The backend for the real cameras (`backends/galaxy.py`, Galaxy SDK / gxipy) has run on two real cameras on the Pi 5 (2026-12-23), but not yet with a control board to trigger them.
 
 ```
 uv run kestrel-capture                          # simulated rig, a shot every 6 s, sent to kestrel-service
 uv run kestrel-capture --session idle --duration 600   # soak: one ball left alone; exit code 1 if a frame is lost
 uv run kestrel-capture --shots 3 --port 5399    # three shots, then an idle mat
-uv run kestrel-capture --backend galaxy         # the real cameras and control board (not yet run)
+uv run kestrel-capture --backend galaxy         # the real cameras and control board (not yet run with a board)
 uv run kestrel-capture --shots 1 --record       # also keep the raw frames around each shot, in captures/raw/
 uv run kestrel-capture --recording captures/raw/<shot id>   # play a recording back through the daemon
 uv run kestrel-grab strip captures/still --name mat        # a still picture from each camera
@@ -35,7 +35,7 @@ Settings are in `config/capture.toml`. The daemon uses the unit's calibration fi
 | `daemon.py` | Threads and the main loop that tie the above together. |
 | `lights.py` | The laser (GPIO21) and the red and green LED strips (PWM on GPIO12 and GPIO13), which the Pi drives itself: red while no ball is ready, green once one is, the laser on until a ball is ready. `[lights]` in `config/capture.toml`. Off the Pi, nothing is driven. |
 | `geometry.py` | Where the rest point and a ball appear in each camera's strip, from the calibration file. NumPy only, so the Pi does not need OpenCV. |
-| `backends/galaxy.py` | The Daheng cameras as `FrameSource`s, set up as notes 10.6 say, and the control board's serial port. **Not yet run against a camera.** |
+| `backends/galaxy.py` | The Daheng cameras as `FrameSource`s, set up as notes 10.6 say, and the control board's serial port. Run on real cameras without a board. |
 | `clip.py` | The impact replay clip: one camera's strip, reduced, sent to the PC after the shot for the replay page. |
 | `record.py` | Keeping the raw strips around a shot: the recording's format, and copying it out of the ring buffers. |
 | `backends/replay.py` | A recording played back as the hardware: two cameras and a stand-in control board. |
@@ -84,11 +84,11 @@ On the simulated rig only `strip` works (the simulated cameras deliver strips; `
 
 ## Not done yet
 
-- `--backend galaxy` has never met a camera. The list of things to check on the first one is at the top of `backends/galaxy.py`: feature names and values, the timestamp's unit, that FrameID counts every exposed frame, and the OffsetY step. It needs `gxipy`, which comes with the Galaxy SDK from VA Imaging's customer downloads page, and `controller_port` set in `config/capture.toml`.
+- `--backend galaxy` with a control board: Line2 triggers at 488 fps, and the exposure signal back on Line3. What was checked without one is in project notes 10.6. It needs `gxipy` from the Galaxy SDK (`tools/pi-setup/README.md`) and `controller_port` set in `config/capture.toml`.
 - Club crops for a putt: the putter stands over the ball from address, so there is no picture of the ground without it.
 - Anything that leads the ball (a tee, a piece of mat) or a struck object that is not a ball is followed like a ball; the analysis has to reject it.
 - Replay requests from the PC.
-- Setup mode on real cameras: changing a camera between its strip and the full sensor (`set_region` in `backends/galaxy.py`) is written from the manual and has not been run.
+- Setup mode on real cameras: the change between the strip and the full sensor works (under 40 ms), but the Setup page has not been run on them.
 - Putting has only met a simulated ball, alone or with the simulator's putter following it.
 - Running on the Pi. The release bundle, the launcher and an update from the PC have been tried on 64-bit ARM Linux in a container, not on a Pi (project notes 10.16). The bundle does not hold the simulated rig, which needs OpenCV; to check that the Pi keeps up before the cameras are connected, use a source tree there.
 - A lost reply from the control board is not asked for again. The link is to be a bare UART (`controller_baud`, 921 600 unless changed), which has no error checking of its own.

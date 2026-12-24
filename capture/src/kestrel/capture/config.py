@@ -54,12 +54,15 @@ class CameraConfig(Section):
     sensor_height: int = 1080  # the full sensor, for calibration captures
     strip_height: int = 480  # rows captured per frame when measuring shots
     gain_db: float = 0.0  # to be tuned once on the real unit
-    black_level: float = -1.0  # below zero: leave it as the camera has it
-    trigger_line: str = "Line2"  # opto-isolated input from the control board
+    # Fixed: the camera's automatic adjustment is turned off. 15, the value the camera
+    # comes with, puts darkness at about 3 counts of 255, clear of zero. Below zero:
+    # leave the level as the camera has it.
+    black_level: float = 15.0
+    trigger_line: str = "Line2"  # input from the control board (3.3 V logic)
     exposure_out_line: str = "Line3"  # ExposureActive back to the control board
     buffer_frames: int = 64  # the driver's acquisition buffers, per camera
-    # DeviceLinkThroughputLimit in bytes per second. 0: leave it at the camera's own
-    # setting. Lower it only if both cameras drop frames on the Pi.
+    # DeviceLinkThroughputLimit in bytes per second. 0: no limit. (The camera's own is
+    # 300 MB/s, too low for 488 fps.) Set one only if both cameras drop frames on the Pi.
     throughput_limit_bps: int = 0
 
 

@@ -49,11 +49,11 @@ width = 1440
 sensor_height = 1080         # the full sensor, for calibration captures
 strip_height = 480           # rows captured per frame when measuring shots
 gain_db = 0.0                # to be tuned once on the real unit
-black_level = -1.0           # below zero: leave it as the camera has it
-trigger_line = "Line2"       # opto-isolated input from the control board
+black_level = 15.0           # fixed; about 3 counts of 255 in the dark. Below zero: leave it alone
+trigger_line = "Line2"       # input from the control board (3.3 V logic, not isolated)
 exposure_out_line = "Line3"  # ExposureActive back to the control board
 buffer_frames = 64           # the driver's acquisition buffers, per camera
-throughput_limit_bps = 0     # DeviceLinkThroughputLimit; 0 = leave at the camera's setting
+throughput_limit_bps = 0     # DeviceLinkThroughputLimit; 0 = none (488 fps needs 337 MB/s per camera)
 
 [grab]
 # Still pictures for calibration and checks (kestrel-grab).
