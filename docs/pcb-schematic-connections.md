@@ -64,17 +64,17 @@ Signal chain:
 - PB6 (TIM8_CH1) -> U5 TC4427A (SOIC-8, TC4427AEOA713) pin 2 IN_A. R30 10k from IN_A to GND holds it low while PB6 floats: in reset, in the ROM bootloader, with no firmware, and while the Pi holds the board in reset.
 - U5: pin 6 VDD = +12V; pin 3 GND; pin 4 IN_B = GND; pin 5 OUT_B, pins 1 and 8 not connected. Pin 7 OUT_A -> R33 10 ohm -> Q7 gate; R34 10k gate to GND.
 - Q7 IRLR2905 (55 V, logic level, DPAK): source to the shunt (net Q7-S); drain to pin 2 of J6, J7 and J8.
-- R45 0.05 ohm 2512 (JER2512F2R050, LCSC C49164908; check that it is 50 mOhm): pin 2 Q7's source (net Q7-S), pin 1 GND. 0.26 V at a 5.2 A flash; the 7.5 A trip is 0.375 V.
+- R45 0.05 ohm 2512 (JER2512F2R050, LCSC C49164908; check that it is 50 mOhm): pin 2 Q7's source (net Q7-S), pin 1 GND. About 0.17 V at a 3.4 A flash (estimate); the 7.5 A trip is 0.375 V.
 - R46 1k 0603: from R45's top (net Q7-S) to PB1 (net LED_CURR_MEAS). With C40 it filters at about 0.1 us, and it limits the current into PB1 if the shunt's top rings or Q7 fails short to the 24 V side.
 - C40 100 pF 0603 C0G (CL10C101JB8NNNC): LED_CURR_MEAS to GND, on PB1's side of R46.
 - Layout (2026-12-22): R45 beside Q7's source; R46 and C40 at PB1 (U1 pin 17). Take the trace to R46 from R45's pad, not from the ground pour (Kelvin).
 - J6, J7, J8 (JST-XH 2-pin, S2B-XH-A-1, horizontal): pin 1 +24V, pin 2 the LED return (Q7 drain). One per LED board.
 
 LED boards (`PCB/LEDStrips`, three of them):
-- Each: J1 (JST-XH 2-pin), two strings of 7 Vishay TSHG6200 (850 nm, 5 mm), each string +24V -> 7 LEDs (anode toward +24V) -> 8.2 ohm 1 W 2512 (FRC2512F8R20TS) -> pin 2. Two mounting holes, 3 mm.
+- Each: J1 (JST-XH 2-pin), two strings of 7 ams OSRAM SFH 4554 (LCSC C2900380; 860 nm peak, 5 mm; TSHG6200 until 2026-12-24), each string +24V -> 7 LEDs (anode toward +24V) -> 8.2 ohm 1 W 2512 (FRC2512F8R20TS) -> pin 2. Two M2.5 mounting holes, 2.7 mm.
 - Three boards: 6 strings, 42 LEDs (the notes had 5 strings, 35 LEDs, until 2026-12-22).
-- At about 0.85-0.9 A per string (estimate), about 5.3 A in all. Each 20 us flash takes about 106 uC: about 0.08 V droop on 1320 uF.
-- Held on by a fault, a string would carry the same current continuously: about 6.6 W in each 1 W resistor, and far over the LEDs' 100 mA continuous rating. That is why R30 matters, and why the firmware should stop TIM8's output while the debugger halts the core (DBGMCU).
+- At about 0.56 A per string (estimate from the typical curve), about 3.4 A in all. Each 20 us flash takes about 68 uC: about 0.05 V droop on 1320 uF.
+- Held on by a fault, a string would carry the same current continuously: about 2.6 W or more in each 1 W resistor, and far over the LEDs' 100 mA continuous rating. That is why R30 matters, and why the firmware should stop TIM8's output while the debugger halts the core (DBGMCU).
 
 Layout:
 - Smallest loop: bulk caps + -> J6-J8 -> LEDs -> resistors -> Q7 drain -> Q7 source -> R45 -> bulk caps -. A solid ground pour under it. R45's ground end goes to the bulk caps' ground, and PB1's trace runs from its other pad, away from the loop.

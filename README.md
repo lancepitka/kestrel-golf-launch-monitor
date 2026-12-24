@@ -75,7 +75,7 @@ Ceiling unit ("kestrel")                                  Floor
 │ 2 x Daheng MER2-160-227U3M (USB3) ──► Raspberry Pi 5 ──Ethernet──► Golf sim PC
 │        ▲ Line2 trigger │ Line3 exposure    ▲ UART                 (analysis service
 │        └──── STM32G431 control PCB ────────┘                       + OpenGolfSim / GSPro output)
-│              strobe (35 IR LEDs), laser, 24 V → 5 V buck
+│              strobe (42 IR LEDs), laser, 24 V → 5 V buck
 └──────────────────────────────────────────┘ ◄── 24 V Mean Well brick
 ```
 

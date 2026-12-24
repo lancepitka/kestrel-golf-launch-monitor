@@ -760,7 +760,7 @@
 				(justify right)
 			)
 		)
-		(property "Value" "TSHG6200"
+		(property "Value" "SFH 4554"
 			(at 162.56 108.2674 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -815,7 +815,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2900380"
 			(at 159.385 105.41 90)
 			(hide yes)
 			(show_name no)
@@ -940,7 +940,7 @@
 				(justify right)
 			)
 		)
-		(property "Value" "TSHG6200"
+		(property "Value" "SFH 4554"
 			(at 136.525 107.6324 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -995,7 +995,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2900380"
 			(at 133.35 104.775 90)
 			(hide yes)
 			(show_name no)
@@ -1044,7 +1044,7 @@
 				(justify right)
 			)
 		)
-		(property "Value" "TSHG6200"
+		(property "Value" "SFH 4554"
 			(at 136.525 122.8724 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1099,7 +1099,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2900380"
 			(at 133.35 120.015 90)
 			(hide yes)
 			(show_name no)
@@ -1148,7 +1148,7 @@
 				(justify right)
 			)
 		)
-		(property "Value" "TSHG6200"
+		(property "Value" "SFH 4554"
 			(at 162.56 85.4074 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1203,7 +1203,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2900380"
 			(at 159.385 82.55 90)
 			(hide yes)
 			(show_name no)
@@ -1252,7 +1252,7 @@
 				(justify right)
 			)
 		)
-		(property "Value" "TSHG6200"
+		(property "Value" "SFH 4554"
 			(at 136.525 100.0124 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1307,7 +1307,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2900380"
 			(at 133.35 97.155 90)
 			(hide yes)
 			(show_name no)
@@ -1459,7 +1459,7 @@
 				(justify right)
 			)
 		)
-		(property "Value" "TSHG6200"
+		(property "Value" "SFH 4554"
 			(at 136.525 115.2524 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1514,7 +1514,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2900380"
 			(at 133.35 112.395 90)
 			(hide yes)
 			(show_name no)
@@ -1563,7 +1563,7 @@
 				(justify right)
 			)
 		)
-		(property "Value" "TSHG6200"
+		(property "Value" "SFH 4554"
 			(at 162.56 131.1274 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1618,7 +1618,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2900380"
 			(at 159.385 128.27 90)
 			(hide yes)
 			(show_name no)
@@ -1667,7 +1667,7 @@
 				(justify right)
 			)
 		)
-		(property "Value" "TSHG6200"
+		(property "Value" "SFH 4554"
 			(at 136.525 92.3924 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1722,7 +1722,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2900380"
 			(at 133.35 89.535 90)
 			(hide yes)
 			(show_name no)
@@ -1771,7 +1771,7 @@
 				(justify right)
 			)
 		)
-		(property "Value" "TSHG6200"
+		(property "Value" "SFH 4554"
 			(at 162.56 115.8874 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1826,7 +1826,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2900380"
 			(at 159.385 113.03 90)
 			(hide yes)
 			(show_name no)
@@ -1978,7 +1978,7 @@
 				(justify right)
 			)
 		)
-		(property "Value" "TSHG6200"
+		(property "Value" "SFH 4554"
 			(at 162.56 123.5074 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2033,7 +2033,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2900380"
 			(at 159.385 120.65 90)
 			(hide yes)
 			(show_name no)
@@ -2082,7 +2082,7 @@
 				(justify right)
 			)
 		)
-		(property "Value" "TSHG6200"
+		(property "Value" "SFH 4554"
 			(at 162.56 100.6474 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2137,7 +2137,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2900380"
 			(at 159.385 97.79 90)
 			(hide yes)
 			(show_name no)
@@ -2262,7 +2262,7 @@
 				(justify right)
 			)
 		)
-		(property "Value" "TSHG6200"
+		(property "Value" "SFH 4554"
 			(at 136.525 84.7724 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2317,7 +2317,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2900380"
 			(at 133.35 81.915 90)
 			(hide yes)
 			(show_name no)
@@ -2366,7 +2366,7 @@
 				(justify right)
 			)
 		)
-		(property "Value" "TSHG6200"
+		(property "Value" "SFH 4554"
 			(at 162.56 93.0274 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2421,7 +2421,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2900380"
 			(at 159.385 90.17 90)
 			(hide yes)
 			(show_name no)
@@ -2470,7 +2470,7 @@
 				(justify right)
 			)
 		)
-		(property "Value" "TSHG6200"
+		(property "Value" "SFH 4554"
 			(at 136.525 130.4924 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2525,7 +2525,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2900380"
 			(at 133.35 127.635 90)
 			(hide yes)
 			(show_name no)
