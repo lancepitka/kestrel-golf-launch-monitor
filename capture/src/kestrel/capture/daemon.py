@@ -18,6 +18,12 @@ Setup mode (setup.py): when the PC's Setup page asks, shots stop, the cameras de
 the full sensor, the triggers run slowly and stills go to the PC. The PC can also send
 a new calibration, which is stored and used from then on. With no calibration file at
 all the daemon starts anyway and waits in that state for the Setup page.
+
+Lights (lights.py): the laser and the red and green LED strips follow every status
+report: red while no ball is ready, green once one is.
+
+Updates (update.py): the PC can send a new release of this software. It is installed
+beside the running one, and the daemon then stops for the launcher to start it.
 """
 
 import asyncio
@@ -30,12 +36,14 @@ from datetime import UTC, datetime
 
 from kestrel.protocol import calibfile, messages
 from kestrel.protocol import controller as wire
+from kestrel.protocol.version import __version__
 
 from .clip import build_clip, clip_indices
 from .config import CaptureConfig, ModeConfig
 from .controller import ControllerClient, ControllerError
 from .geometry import camera_views
 from .interfaces import Hardware
+from .lights import OFF, Lights, NoLights, light_state
 from .link import PcLink
 from .monitor import BallMonitor, Disturbed, Event, ShotCaptured, StatusChanged
 from .record import Recorder, snapshot
@@ -50,10 +58,11 @@ from .setup import (
     setup_timing,
     still_message,
 )
+from .update import UpdateError, UpdateReceiver
 
 log = logging.getLogger(__name__)
 
-SOFTWARE_VERSION = "kestrel-capture 0.1.0"
+SOFTWARE_VERSION = f"kestrel-capture {__version__}"
 
 
 class HardwareMismatch(RuntimeError):
@@ -80,9 +89,12 @@ class CaptureDaemon:
         calibration: calibfile.Calibration | None,
         *,
         shot_prefix: str | None = None,
+        lights: Lights | None = None,
     ) -> None:
         self.cfg = cfg
         self.hardware = hardware
+        # The laser and the LED strips. Whoever passes them in closes them.
+        self.lights: Lights = lights if lights is not None else NoLights()
         self.mode = cfg.modes.default
         period_ns = round(cfg.timing.period_us * 1000)
         self.indexers = (FrameIndexer(period_ns), FrameIndexer(period_ns))
@@ -109,6 +121,10 @@ class CaptureDaemon:
         self._setup_timing = setup_timing(cfg)
         self._board_status: wire.Status | None = None
         self._firmware = ""
+        # A release sent by the PC. When one has been installed, run() ends and
+        # `restart_requested` tells whoever started the daemon to start it again.
+        self.updates = UpdateReceiver.from_environment()
+        self.restart_requested = False
         # The camera threads hold their camera's lock while they read a frame and put
         # it away. Whoever changes the cameras or the rings takes both.
         self._camera_locks = (threading.Lock(), threading.Lock())
@@ -339,7 +355,7 @@ class CaptureDaemon:
                 wire.ticks_to_us(record.cam1_delay_ticks),
                 wire.ticks_to_us(record.cam2_delay_ticks),
             )
-            self.telemetry.add(record.frame_counter, delays, record.strobe_peak_adc)
+            self.telemetry.add(record.frame_counter, delays, record.strobe_adc())
             for cam, delay in enumerate(delays):
                 if delay is None and self.rings[cam].has(record.frame_counter):
                     # A frame is numbered as a trigger this camera never exposed.
@@ -545,6 +561,7 @@ class CaptureDaemon:
             calibration_id=self.calibration_id,
             error=self.setup_error,
             stats=self.health(),
+            update=self.updates.report(),
         )
 
     async def _send_status(self, event: StatusChanged | None = None) -> None:
@@ -554,7 +571,9 @@ class CaptureDaemon:
         else:
             ready = monitor is not None and monitor.ready
             seen = monitor is not None and monitor.ball_detected
-        await self.link.send(self._status(ready, seen))
+        status = self._status(ready, seen)
+        self.lights.set(light_state(self.cfg.lights, state=self.state, ready=status.ready))
+        await self.link.send(status)
 
     async def _on_connect(self, peer: messages.Hello) -> None:
         if peer.calibration_id and peer.calibration_id != self.calibration_id:
@@ -564,9 +583,27 @@ class CaptureDaemon:
                 peer.calibration_id,
                 self.calibration_id,
             )
+        self.updates.reached_pc()  # a release on trial has now shown that it works
         await self._send_status()
 
-    async def _on_message(self, message: messages.Message) -> None:
+    async def _on_update(self, message: messages.Message, payload: memoryview) -> None:
+        updates = self.updates
+        try:
+            if isinstance(message, messages.UpdateBegin):
+                await asyncio.to_thread(updates.begin, message)
+                await self._send_status()
+            elif isinstance(message, messages.UpdateChunk):
+                await asyncio.to_thread(updates.chunk, message, payload)
+            else:
+                await asyncio.to_thread(updates.commit, message)
+                await self._send_status()
+                self.restart_requested = True
+                self.stop()
+        except UpdateError as exc:
+            log.error("release %s not installed: %s", updates.incoming, exc)
+            await self._send_status()
+
+    async def _on_message(self, message: messages.Message, payload: memoryview = b"") -> None:
         if isinstance(message, messages.SetMode):
             mode = choose_mode(self.cfg.modes, message.club, message.mode, self.mode)
             log.info("club '%s' -> %s flash", message.club, mode)
@@ -581,6 +618,10 @@ class CaptureDaemon:
             await self._carry_out(
                 f"calibration '{message.calibration_id}' not installed", self._install, message
             )
+        elif isinstance(
+            message, messages.UpdateBegin | messages.UpdateChunk | messages.UpdateCommit
+        ):
+            await self._on_update(message, payload)
         else:
             log.debug("ignoring %s from the analysis service", type(message).__name__)
 
@@ -834,6 +875,7 @@ class CaptureDaemon:
             self._stopping.set()
             self._draining = True
             self._setup = False
+            self.lights.set(OFF)
             with contextlib.suppress(ControllerError):
                 await asyncio.to_thread(self.controller.stop_triggers)
             for camera in self.hardware.cameras:

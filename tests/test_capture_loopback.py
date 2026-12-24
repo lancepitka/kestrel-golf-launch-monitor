@@ -20,6 +20,7 @@ from kestrel.analysis.viewer import Viewer
 from kestrel.capture.config import CaptureConfig
 from kestrel.capture.daemon import CaptureDaemon, HardwareMismatch, choose_mode
 from kestrel.capture.geometry import camera_views
+from kestrel.capture.lights import OFF, LightState
 from kestrel.capture.monitor import Disturbed, ShotCaptured, State, StatusChanged
 from kestrel.protocol import controller as wire
 from kestrel.protocol.messages import CROP_BACKGROUND, CROP_BALL
@@ -51,13 +52,12 @@ def launch(speed: float, vla: float = 12.0, hla: float = 0.0) -> BallLaunch:
 class Loop:
     """The capture daemon running against a simulated rig on a stepped clock."""
 
-    def __init__(self, sim, *, port: int = 1, mode: str = "double", **overrides) -> None:
+    def __init__(self, sim, *, mode: str = "double", **overrides) -> None:
         self.sim = sim
         self.hardware = open_hardware(sim.cfg, clock=ManualClock(), sim=sim)
         self.world = self.hardware.world
         cfg = CaptureConfig()
-        cfg.link.port = port  # port 1: nothing listens, so the daemon runs without a PC
-        cfg.link.reconnect_s = 0.05
+        cfg.link.port = 0  # any free port; until a PC connects, the daemon runs without one
         cfg.link.status_interval_s = 0.05
         cfg.hardware.ring_seconds = 0.25
         cfg.modes.default = mode
@@ -309,17 +309,21 @@ async def test_a_strobe_fault_stops_shots_until_it_is_cleared(sim):
         world.place_ball(at_s=loop.now + 0.02)
         await loop.advance(0.02 + SETTLE_S)
         assert daemon.monitor.ready
+        # Green strip and laser off: a ball is ready to hit (lights.py).
+        lights = daemon.lights
+        await loop.until(lambda: lights.state == LightState(green=100.0))
 
         world.trip_strobe(at_s=loop.now + 0.05)
         await loop.advance(0.3)
         await loop.until(lambda: daemon.fault_latched)
-        assert daemon.fault_flags & wire.Fault.COMP_TRIP
+        assert daemon.fault_flags & wire.Fault.STROBE_OVERCURRENT
         # No light: the ball cannot be seen, so nothing is ready and no shot is made up.
         assert not daemon.monitor.ready and loop.shots() == []
         status = daemon._status(ready=True, ball_detected=True)
-        assert status.ready is False and status.controller_faults & wire.Fault.COMP_TRIP
+        assert status.ready is False and status.controller_faults & wire.Fault.STROBE_OVERCURRENT
         await loop.advance(0.2)
         assert daemon.fault_latched and daemon.resyncs == 1  # it does not clear itself
+        await loop.until(lambda: lights.state == LightState(laser=True, red=100.0))
 
         # Cleared on request (the PC sends this as a config message).
         await daemon._clear_fault()
@@ -331,6 +335,7 @@ async def test_a_strobe_fault_stops_shots_until_it_is_cleared(sim):
         await loop.advance(0.12)
         (shot,) = loop.shots()
         assert_measured(loop.measure(shot), truth)
+    assert lights.state == OFF  # everything off once the daemon has stopped
 
 
 def fetch(url: str) -> bytes:
@@ -346,8 +351,7 @@ async def test_the_whole_chain_from_mat_to_simulator(sim, tmp_path):
     ogs = FakeOpenGolfSim(port=0, club=("Pitching Wedge", "PW"))
     await ogs.start()
     cfg = AnalysisConfig()
-    cfg.service.host = "127.0.0.1"
-    cfg.service.port = 0
+    cfg.unit.reconnect_s = 0.05
     cfg.service.shot_dir = str(tmp_path / "shots")
     cfg.sinks.opengolfsim.port = ogs.port
     cfg.sinks.opengolfsim.reconnect_s = 0.1
@@ -361,10 +365,12 @@ async def test_the_whole_chain_from_mat_to_simulator(sim, tmp_path):
         on_result=lambda result, bundle: results.append(result),
         viewer=viewer,
     )
-    await service.start()
     try:
-        async with Loop(sim, port=service.port) as loop:
+        async with Loop(sim) as loop:
             daemon, world = loop.daemon, loop.world
+            await daemon.link.listening.wait()
+            cfg.unit.port = daemon.link.port  # the PC connects to the unit
+            await service.start()
             # The simulator has a wedge selected, so the daemon is told to use one flash.
             await loop.until(lambda: daemon.mode == "single" and world.run.running)
             assert daemon.link.peer.calibration_id == sim.truth.calibration_id

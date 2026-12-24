@@ -1,0 +1,30 @@
+# The kestrel capture daemon, run from the installed release by its launcher
+# (docs/project-notes.md 10.16). Installed by provision.sh, which fills in the user.
+
+[Unit]
+Description=kestrel capture daemon
+Documentation=https://github.com/lancepitka/kestrel-golf-launch-monitor
+After=network-online.target
+Wants=network-online.target
+# The launcher restarts the daemon itself. If the launcher stops, start it again, always.
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=@USER@
+# dialout: the UART to the control board. plugdev: the cameras, through the SDK's udev rules.
+# gpio: the laser and the LED strips (GPIO21, and the PWM on GPIO12 and GPIO13).
+SupplementaryGroups=dialout plugdev gpio
+WorkingDirectory=@HOME@
+Environment=KESTREL_HOME=@HOME@
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 -P @HOME@/launcher.py run
+Restart=always
+RestartSec=5
+# SIGTERM goes to the launcher only. It asks the daemon to stop, which lets the daemon
+# stop the triggers and close the cameras, and waits up to 15 s for it.
+KillMode=mixed
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

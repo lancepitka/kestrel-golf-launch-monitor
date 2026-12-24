@@ -24,12 +24,15 @@ Nothing here has seen a real camera frame yet. Accuracy figures in the project n
 ## Commands
 
 ```
-uv run kestrel-service                    # listen for the Pi on port 5378 until Ctrl+C; opens the replay window
+uv run kestrel-service                    # connect to the Pi ([unit] in the config) until Ctrl+C; opens the replay window
 uv run kestrel-analyse shot.kshot         # measure one saved shot bundle
 uv run kestrel-analyse shot.kshot --send  # ...and send the result to OpenGolfSim
+uv run --group package kestrel-app --data captures/appdata   # the installed app, from a source tree
 ```
 
-Both use the unit's calibration file, by default `config/calibration.json` (`--calibration` overrides). For the simulated rig, write one with `uv run kestrel-sim calibration --out config/calibration.json`. `kestrel-service` also starts without one: no shot can be measured until the Setup page has made a calibration and installed it.
+`kestrel-app` (`app.py`) is what the Windows installer installs: the same service with an icon by the clock, keeping its settings, calibration, captures and log in `%LOCALAPPDATA%\kestrel` and not beside the program. See [`packaging/`](../packaging/README.md).
+
+Both use the unit's calibration file, by default `config/calibration.json` (`--calibration` overrides). For the simulated rig, write one with `uv run kestrel-sim calibration --out config/calibration.json`. `kestrel-service` also starts without one: no shot can be measured until the Setup page has made a calibration and installed it, or a file has been put in place. A service with no calibration looks for the file again when a capture unit connects and when a shot arrives, so that needs no restart. A calibration that is in use is replaced only through the Setup page.
 
 The service keeps every bundle it receives in `captures/shots/` as `<shot id>.kshot`, with the result beside it as `<shot id>.result.json`, so any shot can be measured again later.
 
@@ -73,6 +76,10 @@ uv run kestrel-capture --session empty    # simulated unit with no calibration
 
 Open the Setup page and start setup mode. The simulated rig holds up the board, lays it on the mat and puts a ball down as each step asks for it.
 
+### Software updates
+
+The health panel's Software tile shows this PC's release and the capture unit's (`update.py`; project notes 10.16). When they differ, a button sends the unit the release bundle this PC holds: the installed app's `pi` folder, or `dist/` in a source tree after `uv run kestrel-pi-bundle`. The unit installs it, restarts, and goes back by itself if the new release cannot reach this PC. It works only for a unit whose daemon was started by the kestrel launcher. "Look for a newer release" asks GitHub for a newer release of this app and, in the installed app, runs its installer. Settings are under `[update]` in `config/analysis.toml`. Nothing is signed.
+
 ## Club data
 
 There are no stickers on the club. With a full shot the capture unit sends reduced pictures of the ground behind the ball for the last frames before impact, and of the same ground before the swing. `club.py` subtracts the one from the other, keeps the head (the shaft is thin and is dropped), and follows it from frame to frame in both cameras.
@@ -93,7 +100,7 @@ In three terminals:
 ```
 uv run kestrel-sim ogs-server                         # stand-in for OpenGolfSim (skip if the real app is running)
 uv run kestrel-service
-uv run kestrel-sim send --mph 150 --vla 13 --hla -2   # stand-in for the Pi: renders a shot and sends it
+uv run kestrel-sim send --mph 150 --vla 13 --hla -2   # stand-in for the Pi: waits for the service, then sends a shot
 # or: uv run kestrel-capture                          # the real capture daemon on simulated cameras, a shot every 6 s
 ```
 

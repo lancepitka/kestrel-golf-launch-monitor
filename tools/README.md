@@ -2,6 +2,8 @@
 
 Command-line tools. Python package `kestrel.tools`.
 
+`kestrel-pi-bundle` and `kestrel-bump-version` (`release.py`) build the capture unit's release bundle and set the version number: see [`packaging/`](../packaging/README.md).
+
 ## kestrel-fake-shot
 
 Sends one made-up shot to the golf simulator. Use it to check the connection and to settle the sign conventions.

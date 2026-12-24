@@ -3,23 +3,29 @@
 # The brightness thresholds were tuned on simulated frames. Check them on real ones.
 
 [link]
-# The analysis service on the golf simulator PC. On the Pi, put the PC's address here.
-host = "127.0.0.1"
+# The analysis service on the golf simulator PC connects here; this unit listens.
+# "127.0.0.1": this computer only (the simulated rig beside the service on one PC).
+# "0.0.0.0": every network, as on the Pi, where a pairing key is then required.
+listen = "127.0.0.1"
 port = 5378
-reconnect_s = 2.0
+# The PC must prove that it holds this key before it is served (provision.sh makes
+# one and shows it; type it into the PC's settings as [unit] key).
+key = ""
 status_interval_s = 1.0
 
 [hardware]
 # "sim": the simulated rig (kestrel.sim), settings in config/sim.toml.
-# "replay": a raw recording played back (kestrel-capture --recording <folder>).
+# "replay": a raw recording played back (--recording <folder>, or [replay] below).
 # "galaxy": the Daheng cameras (through gxipy) and the control board. Written from the
 # SDK manual and not yet run against a camera.
 backend = "sim"
 calibration_file = "config/calibration.json"
 
-# Serial port of the control board, for example COM5 or /dev/ttyACM0. Any pyserial
-# URL works, such as socket://127.0.0.1:5380. Not used by the simulated rig.
+# Serial port of the control board: /dev/ttyAMA0 on the Pi (the UART on its 40-pin
+# header), or the COM port of a Nucleo's ST-LINK. Any pyserial URL works, such as
+# socket://127.0.0.1:5380. Not used by the simulated rig.
 controller_port = ""
+controller_baud = 921600     # the UART link; the firmware must use the same
 controller_timeout_s = 0.5
 
 ring_seconds = 1.0           # how much of each camera's past is kept in memory (about 340 MB each)
@@ -43,11 +49,11 @@ width = 1440
 sensor_height = 1080         # the full sensor, for calibration captures
 strip_height = 480           # rows captured per frame when measuring shots
 gain_db = 0.0                # to be tuned once on the real unit
-black_level = -1.0           # below zero: leave it as the camera has it
-trigger_line = "Line2"       # opto-isolated input from the control board
+black_level = 15.0           # fixed; about 3 counts of 255 in the dark. Below zero: leave it alone
+trigger_line = "Line2"       # input from the control board (3.3 V logic, not isolated)
 exposure_out_line = "Line3"  # ExposureActive back to the control board
 buffer_frames = 64           # the driver's acquisition buffers, per camera
-throughput_limit_bps = 0     # DeviceLinkThroughputLimit; 0 = leave at the camera's setting
+throughput_limit_bps = 0     # DeviceLinkThroughputLimit; 0 = none (488 fps needs 337 MB/s per camera)
 
 [grab]
 # Still pictures for calibration and checks (kestrel-grab).
@@ -57,8 +63,8 @@ average = 4                  # frames averaged into each picture
 timeout_s = 2.0              # give up if a camera delivers nothing for this long
 
 [timing]
-# Project notes 10.4. The control board refuses a flash wider than 50 us or a period
-# under 2000 us whatever is written here.
+# Project notes 10.4. The control board refuses, whatever is written here, a period under
+# 2050 us, a flash wider than 50 us, a first flash before 20 us or a flash ending after 1300 us.
 period_us = 2050.0           # about 488 frames a second at 480 rows
 exposure_us = 1300.0         # camera ExposureTime
 flash1_us = 20.0             # flash starts, measured from the trigger edge
@@ -160,3 +166,21 @@ wait_s = 0.3                 # how long to wait for the last frames before givin
 lead_s = 0.5                 # the first frame is repeated this long: the ball lying still
 tail_s = 0.1                 # the last frame is repeated this long
 speed = 1.0                  # below 1: slower than it happened, for a slow computer
+# A Pi with no cameras yet can run its service on a recording: backend = "replay"
+# above, the recording's folder here, and loop = true for a shot every lead_s or so.
+# --recording on the command line takes the place of this.
+recording = ""
+loop = false                 # play it again and again, instead of stopping after one shot
+
+[lights]
+# The laser (GPIO21) and the red and green LED strips (PWM on GPIO12 and GPIO13), which
+# the Pi drives itself. Red while no ball is ready, green once one is.
+# "auto": the Pi's pins on a Raspberry Pi 5, nothing elsewhere. "pi": the Pi's pins.
+# "none": drive nothing. The pins need tools/pi-setup/setup.sh (the PWM overlay) and the
+# gpio group, which the service has.
+driver = "auto"
+# "until_ready": on until a ball is ready to hit, and in setup mode. "on": always on
+# while the daemon runs. "off": never.
+laser = "until_ready"
+brightness_percent = 100.0   # of whichever strip is lit
+pwm_hz = 1000

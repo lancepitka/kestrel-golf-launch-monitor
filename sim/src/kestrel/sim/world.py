@@ -37,7 +37,7 @@ import numpy as np
 
 from kestrel.protocol.messages import Timing
 from kestrel.protocol.result import BallLaunch
-from kestrel.protocol.workers import exit_with_parent
+from kestrel.protocol.workers import quiet_worker, stop_now
 
 from .bundles import SimRig
 from .config import SimConfig
@@ -157,7 +157,9 @@ _worker_sim: SimRig | None = None  # the helper process's own copy of the rig
 
 def _worker_start(cfg: SimConfig) -> None:
     global _worker_sim
-    exit_with_parent()  # a daemon stopped the hard way must not leave this process behind
+    # A daemon stopped the hard way must not leave this process behind, and a Ctrl+C
+    # in the daemon's terminal must not end a render with a traceback.
+    quiet_worker()
     _worker_sim = SimRig.build(cfg)
     for camera in (0, 1):
         _worker_sim.renderer.background(camera)
@@ -711,9 +713,10 @@ class SimWorld:
             self._workers.submit(_worker_ready).result()
 
     def close(self) -> None:
-        if self._workers is not None:
-            self._workers.shutdown(wait=False, cancel_futures=True)
-            self._workers = None
+        """Stop the helper process. A render it is in the middle of is given up."""
+        workers, self._workers = self._workers, None
+        if workers is not None:
+            stop_now(workers)
 
     def _render(self, kind: str, *args) -> dict:
         self._rendering += 1

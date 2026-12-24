@@ -1,6 +1,7 @@
 """The club's approach in a shot bundle: which area, which frames, and when nothing is sent."""
 
 import numpy as np
+import pytest
 
 from kestrel.capture.config import ClubCropConfig
 from kestrel.capture.shot import add_club_crops, club_rect, look_for_club, reduce_block
@@ -142,3 +143,15 @@ def test_nothing_is_sent_without_a_clean_ground_or_with_too_little_club():
     b = builder()
     looks = [Camera(b, 0, missing=[97]).look(cfg), Camera(b, 1).look(cfg)]
     assert add_club_crops(b, looks, cfg) == [95, 96, 98, 99]
+
+
+@pytest.mark.parametrize("scale", [1, 2, 3, 4, 16, 17])
+def test_a_reduced_picture_is_the_mean_of_its_blocks(scale):
+    noise = np.random.default_rng(1).integers(0, 256, (101, 143), dtype=np.uint8)
+    white = np.full((101, 143), 255, dtype=np.uint8)  # the largest sums there can be
+    for image in (noise, white):
+        small = reduce_block(image, scale)
+        assert small.dtype == np.uint8 and small.shape == (101 // scale, 143 // scale)
+        for y, x in np.ndindex(small.shape):
+            block = image[y * scale : (y + 1) * scale, x * scale : (x + 1) * scale]
+            assert small[y, x] == int(block.sum()) // scale**2

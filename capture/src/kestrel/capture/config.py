@@ -11,11 +11,15 @@ from kestrel.protocol.timing import TimingConfig
 
 
 class LinkConfig(Section):
-    """Where the analysis service on the golf simulator PC is."""
+    """Where the PC's analysis service finds this unit (it connects; the unit listens)."""
 
-    host: str = "127.0.0.1"
+    # The address to listen on: "0.0.0.0" for every network, or "127.0.0.1" for this
+    # computer only (the simulated rig beside the service on one PC).
+    listen: str = "127.0.0.1"
     port: int = 5378
-    reconnect_s: float = 2.0
+    # The pairing key the PC must prove it holds (kestrel.protocol.pairing). It may be
+    # empty only while listening on this computer alone.
+    key: str = ""
     status_interval_s: float = 1.0
 
 
@@ -24,9 +28,11 @@ class HardwareConfig(Section):
     # "replay": a raw recording played back (kestrel-capture --recording).
     backend: str = "sim"
     calibration_file: str = "config/calibration.json"
-    # Serial port of the control board, for example COM5 or /dev/ttyACM0. Any pyserial
-    # URL works, such as socket://127.0.0.1:5380.
+    # Serial port of the control board: /dev/ttyAMA0 on the Pi (the UART on its 40-pin
+    # header), or the COM port of a Nucleo's ST-LINK. Any pyserial URL works, such as
+    # socket://127.0.0.1:5380.
     controller_port: str = ""
+    controller_baud: int = 921600  # the UART link (project notes 10.5)
     controller_timeout_s: float = 0.5
     ring_seconds: float = 1.0  # how much of each camera's past is kept in memory
     camera_timeout_s: float = 0.25
@@ -48,12 +54,15 @@ class CameraConfig(Section):
     sensor_height: int = 1080  # the full sensor, for calibration captures
     strip_height: int = 480  # rows captured per frame when measuring shots
     gain_db: float = 0.0  # to be tuned once on the real unit
-    black_level: float = -1.0  # below zero: leave it as the camera has it
-    trigger_line: str = "Line2"  # opto-isolated input from the control board
+    # Fixed: the camera's automatic adjustment is turned off. 15, the value the camera
+    # comes with, puts darkness at about 3 counts of 255, clear of zero. Below zero:
+    # leave the level as the camera has it.
+    black_level: float = 15.0
+    trigger_line: str = "Line2"  # input from the control board (3.3 V logic)
     exposure_out_line: str = "Line3"  # ExposureActive back to the control board
     buffer_frames: int = 64  # the driver's acquisition buffers, per camera
-    # DeviceLinkThroughputLimit in bytes per second. 0: leave it at the camera's own
-    # setting. Lower it only if both cameras drop frames on the Pi.
+    # DeviceLinkThroughputLimit in bytes per second. 0: no limit. (The camera's own is
+    # 300 MB/s, too low for 488 fps.) Set one only if both cameras drop frames on the Pi.
     throughput_limit_bps: int = 0
 
 
@@ -167,6 +176,23 @@ class ReplayConfig(Section):
     lead_s: float = 0.5  # the first frame is repeated this long: the ball lying still
     tail_s: float = 0.1  # the last frame is repeated this long
     speed: float = 1.0  # below 1: slower than it happened, for a slow computer
+    # The recording to play when none is named on the command line: lets the service on
+    # a Pi with no cameras run on one (backend = "replay").
+    recording: str = ""
+    loop: bool = False  # play it again and again, instead of stopping after one shot
+
+
+class LightsConfig(Section):
+    """The laser and the red and green LED strips, driven by the Pi (lights.py)."""
+
+    # "auto": the Pi's pins on a Raspberry Pi 5, nothing elsewhere. "pi": the Pi's pins.
+    # "none": drive nothing.
+    driver: str = "auto"
+    # "until_ready": on until a ball is ready to hit, then off. "on": always on while
+    # the daemon runs. "off": never.
+    laser: str = "until_ready"
+    brightness_percent: float = 100.0  # of the strip that is lit
+    pwm_hz: int = 1000
 
 
 class ModeConfig(Section):
@@ -194,6 +220,7 @@ class CaptureConfig(Section):
     record: RecordConfig = msgspec.field(default_factory=RecordConfig)
     clip: ClipConfig = msgspec.field(default_factory=ClipConfig)
     replay: ReplayConfig = msgspec.field(default_factory=ReplayConfig)
+    lights: LightsConfig = msgspec.field(default_factory=LightsConfig)
 
 
 def load(path: str | None = None) -> CaptureConfig:

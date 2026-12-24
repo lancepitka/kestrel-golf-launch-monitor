@@ -1,9 +1,10 @@
 """The analysis service (project notes 10.9): the program that runs on the golf sim PC.
 
-It listens for the capture daemon on the Pi, and for each shot bundle that arrives it
-saves the bundle, measures the shot and passes the result to the golf simulator. The
-other way, it tells the simulator whether the launch monitor is ready, and tells the
-Pi which club the player has selected.
+It connects to the capture daemon on the Pi (which listens, so this PC needs no
+opening in its firewall) and proves that it holds the unit's pairing key. For each
+shot bundle that arrives it saves the bundle, measures the shot and passes the result
+to the golf simulator. The other way, it tells the simulator whether the launch
+monitor is ready, and tells the Pi which club the player has selected.
 """
 
 import asyncio
@@ -20,11 +21,11 @@ from pathlib import Path
 import msgspec
 
 from kestrel.calibration.model import StereoRig
-from kestrel.protocol import calibfile, framing, messages
+from kestrel.protocol import calibfile, framing, messages, pairing
 from kestrel.protocol.bundle import BundleError, ShotBundle
 from kestrel.protocol.result import MPS_PER_MPH, ShotResult
-from kestrel.protocol.servers import close_server
-from kestrel.protocol.workers import exit_with_parent
+from kestrel.protocol.version import __version__
+from kestrel.protocol.workers import quiet_worker
 
 from .config import AnalysisConfig
 from .pipeline import ShotRejected, analyse
@@ -32,11 +33,12 @@ from .setup import SetupRefused, SetupTool
 from .sinks.base import ClubSelection, ShotSink, SinkError
 from .sinks.gspro import GSProSink
 from .sinks.opengolfsim import OpenGolfSimSink
+from .update import AppUpdate, UnitUpdate
 from .viewer import Viewer
 
 log = logging.getLogger(__name__)
 
-SOFTWARE_VERSION = "0.1.0"
+SOFTWARE_VERSION = __version__
 
 
 def load_rig(path: str | Path) -> StereoRig:
@@ -75,8 +77,9 @@ def start_workers(count: int) -> ProcessPoolExecutor | None:
     # Workers inherit this; libraries already loaded in this process are not affected.
     os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
     os.environ.setdefault("OMP_NUM_THREADS", "1")
-    # A service stopped the hard way must not leave its workers behind (workers.py).
-    pool = ProcessPoolExecutor(max_workers=count, initializer=exit_with_parent)
+    # A service stopped the hard way must not leave its workers behind, and a Ctrl+C
+    # in its terminal is for the service to act on, not for each worker (workers.py).
+    pool = ProcessPoolExecutor(max_workers=count, initializer=quiet_worker)
     started = time.perf_counter()
     pids = set(pool.map(_warm, range(count * 4)))
     log.info("%d analysis workers ready in %.1f s", len(pids), time.perf_counter() - started)
@@ -113,7 +116,10 @@ class AnalysisService:
         self.viewer = viewer  # the replay page, if there is one; started and stopped by the caller
         self.club: ClubSelection | None = None
         self.results: list[ShotResult] = []
-        self._server: asyncio.Server | None = None
+        self._dialer: asyncio.Task | None = None
+        # Why the capture unit is not connected, in words ("" while it is), for the
+        # Setup page and the log.
+        self.unit_problem = ""
         self._peers: set[asyncio.StreamWriter] = set()
         self._tasks: set[asyncio.Task] = set()
         self._pi_ready = False
@@ -124,21 +130,23 @@ class AnalysisService:
         self.pi_status: messages.Status | None = None
         self._pi: asyncio.StreamWriter | None = None
         self._status_arrived = asyncio.Event()
+        # Software updates, started from the Setup page: the unit's, and this app's own.
+        self.unit_update = UnitUpdate(cfg.update, self)
+        self.app_update = AppUpdate(cfg.update)
         self.setup: SetupTool | None = None
         if cfg.setup.enabled and viewer is not None:
             self.setup = SetupTool(cfg, self)
             viewer.attach_setup(self.setup)
+            self.unit_update.on_change = self.app_update.on_change = self.setup.changed
         for sink in sinks:
             sink.on_club = self._on_club
             if viewer is not None and getattr(sink, "on_result", self) is None:
                 sink.on_result = self._on_flight  # what the simulator made of a shot
 
     @property
-    def port(self) -> int:
-        """The port actually bound (useful when the config asks for port 0)."""
-        if self._server is None:
-            raise RuntimeError("the service has not been started")
-        return self._server.sockets[0].getsockname()[1]
+    def unit_address(self) -> str:
+        """Where the capture unit is looked for, as host:port."""
+        return f"{self.cfg.unit.host}:{self.cfg.unit.port}"
 
     # ------------------------------------------------------------------ for the Setup page
 
@@ -153,6 +161,34 @@ class AnalysisService:
     def calibration_id(self) -> str:
         return self.rig.calibration_id if self.rig is not None else ""
 
+    def find_calibration(self) -> bool:
+        """With no calibration in use, take the file if it is there now.
+
+        A file put in place while the service runs (copied by hand, or written by
+        `kestrel-sim calibration`) then needs no restart. It is looked for when a
+        capture unit connects and when a shot arrives. One that is in use is never
+        swapped this way: the Setup page installs a new one. Returns whether there is
+        a calibration.
+        """
+        if self.rig is not None:
+            return True
+        try:
+            calibration = calibfile.load(self.calibration_path)
+            rig = StereoRig.from_calibration(calibration)
+        except FileNotFoundError:
+            return False
+        except (OSError, ValueError) as exc:
+            log.error("the calibration at %s cannot be used: %s", self.calibration_path, exc)
+            return False
+        self.rig, self._calibration = rig, calibration
+        log.warning(
+            "calibration '%s' found at %s: in use from now on",
+            calibration.calibration_id, self.calibration_path,
+        )  # fmt: skip
+        if self.setup is not None:
+            self.setup.changed()
+        return True
+
     @property
     def pi_connected(self) -> bool:
         return self._pi is not None and not self._pi.is_closing()
@@ -161,6 +197,11 @@ class AnalysisService:
     def pi_supports_setup(self) -> bool:
         hello = self.pi_hello
         return hello is not None and tuple(hello.version) >= messages.SETUP_SINCE
+
+    @property
+    def pi_supports_update(self) -> bool:
+        hello = self.pi_hello
+        return hello is not None and tuple(hello.version) >= messages.UPDATE_SINCE
 
     @property
     def pi_stats(self) -> dict | None:
@@ -172,11 +213,18 @@ class AnalysisService:
             for sink in self.sinks
         ]
 
-    def send_to_pi(self, message: messages.Message) -> bool:
+    def send_to_pi(self, message: messages.Message, payload: bytes = b"") -> bool:
         if not self.pi_connected:
             return False
-        self._send(self._pi, message)
+        self._send(self._pi, message, payload)
         return True
+
+    async def drain_pi(self) -> None:
+        """Wait until what was sent to the Pi has left this program (for large payloads)."""
+        writer = self._pi
+        if writer is not None:
+            with contextlib.suppress(ConnectionError, OSError):
+                await writer.drain()
 
     async def install(self, calibration: calibfile.Calibration) -> str:
         """Use `calibration` from now on, here and on the Pi. Returns how the Pi's
@@ -243,24 +291,30 @@ class AnalysisService:
         if self.setup is not None:
             await self.setup.start()
         await self._update_ready()
-        self._server = await asyncio.start_server(
-            self._serve, self.cfg.service.host, self.cfg.service.port
-        )
+        if self.cfg.service.host is not None or self.cfg.service.port is not None:
+            log.warning(
+                "[service] host and port are no longer used: this PC now connects to the "
+                "capture unit, at [unit] host and port (%s)", self.unit_address,
+            )  # fmt: skip
+        self.unit_problem = "not connected yet"
+        self._dialer = asyncio.create_task(self._dial(), name="unit-link")
         log.info(
-            "listening for the capture daemon on %s:%d, %s",
-            self.cfg.service.host, self.port,
+            "connecting to the capture unit at %s, %s",
+            self.unit_address,
             f"calibration '{self.calibration_id}'" if self.rig is not None else "NO CALIBRATION",
-        )  # fmt: skip
+        )
 
     async def stop(self) -> None:
+        await self.unit_update.stop()
         if self.setup is not None:
             await self.setup.stop()  # the Pi is told to leave setup mode
             with contextlib.suppress(ConnectionError, OSError):
                 if self.pi_connected:
                     await self._pi.drain()
-        if self._server is not None:
-            await close_server(self._server, self._peers)
-            self._server = None
+        if self._dialer is not None:
+            self._dialer.cancel()
+            await asyncio.gather(self._dialer, return_exceptions=True)
+            self._dialer = None
         for task in list(self._tasks):
             task.cancel()
         self._pi_ready = False
@@ -280,7 +334,7 @@ class AnalysisService:
 
         result = None
         try:
-            if self.rig is None:
+            if not self.find_calibration():
                 raise ShotRejected("there is no calibration yet: make one with the Setup page")
             # In a thread, so the connections stay served while the numbers are worked out.
             analysis = await loop.run_in_executor(
@@ -379,9 +433,11 @@ class AnalysisService:
         return messages.SetMode(club=(club.id or club.name) if club else "", mode="")
 
     @staticmethod
-    def _send(writer: asyncio.StreamWriter, message: messages.Message) -> None:
+    def _send(
+        writer: asyncio.StreamWriter, message: messages.Message, payload: bytes = b""
+    ) -> None:
         if not writer.is_closing():
-            framing.write_frame(writer, message)
+            framing.write_frame(writer, message, payload)
 
     async def _update_ready(self) -> None:
         """Tell the simulator whether a shot can be taken: the Pi is ready and no shot
@@ -405,6 +461,49 @@ class AnalysisService:
             self._measuring -= 1
             await self._update_ready()
 
+    def _not_connected(self, why: str) -> None:
+        if why != self.unit_problem:
+            log.warning("capture unit at %s: %s", self.unit_address, why)
+            self.unit_problem = why
+            if self.setup is not None:
+                self.setup.changed()
+
+    async def _dial(self) -> None:
+        """Connect to the capture unit, serve it, and connect again whenever it goes."""
+        cfg = self.cfg.unit
+        while True:
+            try:
+                async with asyncio.timeout(5.0):
+                    reader, writer = await asyncio.open_connection(cfg.host, cfg.port)
+            except TimeoutError:
+                self._not_connected("no answer from it")
+            except OSError as exc:
+                self._not_connected(f"cannot reach it ({exc.strerror or exc})")
+            else:
+                await self._paired(reader, writer)
+            await asyncio.sleep(cfg.reconnect_s)
+
+    async def _paired(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        """Prove the pairing key, then serve the unit until the connection ends."""
+        try:
+            async with asyncio.timeout(5.0):
+                await pairing.answer(reader, writer, self.cfg.unit.key)
+        except pairing.PairingError as exc:
+            self._not_connected(f"pairing refused: {exc}. Check [unit] key")
+        except (TimeoutError, asyncio.IncompleteReadError, ConnectionError, OSError):
+            self._not_connected(
+                "it did not complete pairing: the pairing key differs, or the unit's "
+                "software is from before 2026-12-20"
+            )
+        else:
+            self.unit_problem = ""
+            await self._serve(reader, writer)  # closes the connection as it ends
+            self._not_connected("the connection ended")
+            return
+        writer.close()
+        with contextlib.suppress(ConnectionError, OSError):
+            await writer.wait_closed()
+
     async def _serve(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         peer = writer.get_extra_info("peername")
         log.info("capture daemon connected from %s", peer)
@@ -413,6 +512,7 @@ class AnalysisService:
             hello, _ = await framing.read_frame(reader)
             if not isinstance(hello, messages.Hello):
                 raise framing.FramingError(f"expected hello first, got {type(hello).__name__}")
+            self.find_calibration()
             if hello.calibration_id != self.calibration_id:
                 log.warning(
                     "the Pi reports calibration '%s' but '%s' is loaded here",
@@ -436,7 +536,15 @@ class AnalysisService:
                 self.viewer.set_ready(self._pi_ready and self._measuring == 0, True)
 
             while True:
-                message, payload = await framing.read_frame(reader)
+                try:
+                    async with asyncio.timeout(self.cfg.unit.silence_s):
+                        message, payload = await framing.read_frame(reader)
+                except TimeoutError:
+                    log.warning(
+                        "nothing from the capture daemon for %.0f s: taking it to be gone",
+                        self.cfg.unit.silence_s,
+                    )
+                    break
                 if isinstance(message, messages.Status):
                     self._pi_ready = message.ready
                     if writer is self._pi:
@@ -492,8 +600,14 @@ async def run(
     *,
     calibration: calibfile.Calibration | None = None,
     calibration_path: str | Path | None = None,
+    stop: asyncio.Event | None = None,
+    on_started: Callable[[AnalysisService], None] | None = None,
 ) -> None:
-    """Run the service until cancelled."""
+    """Run the service until cancelled, or until `stop` is set.
+
+    `on_started` is called with the service once it is listening (the app that hosts
+    it wants its replay page and its updater).
+    """
     pool = start_workers(cfg.service.workers)
     viewer = window = None  # window: the task that opens the replay window
     if cfg.viewer.enabled:
@@ -521,7 +635,9 @@ async def run(
     if viewer is not None and cfg.viewer.open_window:
         window = asyncio.create_task(viewer.ensure_window(), name="replay-window")
     try:
-        await asyncio.Event().wait()
+        if on_started is not None:
+            on_started(service)
+        await (stop or asyncio.Event()).wait()
     finally:
         if window is not None:
             window.cancel()

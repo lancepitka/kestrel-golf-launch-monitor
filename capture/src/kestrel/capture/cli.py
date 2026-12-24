@@ -14,9 +14,11 @@ import sys
 from kestrel.protocol import calibfile
 from kestrel.protocol.config import ConfigError
 
-from . import config, record
+from . import config, launcher, record
 from .daemon import CaptureDaemon, HardwareMismatch
 from .interfaces import Hardware
+from .lights import open_lights
+from .link import check_link
 
 log = logging.getLogger("kestrel.capture")
 
@@ -108,8 +110,8 @@ def main(argv: list[str] | None = None) -> None:
         "--record", action="store_true", help="keep the raw frames around each shot"
     )
     parser.add_argument("--calibration", help="the unit's calibration file")
-    parser.add_argument("--host", help="where kestrel-service is running")
-    parser.add_argument("--port", type=int)
+    parser.add_argument("--listen", help='address the PC connects to: "0.0.0.0" for every network')
+    parser.add_argument("--port", type=int, help="port the PC connects to (0: any free one)")
     parser.add_argument("--mode", choices=["double", "single", "putt"], help="mode to start in")
     parser.add_argument("--duration", type=float, help="stop after this many seconds and report")
     parser.add_argument("--report", type=float, default=10.0, help="seconds between counter lines")
@@ -141,20 +143,28 @@ def main(argv: list[str] | None = None) -> None:
         cfg.record.enabled = True
     if args.calibration:
         cfg.hardware.calibration_file = args.calibration
-    if args.host:
-        cfg.link.host = args.host
-    if args.port:
+    if args.listen:
+        cfg.link.listen = args.listen
+    if args.port is not None:
         cfg.link.port = args.port
+    try:
+        check_link(cfg.link)
+    except ValueError as exc:
+        raise SystemExit(f"kestrel-capture: {exc}") from exc
     if args.mode:
         cfg.modes.default = args.mode
     recording = None
     if cfg.hardware.backend == "replay":
         from .backends import replay
 
-        if not args.recording:
-            raise SystemExit("kestrel-capture: the replay backend needs --recording <folder>")
+        folder = args.recording or cfg.replay.recording
+        if not folder:
+            raise SystemExit(
+                "kestrel-capture: the replay backend needs --recording <folder>, "
+                "or replay.recording in the settings"
+            )
         try:
-            recording = record.load(args.recording)
+            recording = record.load(folder)
         except record.RecordingError as exc:
             raise SystemExit(f"kestrel-capture: {exc}") from exc
         calibration = replay.prepare(cfg, recording)
@@ -177,14 +187,21 @@ def main(argv: list[str] | None = None) -> None:
     hardware = open_hardware(cfg, args, calibration, recording)
     log.info("hardware: %s", hardware.description or cfg.hardware.backend)
     try:
-        daemon = CaptureDaemon(cfg, hardware, calibration)
+        lights = open_lights(cfg.lights)
+    except ValueError as exc:
+        hardware.close()
+        raise SystemExit(f"kestrel-capture: {exc}") from exc
+    try:
+        daemon = CaptureDaemon(cfg, hardware, calibration, lights=lights)
     except HardwareMismatch as exc:
+        lights.close()
         hardware.close()
         raise SystemExit(f"kestrel-capture: {exc}") from exc
     try:
         with contextlib.suppress(KeyboardInterrupt):
             asyncio.run(_run(daemon, args.duration, args.report))
     finally:
+        lights.close()
         hardware.close()
 
     s = daemon.stats()
@@ -195,6 +212,8 @@ def main(argv: list[str] | None = None) -> None:
         f"({s['shots_sent']} sent), false alarms {s['false_alarms']}, "
         f"trigger restarts {s['resyncs']}"
     )
+    if daemon.restart_requested:
+        sys.exit(launcher.RESTART_CODE)  # a release was installed: the launcher starts it
     if args.duration is not None and lost:
         sys.exit(1)  # a timed run is a soak test: any lost frame fails it
 

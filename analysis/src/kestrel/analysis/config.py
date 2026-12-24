@@ -194,9 +194,24 @@ class SpinConfig(Section):
     agree_fraction: float = 0.06
 
 
+class UnitConfig(Section):
+    """The capture unit. This PC connects to it; the unit listens (project notes 10.8)."""
+
+    host: str = "127.0.0.1"  # its name or address on the network
+    port: int = 5378
+    key: str = ""  # its pairing key, which provision.sh showed when the unit was set up
+    reconnect_s: float = 2.0
+    # A unit not heard from for this long is taken to be gone, and connected to again.
+    # It reports several times a second, so this only matters if it lost power or the
+    # network went: the connection would otherwise look open for minutes.
+    silence_s: float = 10.0
+
+
 class ServiceConfig(Section):
-    host: str = "0.0.0.0"
-    port: int = 5378  # the Pi connects here
+    # No longer used: the service listened here when the unit connected to it (before
+    # 2026-12-20). Kept so that a settings file from then still loads.
+    host: str | None = None
+    port: int | None = None
     calibration_file: str = "config/calibration.json"
     shot_dir: str = "captures/shots"
     save_shots: bool = True
@@ -306,10 +321,36 @@ class ClubConfig(Section):
     face_share: float = 0.8
 
 
+class UpdateConfig(Section):
+    """Software updates (update.py): the capture unit's from this PC, and this app's own.
+
+    Both happen only when asked for on the Setup page. Nothing is signed: see update.py.
+    """
+
+    # The capture unit's release bundle: a file, or a folder to look in for
+    # kestrel-pi-*.tar.gz. "" = the pi folder of the installed app, or dist/ in a
+    # source tree (where `uv run kestrel-pi-bundle` writes it).
+    pi_bundle: str = ""
+    chunk_bytes: int = 1024 * 1024  # the bundle goes to the unit in pieces of this size
+    reply_timeout_s: float = 15.0  # the unit must say that it will take a bundle within this
+    # After the whole bundle is sent, the unit must be back on the new release within
+    # this. Longer than the unit's own limit (its launcher gives a new release 120 s to
+    # reach this PC), so that the unit's account of a failure arrives first.
+    restart_timeout_s: float = 240.0
+    # Where this app asks for its newest release. "" = it never asks.
+    releases_url: str = (
+        "https://api.github.com/repos/lancepitka/kestrel-golf-launch-monitor/releases/latest"
+    )
+    download_dir: str = "updates"  # where a downloaded installer is put
+    http_timeout_s: float = 15.0
+
+
 class AnalysisConfig(Section):
     service: ServiceConfig = msgspec.field(default_factory=ServiceConfig)
+    unit: UnitConfig = msgspec.field(default_factory=UnitConfig)
     viewer: ViewerConfig = msgspec.field(default_factory=ViewerConfig)
     setup: SetupConfig = msgspec.field(default_factory=SetupConfig)
+    update: UpdateConfig = msgspec.field(default_factory=UpdateConfig)
     ball: BallDetectConfig = msgspec.field(default_factory=BallDetectConfig)
     stereo: StereoConfig = msgspec.field(default_factory=StereoConfig)
     launch: LaunchConfig = msgspec.field(default_factory=LaunchConfig)

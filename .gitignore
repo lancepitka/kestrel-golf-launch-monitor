@@ -17,6 +17,10 @@ venv/
 .pytest_cache/
 .ruff_cache/
 
+# Built releases: the Pi's bundle, the PC app and its installer (packaging/)
+dist/
+build/
+
 # Secrets and local config
 .env
 *.local

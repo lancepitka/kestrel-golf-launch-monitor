@@ -173,11 +173,60 @@ function tile(title, ...lines) {
 }
 const line = (text, cls = "") => el("div", {class: cls}, text);
 
+// The Software tile: this app's release, the capture unit's, and updating either.
+function software() {
+  const unit = state.software.unit, app = state.software.app;
+  const mb = (n) => (n / 1048576).toFixed(1) + " MB";
+  const lines = [line("This PC: release " + app.version, "big")];
+  if (app.phase === "checking") lines.push(line("Looking for a newer release…", "wait"));
+  else if (app.phase === "downloading")
+    lines.push(line("Downloading release " + app.latest + ": " + mb(app.received) +
+                    (app.size ? " of " + mb(app.size) : ""), "wait"));
+  else if (app.phase === "installing") lines.push(line(app.message, "wait"));
+  else if (app.enabled) {
+    if (app.phase === "failed") lines.push(line(app.error, "bad"));
+    else if (app.message) lines.push(line(app.message, app.newer ? "wait" : "dim"));
+    if (app.newer && app.installer)
+      lines.push(button(app.can_install ? "Install release " + app.latest : "Download its installer",
+        "update_app", {}, {title: "This app closes while the installer runs, and starts again after it"}));
+    if (app.newer && app.page)
+      lines.push(el("div", {}, el("a", {href: app.page, target: "_blank", rel: "noopener"},
+                                  "What is new in release " + app.latest)));
+    if (!app.newer) lines.push(button("Look for a newer release", "check_app", {}));
+  }
+
+  if (unit.phase === "sending")
+    lines.push(line("Sending release " + unit.release + " to the capture unit: " +
+                    mb(unit.sent) + " of " + mb(unit.size), "wait"));
+  else if (unit.phase === "installing")
+    lines.push(line("The capture unit is installing release " + unit.release, "wait"));
+  else if (unit.phase === "restarting")
+    lines.push(line("The capture unit is restarting into release " + unit.release +
+                    ". No shots are taken until it is back.", "wait"));
+  else {
+    if (unit.unit)
+      lines.push(line("Capture unit: release " + unit.unit, unit.differs ? "wait" : unit.bundle ? "good" : ""));
+    if (unit.phase === "failed") lines.push(line("The capture unit was not updated: " + unit.error, "bad"));
+    else if (unit.unit_error) lines.push(line(unit.unit_error, "bad"));
+    else if (unit.phase === "done") lines.push(line(unit.message, "good"));
+    if (unit.differs && unit.can_update)
+      lines.push(button(unit.newer ? "Update the capture unit to " + unit.bundle
+                                   : "Put release " + unit.bundle + " on the capture unit",
+        "update_unit", {}, {title: "No shots are taken for about a minute while the unit restarts"}));
+    else if (unit.differs) lines.push(line(unit.why_not, "dim"));
+    else if (!unit.bundle && state.pi.connected)
+      lines.push(line("This PC has no release bundle to send to the capture unit", "dim"));
+  }
+  return tile("Software", ...lines);
+}
+
 function health() {
   const pi = state.pi, cal = state.calibration, stats = pi.stats || {};
   const names = {capture: "Watching for shots", setup: "Setup mode", uncalibrated: "No calibration"};
   const unit = !pi.connected ? [line("Not connected", "big bad"),
-      line("Is kestrel-capture running, and is the PC's address in its config?", "dim")]
+      line("Looking for it at " + pi.address),
+      pi.problem ? line(pi.problem, "dim") : null,
+      line("Its address and pairing key are [unit] host and key in config/analysis.toml.", "dim")]
     : [line(names[pi.state] || "Connected", "big " + (pi.state === "capture" ? "good" : "wait")),
        line((pi.fps || 0).toFixed(0) + " frames a second · " + (pi.lost_frames || 0) + " lost"),
        pi.state === "capture" ? line(pi.ready ? "Ball at rest: ready" : pi.ball_detected ? "Ball seen" : "No ball", "dim") : null,
@@ -210,7 +259,8 @@ function health() {
     : [line("None turned on", "dim")];
   $("health").replaceChildren(
     tile("Capture unit", ...unit), tile("Cameras", ...(cams.length ? cams : [line("–", "dim")])),
-    tile("Control board", ...boardLines), tile("Calibration", ...calLines), tile("Golf simulator", ...sims));
+    tile("Control board", ...boardLines), tile("Calibration", ...calLines), tile("Golf simulator", ...sims),
+    software());
 }
 
 function pictures() {

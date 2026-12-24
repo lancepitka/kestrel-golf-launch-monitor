@@ -1,6 +1,6 @@
 """The hardware the capture daemon talks to, as interfaces.
 
-Each has a real backend (Daheng cameras through gxipy, the STM32 over USB serial) and
+Each has a real backend (Daheng cameras through gxipy, the STM32 over a serial port) and
 a simulated one in `kestrel.sim`. The daemon only ever sees these types, so the same
 code runs on the Pi and on a development PC with no hardware.
 """

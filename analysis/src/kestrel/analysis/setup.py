@@ -45,6 +45,7 @@ from kestrel.protocol import calibfile, messages
 
 from . import ballcheck
 from .config import AnalysisConfig, SetupConfig
+from .update import UpdateRefused
 
 log = logging.getLogger(__name__)
 
@@ -52,6 +53,7 @@ STEPS = ("live", "views", "room", "check")
 ACTIONS = (
     "start", "stop", "step", "auto", "new_session", "take_view", "undo_view", "take_room",
     "solve", "install", "push", "take_mat", "measure", "set_origin",
+    "update_unit", "check_app", "update_app",
 )  # fmt: skip
 
 # Overlay colours, blue-green-red.
@@ -776,6 +778,28 @@ class SetupTool:
             raise SetupRefused("this PC has no calibration to send")
         self.message = await self.service.send_calibration(calibration)
 
+    async def _do_update_unit(self, args: dict) -> None:
+        """Send the capture unit the release that came with this app. It carries on by
+        itself: the page follows it in state()["software"]["unit"]."""
+        try:
+            self.service.unit_update.start()
+        except UpdateRefused as exc:
+            raise SetupRefused(str(exc)) from exc
+        if self.active:
+            self._leave()  # the unit is about to restart: it will not be in setup mode
+
+    async def _do_check_app(self, args: dict) -> None:
+        try:
+            await self.service.app_update.check()
+        except UpdateRefused as exc:
+            raise SetupRefused(f"Could not look for a newer release: {exc}") from exc
+
+    async def _do_update_app(self, args: dict) -> None:
+        try:
+            await self.service.app_update.install()
+        except UpdateRefused as exc:
+            raise SetupRefused(f"This app was not updated: {exc}") from exc
+
     def _reset_check(self, keep_mat: bool = False) -> None:
         if not keep_mat:
             self._mats = None
@@ -992,6 +1016,10 @@ class SetupTool:
     def _changed(self) -> None:
         self.on_change()
 
+    def changed(self) -> None:
+        """Something the page shows has changed elsewhere (an update's progress)."""
+        self.on_change()
+
     def _calibration_state(self) -> dict[str, Any]:
         calibration = self.service.calibration
         status = self.service.pi_status
@@ -1017,6 +1045,8 @@ class SetupTool:
         hello = service.pi_hello
         out: dict[str, Any] = {
             "connected": service.pi_connected,
+            "address": service.unit_address,  # where this PC looks for it
+            "problem": service.unit_problem,  # why it is not connected, in words
             "version": hello.software_version if hello else "",
             "supports_setup": service.pi_supports_setup,
             "serials": list(hello.camera_serials) if hello else [],
@@ -1078,6 +1108,10 @@ class SetupTool:
             "remote": self.setup.remote,
             "pi": self._pi_state(),
             "calibration": self._calibration_state(),
+            "software": {
+                "unit": self.service.unit_update.state(),
+                "app": self.service.app_update.state(),
+            },
             "simulators": self.service.simulators(),
             "active": self.active,
             "step": self.step,

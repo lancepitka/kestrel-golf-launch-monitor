@@ -1,24 +1,20 @@
 """Daheng MER2 cameras through gxipy (the Galaxy SDK's Python package), and the control
-board on its USB serial port.
+board on its serial port.
 
-NOT YET RUN AGAINST A CAMERA. Written from Daheng's "Python Interface Development User
-Manual" (V1.0.12, 2025-09-02) and project notes 10.6. To check on the first camera:
-
-- the feature names and values in `_strip_features` and `_trigger_features` (GenICam
-  names; the manual lists the features but not every value string);
-- the unit of RawImage.get_timestamp() (taken from TimestampTickFrequency if the
-  camera has it, otherwise assumed to be nanoseconds);
-- that FrameID counts every exposed frame, so that a skipped number means a lost
-  frame (the daemon's frame numbering relies on it, project notes 10.7);
-- the OffsetY increment (logged when the camera is opened).
+First run on two MER2-160-227U3M on a Pi 5 on 2026-12-23 (SDK 2.4.2507, gxipy
+2.0.2412), without a control board: free-running and by software trigger. What that
+showed is in project notes 10.6. Still to check, with the board: Line2 triggers at
+488 fps, and Line3 as ExposureActive.
 
 gxipy comes with the Galaxy SDK, which is not redistributed here: install it from VA
-Imaging's customer downloads page.
+Imaging's customer downloads page (tools/pi-setup/README.md says how on a Pi 5).
 """
 
 import contextlib
 import logging
+import sys
 import time
+import types
 from dataclasses import dataclass
 from typing import Any
 
@@ -57,7 +53,19 @@ def specs_from_calibration(calibration: calibfile.Calibration) -> list[CameraSpe
     ]
 
 
+def _stand_in_for_numpy_compat() -> None:
+    """gxipy 2.0.2412 does `from numpy.compat import long`, a module NumPy has since
+    removed. It wants only Python 2's name for int."""
+    try:
+        import numpy.compat  # noqa: F401
+    except ImportError:
+        module = types.ModuleType("numpy.compat")
+        module.long = int
+        sys.modules["numpy.compat"] = module
+
+
 def load_gxipy() -> Any:
+    _stand_in_for_numpy_compat()
     try:
         import gxipy
     except ImportError as exc:
@@ -131,11 +139,16 @@ def _strip_features(cfg: CameraConfig, height: int, offset_y: int, exposure_us: 
         ("Gain", float(cfg.gain_db), True),
         ("AcquisitionFrameRateMode", "Off", False),  # the frame rate comes from the triggers
     ]
+    # Left to itself the camera adjusts its black level while it runs.
+    features.append(("BlackLevelAuto", "Off", False))
     if cfg.black_level >= 0:
         features.append(("BlackLevel", float(cfg.black_level), False))
     if cfg.throughput_limit_bps > 0:
         features.append(("DeviceLinkThroughputLimitMode", "On", False))
         features.append(("DeviceLinkThroughputLimit", cfg.throughput_limit_bps, False))
+    else:
+        # The camera comes with a limit of 300 MB/s, which holds 480 rows to 433 fps.
+        features.append(("DeviceLinkThroughputLimitMode", "Off", False))
     return features
 
 
@@ -160,6 +173,7 @@ class GalaxyCamera:
     def __init__(
         self,
         gx: Any,
+        manager: Any,
         device: Any,
         serial: str,
         cfg: CameraConfig,
@@ -169,6 +183,9 @@ class GalaxyCamera:
         exposure_us: float,
     ) -> None:
         self._gx = gx
+        # Kept, not used: gxipy shuts its library down, under every open camera, when
+        # the last DeviceManager is garbage-collected.
+        self._manager = manager
         self._device = device
         self.serial = serial
         self.width = cfg.width
@@ -197,7 +214,7 @@ class GalaxyCamera:
 
     def set_region(self, height: int, offset_y: int) -> None:
         """Change the rows captured: the capture strip, or the full sensor for the Setup
-        page. The camera must be stopped. Unverified, like the rest of this file."""
+        page. The camera must be stopped."""
         if self._streaming:
             raise CameraError(f"camera {self.serial} must be stopped to change its region")
         # The offset goes to zero first: a camera refuses a height that does not fit
@@ -298,6 +315,7 @@ def open_cameras(
             cameras.append(
                 GalaxyCamera(
                     gx,
+                    manager,
                     manager.open_device_by_sn(spec.serial),
                     spec.serial,
                     cfg.camera,
@@ -319,11 +337,11 @@ def open_hardware(
     if not cfg.hardware.controller_port:
         raise CameraError(
             "hardware.controller_port is not set: the control board's serial port, "
-            "for example COM5 or /dev/ttyACM0"
+            "for example /dev/ttyAMA0 on the Pi"
         )
     cameras = open_cameras(cfg, specs, full_frame=full_frame)
     try:
-        link = SerialLink(cfg.hardware.controller_port)
+        link = SerialLink(cfg.hardware.controller_port, baudrate=cfg.hardware.controller_baud)
     except Exception as exc:
         for camera in cameras:
             camera.close()

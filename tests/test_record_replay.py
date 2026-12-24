@@ -40,8 +40,7 @@ class Running:
     """A capture daemon running until the block ends. Nothing listens for its shots."""
 
     def __init__(self, cfg, hardware, calibration) -> None:
-        cfg.link.port = 1
-        cfg.link.reconnect_s = 0.05
+        cfg.link.port = 0  # any free port: no PC connects
         cfg.link.status_interval_s = 0.05
         self.hardware = hardware
         self.daemon = CaptureDaemon(cfg, hardware, calibration, shot_prefix="rec")
@@ -274,7 +273,7 @@ async def test_a_frame_lost_in_the_recording_is_lost_again(recorded, tmp_path):
 def test_the_command_line_plays_a_recording(recorded, capsys, monkeypatch, tmp_path):
     _, folder, _ = recorded
     monkeypatch.chdir(tmp_path)  # no config folder here: built-in settings
-    cli.main(["--recording", str(folder), "--port", "1"])
+    cli.main(["--recording", str(folder), "--port", "0"])
     out = capsys.readouterr().out
     assert "lost 0" in out and "shots 1 (0 sent)" in out and "trigger restarts 1" in out
 
@@ -327,3 +326,41 @@ def test_recordings_are_never_overwritten_and_the_folder_has_a_limit(recorded, t
     (broken / "recording.json").unlink()
     with pytest.raises(record.RecordingError, match="not a recording"):
         record.load(broken)
+
+
+@scenario
+async def test_a_recording_played_in_a_loop_gives_a_shot_each_time(recorded):
+    """A Pi with no cameras runs its service on a recording played again and again."""
+    shot, folder, _ = recorded
+    recording = record.load(folder)
+    cfg = CaptureConfig()
+    cfg.replay.loop, cfg.replay.lead_s = True, 0.6
+    calibration = replay.prepare(cfg, recording)
+    hardware = replay.open_hardware(cfg, recording)
+    player = hardware.player
+    async with Running(cfg, hardware, calibration) as rig:
+        await rig.until(lambda: rig.daemon.stats()["shots"] >= 3, timeout=30)
+        assert not player.finished
+        stats = rig.daemon.stats()
+    shots = [e for e in rig.events if isinstance(e, ShotCaptured)]
+    assert len(shots) >= 3
+    # Each playing is a new shot further on: the frame numbers carry on and are not lost.
+    impacts = [s.impact_index for s in shots[:3]]
+    assert impacts == [player.impact_trigger() + n * player.total for n in range(3)]
+    for again in shots[:3]:
+        assert again.closed_index - again.impact_index == shot.closed_index - shot.impact_index
+    assert stats["dropped"] == [0, 0] and stats["missed_triggers"] == [0, 0]
+    assert stats["resyncs"] == 1 and stats["false_alarms"] == 0
+
+
+def test_the_service_plays_the_recording_its_settings_name(recorded, capsys, monkeypatch, tmp_path):
+    _, folder, _ = recorded
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "unit.toml").write_text(
+        f'[hardware]\nbackend = "replay"\n\n[replay]\nrecording = "{folder.as_posix()}"\n',
+        encoding="utf-8",
+    )
+    cli.main(["--config", "unit.toml", "--port", "0"])
+    assert "shots 1 (0 sent)" in capsys.readouterr().out
+    with pytest.raises(SystemExit, match="or replay.recording in the settings"):
+        cli.main(["--backend", "replay"])

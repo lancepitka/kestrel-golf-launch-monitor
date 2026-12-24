@@ -47,6 +47,20 @@ clipped_warn_pct = 1.0       # warn when more of the picture than this is clippe
 dim_dn = 60.0                # warn when the brightest part of the picture is below this
 install_timeout_s = 15.0     # how long the Pi has to confirm a calibration sent to it
 
+[update]
+# Software updates, both started from the Setup page's health panel and never by
+# themselves: the capture unit's, sent from this PC, and this app's own, from GitHub.
+# Nothing is signed. A SHA-256 hash catches a damaged file, not a forged one.
+pi_bundle = ""               # the unit's release bundle: a file, or a folder of kestrel-pi-*.tar.gz.
+                             #   "" = the installed app's pi folder, or dist/ in a source tree
+chunk_bytes = 1048576        # the bundle goes to the unit in pieces of this size
+reply_timeout_s = 15.0       # the unit must say that it will take a bundle within this
+restart_timeout_s = 240.0    # and be back on the new release within this (its own limit is 120 s)
+# Where this app asks for its newest release. "" = it never asks.
+releases_url = "https://api.github.com/repos/lancepitka/kestrel-golf-launch-monitor/releases/latest"
+download_dir = "updates"     # where a downloaded installer is put
+http_timeout_s = 15.0
+
 [club]
 # Club head speed and path from the frames before impact. No stickers on the club.
 # Tested only on the simulator's club; a real one has not been seen yet.
@@ -137,13 +151,21 @@ heartbeat_s = 5.0
 connect_timeout_s = 3.0
 reconnect_s = 2.0
 
-[service]
-# Where the capture daemon on the Pi connects. 0.0.0.0 listens on every network
-# interface; once the direct link to the Pi has a fixed address, put that address
-# here so nothing else on the network can reach the port.
-host = "0.0.0.0"
+[unit]
+# The capture unit (the Pi). This PC connects to it, so the PC's firewall needs no
+# opening. `host` is its name or address on the network: the name it was given when
+# its SD card was written, such as "kestrel.local", or a fixed address. 127.0.0.1 is
+# kestrel-capture on this PC, with the simulated rig.
+host = "127.0.0.1"
 port = 5378
+# The pairing key that provision.sh showed when the unit was set up (it is also in
+# /opt/kestrel/config/capture.toml on the unit). Case, spaces and dashes do not matter.
+# Without it the unit refuses this PC. Empty for kestrel-capture on this PC.
+key = ""
+reconnect_s = 2.0
+silence_s = 10.0         # a unit not heard from for this long is connected to again
 
+[service]
 # The unit's calibration (calibration/ writes it; for a simulated rig:
 # `uv run kestrel-sim calibration --out config/calibration.json`). Not in git.
 calibration_file = "config/calibration.json"

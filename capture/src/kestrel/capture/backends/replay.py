@@ -6,11 +6,15 @@ them the first frame is repeated for `replay.lead_s`, which is the ball lying st
 long enough for the daemon to call it ready; after them the last frame is repeated
 for `replay.tail_s`. The stand-in board accepts every command and reports the
 recorded exposure telemetry. Starting the triggers starts the recording from the top.
+
+With `replay.loop` the whole of it (the ball lying still, the shot, the empty view) is
+played again and again, with frame numbers and times that carry on: a unit with no
+cameras that takes a shot every few seconds, for trying the Pi's software on a Pi.
 """
 
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from kestrel.protocol import calibfile
 from kestrel.protocol import controller as wire
@@ -24,7 +28,15 @@ from ..record import Recording, RecordingInfo
 class Player:
     """The replay's trigger clock, shared by the cameras and the board."""
 
-    def __init__(self, info: RecordingInfo, *, lead_frames: int, tail_frames: int, speed: float):
+    def __init__(
+        self,
+        info: RecordingInfo,
+        *,
+        lead_frames: int,
+        tail_frames: int,
+        speed: float,
+        loop: bool = False,
+    ):
         if speed <= 0:
             raise ValueError("replay speed must be above zero")
         self.info = info
@@ -32,7 +44,8 @@ class Player:
         self.period_ns = round(self.camera_period_ns / speed)  # by the wall clock
         self.lead = lead_frames
         self.window = info.last_index - info.first_index + 1
-        self.total = lead_frames + self.window + tail_frames
+        self.total = lead_frames + self.window + tail_frames  # triggers in one playing
+        self.loop = loop
         self._lock = threading.Lock()
         self._t0: int | None = None
         self._run = 0
@@ -51,8 +64,8 @@ class Player:
         with self._lock:
             if self._t0 is None:
                 return self._run, 0
-            fired = (time.monotonic_ns() - self._t0) // self.period_ns
-            return self._run, int(min(self.total, fired))
+            fired = int((time.monotonic_ns() - self._t0) // self.period_ns)
+            return self._run, fired if self.loop else min(self.total, fired)
 
     def wait_s(self, trigger: int) -> float:
         """Seconds until `trigger` fires. A short nap if the triggers are stopped."""
@@ -64,8 +77,14 @@ class Player:
 
     @property
     def finished(self) -> bool:
+        if self.loop:
+            return False
         run, fired = self.state()
         return run > 0 and fired >= self.total
+
+    def place(self, trigger: int) -> tuple[int, int]:
+        """(which playing of the recording `trigger` is in, its trigger in that playing)."""
+        return divmod(trigger, self.total) if self.loop else (0, trigger)
 
     def impact_trigger(self) -> int:
         """The trigger number the recorded impact frame has in the replay."""
@@ -94,6 +113,18 @@ class ReplayCamera:
     def close(self) -> None: ...
 
     def _frame(self, trigger: int) -> CameraFrame | None:
+        playing, trigger = self._player.place(trigger)
+        frame = self._played(trigger)
+        if frame is None or not playing:
+            return frame
+        shift = playing * self._player.total  # each playing carries on from the one before
+        return replace(
+            frame,
+            frame_id=frame.frame_id + shift,
+            timestamp_ns=frame.timestamp_ns + shift * self._player.camera_period_ns,
+        )
+
+    def _played(self, trigger: int) -> CameraFrame | None:
         record, player = self._record, self._player
         if not record.indices:
             return None  # this camera delivered nothing when the recording was made
@@ -189,7 +220,6 @@ class ReplayBoard:
                 fault_flags=wire.Fault.NONE,
                 temperature_dc=250,
                 frame_counter=self._player.state()[1],
-                laser=0,
             )
         if isinstance(msg, wire.Start):
             self._player.start()
@@ -203,7 +233,7 @@ class ReplayBoard:
 
     def _delays(self, trigger: int) -> tuple[tuple[float | None, float | None], int]:
         player = self._player
-        k = trigger - player.lead
+        k = player.place(trigger)[1] - player.lead
         if not 0 <= k < player.window:
             return (0.0, 0.0), self._strobe  # a repeated frame
         index = player.info.first_index + k
@@ -228,7 +258,8 @@ class ReplayBoard:
                         frame_counter=trigger,
                         cam1_delay_ticks=wire.us_to_ticks(delays[0]),
                         cam2_delay_ticks=wire.us_to_ticks(delays[1]),
-                        strobe_peak_adc=strobe,
+                        flash1_adc=strobe,  # a recording keeps one reading a frame
+                        flash2_adc=wire.ADC_NONE,
                     )
                 )
             out += wire.encode(wire.Telemetry(tuple(records)))
@@ -260,6 +291,7 @@ def open_hardware(cfg: CaptureConfig, recording: Recording) -> ReplayHardware:
         lead_frames=round(cfg.replay.lead_s / period_s),
         tail_frames=round(tail_s / period_s),
         speed=cfg.replay.speed,
+        loop=cfg.replay.loop,
     )
     return ReplayHardware(
         cameras=(ReplayCamera(player, recording, 0), ReplayCamera(player, recording, 1)),

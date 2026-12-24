@@ -8,7 +8,7 @@ Overhead stereo-camera golf launch monitor: STM32G431 control PCB, Raspberry Pi 
 - The BOM lives outside the repo in a claude.ai spreadsheet, "Launch Monitor BOM", tab BOM V2. The link is in the project notes.
 
 ## Hardware
-- The KiCad 10 project is `PCB/LaunchMonitorController.kicad_pro`. Project libraries: `PCB/launchMonitor.kicad_sym`, `PCB/launchMonitor.pretty/`, and 3D models in `PCB/3dModels/`, all referenced through `PCB/sym-lib-table` and `PCB/fp-lib-table`. Keep library paths project-relative (`${KIPRJMOD}`).
+- KiCad 10 projects: the control board, `PCB/Controller/LaunchMonitorController.kicad_pro`, and the IR LED boards, `PCB/LEDStrips/KestrelLEDStrips/KestrelLEDStrips.kicad_pro`. Shared project libraries: `PCB/libs/launchMonitor.kicad_sym`, `PCB/libs/launchMonitor.pretty/`, and 3D models in `PCB/libs/3dModels/`, referenced through `PCB/Controller/sym-lib-table` and `fp-lib-table` as `${KIPRJMOD}/../libs/...`. Keep library paths project-relative (`${KIPRJMOD}`).
 - The MCU is an STM32G431CBT6. Prototype firmware runs on a Nucleo-G491RE with the same pins and alternate functions, so pin choices must work on both.
 - Units are mm and SI throughout. Prices are in CAD.
 
