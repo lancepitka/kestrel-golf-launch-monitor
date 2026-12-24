@@ -66559,6 +66559,213 @@
 		(layer "Edge.Cuts")
 		(uuid "cda0c937-89e8-47f3-b61c-b66bddd0bc44")
 	)
+	(gr_text "+"
+		(at 126.5 102.2 0)
+		(layer "F.SilkS")
+		(uuid "dd37fab5-3768-443e-8d0c-4164bbf7e304")
+		(effects
+			(font
+				(size 1.2 1.2)
+				(thickness 0.18)
+			)
+		)
+	)
+	(gr_text "-"
+		(at 126.5 104.7 0)
+		(layer "F.SilkS")
+		(uuid "cfdca8f1-ec28-4a9c-a0dd-0d08b8947958")
+		(effects
+			(font
+				(size 1.2 1.2)
+				(thickness 0.18)
+			)
+		)
+	)
+	(gr_text "IR LED 24V"
+		(at 119.3 107.9 0)
+		(layer "F.SilkS")
+		(uuid "2cec92f3-4965-4d5d-8974-17a830f43991")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
+	)
+	(gr_text "+24V"
+		(at 125 102.2 0)
+		(layer "B.SilkS")
+		(uuid "f5e884c8-a2aa-424d-9966-ca259df067da")
+		(effects
+			(font
+				(size 1.0 1.0)
+				(thickness 0.15)
+			)
+			(justify right mirror)
+		)
+	)
+	(gr_text "LED-"
+		(at 125 104.7 0)
+		(layer "B.SilkS")
+		(uuid "b05774b2-53cf-4cd4-a917-a65fae6f28ac")
+		(effects
+			(font
+				(size 1.0 1.0)
+				(thickness 0.15)
+			)
+			(justify right mirror)
+		)
+	)
+	(gr_text "IR LED"
+		(at 120.8 103.45 90)
+		(layer "B.SilkS")
+		(uuid "681b290a-c700-4645-8d81-318d1557b8ac")
+		(effects
+			(font
+				(size 1.2 1.2)
+				(thickness 0.18)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "+"
+		(at 126.5 111.1 0)
+		(layer "F.SilkS")
+		(uuid "6f09b313-eee9-4775-a103-a429cf353773")
+		(effects
+			(font
+				(size 1.2 1.2)
+				(thickness 0.18)
+			)
+		)
+	)
+	(gr_text "-"
+		(at 126.5 113.6 0)
+		(layer "F.SilkS")
+		(uuid "aef41cfb-4eeb-4cec-a46b-1fadfa246660")
+		(effects
+			(font
+				(size 1.2 1.2)
+				(thickness 0.18)
+			)
+		)
+	)
+	(gr_text "IR LED 24V"
+		(at 119.3 116.8 0)
+		(layer "F.SilkS")
+		(uuid "2ea209f8-b62c-4e83-ae5c-87862629aae5")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
+	)
+	(gr_text "+24V"
+		(at 125 111.1 0)
+		(layer "B.SilkS")
+		(uuid "359d9638-aa84-474b-9868-fbca2b8f0d14")
+		(effects
+			(font
+				(size 1.0 1.0)
+				(thickness 0.15)
+			)
+			(justify right mirror)
+		)
+	)
+	(gr_text "LED-"
+		(at 125 113.6 0)
+		(layer "B.SilkS")
+		(uuid "6525d948-d821-4f78-9516-1d3aeee0dbc1")
+		(effects
+			(font
+				(size 1.0 1.0)
+				(thickness 0.15)
+			)
+			(justify right mirror)
+		)
+	)
+	(gr_text "IR LED"
+		(at 120.8 112.35 90)
+		(layer "B.SilkS")
+		(uuid "0484521a-3ea8-418c-9b78-212152293b23")
+		(effects
+			(font
+				(size 1.2 1.2)
+				(thickness 0.18)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "+"
+		(at 126.5 120 0)
+		(layer "F.SilkS")
+		(uuid "bc3fa64e-ce02-4805-96e7-96c72f73ef8c")
+		(effects
+			(font
+				(size 1.2 1.2)
+				(thickness 0.18)
+			)
+		)
+	)
+	(gr_text "-"
+		(at 126.5 122.5 0)
+		(layer "F.SilkS")
+		(uuid "106b7aba-b1c4-45d8-985b-7573a7840678")
+		(effects
+			(font
+				(size 1.2 1.2)
+				(thickness 0.18)
+			)
+		)
+	)
+	(gr_text "IR LED 24V"
+		(at 119.3 125.7 0)
+		(layer "F.SilkS")
+		(uuid "bcbd9383-cd34-416c-af21-b3396cee5c2c")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
+	)
+	(gr_text "+24V"
+		(at 125 120 0)
+		(layer "B.SilkS")
+		(uuid "73748b60-a3a2-4753-81d1-15747bed805a")
+		(effects
+			(font
+				(size 1.0 1.0)
+				(thickness 0.15)
+			)
+			(justify right mirror)
+		)
+	)
+	(gr_text "LED-"
+		(at 125 122.5 0)
+		(layer "B.SilkS")
+		(uuid "60edc388-9229-4f85-a4fc-8406c62896c9")
+		(effects
+			(font
+				(size 1.0 1.0)
+				(thickness 0.15)
+			)
+			(justify right mirror)
+		)
+	)
+	(gr_text "IR LED"
+		(at 120.8 121.25 90)
+		(layer "B.SilkS")
+		(uuid "b191a775-9ef3-435b-b109-d49e25135704")
+		(effects
+			(font
+				(size 1.2 1.2)
+				(thickness 0.18)
+			)
+			(justify mirror)
+		)
+	)
 	(gr_text "24V IN"
 		(at 120.8 142.1 0)
 		(layer "F.SilkS")
