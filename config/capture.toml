@@ -24,6 +24,8 @@ calibration_file = "config/calibration.json"
 # Serial port of the control board: /dev/ttyAMA0 on the Pi (the UART on its 40-pin
 # header), or the COM port of a Nucleo's ST-LINK. Any pyserial URL works, such as
 # socket://127.0.0.1:5380. Not used by the simulated rig.
+# "none": there is no control board yet. The cameras run by themselves on the light in
+# the room ([no_board] below), for focusing and aiming on the Setup page. No shots.
 controller_port = ""
 controller_baud = 921600     # the UART link; the firmware must use the same
 controller_timeout_s = 0.5
@@ -54,6 +56,12 @@ trigger_line = "Line2"       # input from the control board (3.3 V logic, not is
 exposure_out_line = "Line3"  # ExposureActive back to the control board
 buffer_frames = 64           # the driver's acquisition buffers, per camera
 throughput_limit_bps = 0     # DeviceLinkThroughputLimit; 0 = none (488 fps needs 337 MB/s per camera)
+
+[no_board]
+# Only with controller_port = "none".
+rate_fps = 20.0
+exposure_us = 0.0            # 0: the camera adjusts it by itself, as far as the rate allows
+gain_db = -1.0               # below zero: the camera adjusts it by itself
 
 [grab]
 # Still pictures for calibration and checks (kestrel-grab).

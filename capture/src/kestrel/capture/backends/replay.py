@@ -23,6 +23,7 @@ from kestrel.protocol.messages import MODE_PUTT
 from ..config import CaptureConfig
 from ..interfaces import CameraFrame, Hardware
 from ..record import Recording, RecordingInfo
+from .stand_in import StandInBoard
 
 
 class Player:
@@ -169,67 +170,18 @@ class ReplayCamera:
             time.sleep(max(0.0002, min(remaining, self._player.wait_s(self._next), 0.01)))
 
 
-class ReplayBoard:
+class ReplayBoard(StandInBoard):
     """Answers the control board's serial protocol for a replay."""
 
     def __init__(self, player: Player, wait_s: float = 0.005) -> None:
+        super().__init__(player, wait_s)
         self._player = player
-        self._wait_s = wait_s
-        self._decoder = wire.PacketDecoder()
-        self._pending = bytearray()
-        self._arrived = threading.Condition()
-        self._closed = False
-        self._state = wire.State.IDLE
         self._run = 0
         self._reported = 0
         self._rows = {row.index: row for row in player.info.telemetry}
         self._have = [set(camera.indices) for camera in player.info.cameras]
         strobes = sorted(row.strobe for row in player.info.telemetry)
         self._strobe = strobes[len(strobes) // 2] if strobes else 0
-
-    def write(self, data: bytes) -> int:
-        replies = b"".join(wire.encode(self._command(m)) for m in self._decoder.feed(bytes(data)))
-        with self._arrived:
-            self._pending += replies
-            self._arrived.notify_all()
-        return len(data)
-
-    def read(self, size: int) -> bytes:
-        with self._arrived:
-            if not self._pending and not self._closed:
-                self._arrived.wait(self._wait_s)
-            self._pending += self._telemetry()
-            data = bytes(self._pending[:size])
-            del self._pending[:size]
-            return data
-
-    def close(self) -> None:
-        with self._arrived:
-            self._closed = True
-            self._arrived.notify_all()
-
-    def _command(self, msg):
-        if isinstance(msg, wire.Ping):
-            return wire.Pong(wire.PROTOCOL_VERSION, 0, 0, 0)
-        if isinstance(msg, wire.GetStatus):
-            return wire.Status(
-                state=self._state,
-                vin_mv=24000,
-                v5_mv=5000,
-                power_good=1,
-                fault_flags=wire.Fault.NONE,
-                temperature_dc=250,
-                frame_counter=self._player.state()[1],
-            )
-        if isinstance(msg, wire.Start):
-            self._player.start()
-            self._state = wire.State.RUNNING
-        elif isinstance(msg, wire.Arm):
-            self._state = wire.State.ARMED
-        elif isinstance(msg, wire.Stop | wire.ClearFault):
-            self._player.stop()
-            self._state = wire.State.IDLE
-        return wire.Ack(cmd=msg.TYPE, result=wire.Result.OK)
 
     def _delays(self, trigger: int) -> tuple[tuple[float | None, float | None], int]:
         player = self._player

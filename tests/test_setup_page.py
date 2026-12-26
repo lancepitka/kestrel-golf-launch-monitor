@@ -10,12 +10,15 @@ import cv2
 import numpy as np
 import pytest
 
-from kestrel.analysis.config import AnalysisConfig, UpdateConfig, ViewerConfig
+from kestrel.analysis import placement
+from kestrel.analysis.ballcheck import BALL_RADIUS_MM, with_origin_at
+from kestrel.analysis.config import AnalysisConfig, PlacementConfig, UpdateConfig, ViewerConfig
 from kestrel.analysis.service import AnalysisService
 from kestrel.analysis.setup import SetupRefused, SetupTool
 from kestrel.analysis.update import AppUpdate, UnitUpdate
 from kestrel.analysis.viewer import Viewer
 from kestrel.calibration import solve
+from kestrel.calibration.config import LensConfig
 from kestrel.calibration.model import StereoRig
 from kestrel.calibration.session import Session
 from kestrel.capture.config import CaptureConfig
@@ -152,12 +155,14 @@ async def test_views_are_taken_by_themselves_and_solve_to_a_good_calibration(sim
     await tool.do("start", {})
     assert service.sent[-1] == messages.Setup(active=True, rate_hz=4.0, expecting="live")
 
-    # The live view: how bright, how even and how sharp, and no board is looked for.
+    # The live view: how bright, how even and how sharp, once there are two to compare.
     await asyncio.to_thread(scene.show)
-    await feed.still(2)
+    await feed.still()
+    assert tool.state()["cameras"][0]["sharpness"] is None
+    await feed.still()
     state = tool.state()
     camera = state["cameras"][0]
-    assert camera["present"] and camera["size"] == [1440, 1080] and "corners" not in camera
+    assert camera["present"] and camera["size"] == [1440, 1080] and camera["corners"] == 0
     assert 10 < camera["mean"] < 80 and camera["sharpness"] > 0 and len(camera["levels"]) == 4
     assert camera["warnings"] == ["the picture is dim: is the strobe on and aimed at the mat?"]
     picture = cv2.imdecode(np.frombuffer(tool.jpeg(0), np.uint8), cv2.IMREAD_COLOR)
@@ -314,6 +319,119 @@ async def test_the_ball_check_measures_balls_on_the_mat(sim, scene, tmp_path):
     await tool.do("measure", {})
     (ball,) = tool.state()["check"]["balls"]
     assert abs(ball["x_mm"]) < 0.5 and abs(ball["y_mm"]) < 0.5
+
+
+# ---------------------------------------------------------------------- focus, aim, ball spot
+
+
+def design() -> StereoRig:
+    return placement.design_rig(
+        PlacementConfig(), LensConfig(), ("L", "R"), (1440, 1080), strip_height=480
+    )
+
+
+@scenario
+async def test_sharpness_is_measured_at_the_ball_or_where_the_picture_was_clicked(
+    sim, scene, tmp_path
+):
+    tool = tool_for(tmp_path, FakeService(sim.truth))
+    feed = Feed(tool, scene)
+    await tool.do("start", {})
+    await asyncio.to_thread(scene.show)
+    await feed.still(2)
+    state = tool.state()
+    for camera, cam in zip(state["cameras"], sim.truth.cameras, strict=True):
+        x, y, w, h = camera["focus"]
+        assert np.allclose([x + w / 2, y + h / 2], cam.project(np.zeros((1, 3)))[0], atol=1)
+        assert "corners" not in camera and "aim" not in camera
+    assert not state["design"] and not state["focus_picked"]
+    empty = [c["sharpness"] for c in state["cameras"]]
+
+    # Something put down elsewhere does not change it; at the ball's spot it does.
+    await asyncio.to_thread(scene.show, None, [(300.0, 40.0)])
+    await feed.still(2)
+    assert [c["sharpness"] for c in tool.state()["cameras"]] == pytest.approx(empty, rel=0.1)
+    u, v = sim.truth.cameras[1].project(np.array([[300.0, 40.0, BALL_RADIUS_MM]]))[0]
+    await tool.do("focus", {"camera": 1, "x": float(u), "y": float(v)})
+    await feed.still(2)
+    clicked = tool.state()
+    assert clicked["focus_picked"] and clicked["cameras"][1]["sharpness"] > 1.5 * empty[1]
+    assert clicked["cameras"][0]["sharpness"] == pytest.approx(empty[0], rel=0.1)
+    await tool.do("focus", {})
+    await feed.still(2)
+    assert tool.state()["cameras"][1]["focus"] == state["cameras"][1]["focus"]
+    for bad in (
+        {"camera": 2, "x": 1, "y": 1},
+        {"camera": 0, "x": "1", "y": 1},
+        {"camera": 0, "x": float("nan"), "y": 1},
+        {"camera": 0},
+    ):
+        with pytest.raises(SetupRefused):
+            await tool.do("focus", bad)
+
+
+@scenario
+@pytest.mark.parametrize("swapped", [False, True])
+async def test_a_unit_with_no_calibration_is_aimed_by_the_board(sim, scene, tmp_path, swapped):
+    tool = tool_for(tmp_path, FakeService())
+    feed = Feed(tool, scene, swapped=swapped)
+    await tool.do("start", {})
+    await asyncio.to_thread(scene.show)
+    await feed.still()
+    state = tool.state()
+    assert state["design"] and state["placement"] is None and state["left"] == 0
+    assert "aim" not in state["cameras"][0]
+    picture = cv2.imdecode(np.frombuffer(tool.jpeg(0), np.uint8), cv2.IMREAD_COLOR).astype(int)
+    assert (picture[..., 2] - picture[..., 0] > 80).sum() > 300  # the orange guides
+
+    # The board on the ball's spot: which camera is which, and how far off the aim is.
+    await asyncio.to_thread(scene.show, scene.room_pose)
+    await feed.still()
+    state = tool.state()
+    assert state["left"] == (1 if swapped else 0)
+    truth = [sim.truth.cameras[i] for i in ((1, 0) if swapped else (0, 1))]
+    by_side = design().cameras[::-1] if swapped else design().cameras
+    for camera, cam, ideal in zip(state["cameras"], truth, by_side, strict=True):
+        aim = camera["aim"]
+        spot = np.array([[0.0, 0.0, scene.board_cfg.thickness_mm]])
+        expected = placement.on_plane(ideal, cam.project(spot), scene.board_cfg.thickness_mm)[0]
+        assert abs(aim["downrange_mm"] - expected[0]) < 4 and abs(aim["left_mm"] - expected[1]) < 4
+        assert abs(aim["height_mm"] - cam.centre[2]) < 40 and aim["height_ok"]
+        assert abs(aim["turn_deg"]) < 2
+
+
+@scenario
+async def test_the_plan_follows_the_calibration_and_the_units_ready_zone(sim, scene, tmp_path):
+    cal = sim.truth.to_calibration(created="2026-12-26")
+    far = with_origin_at(cal, np.array([200.0, 0.0]), "far", "2026-12-26")
+    service = FakeService(StereoRig.from_calibration(far))
+    tool = tool_for(tmp_path, service)
+    feed = Feed(tool, scene)
+    await tool.do("start", {})
+    await asyncio.to_thread(scene.show)
+    await feed.still()
+    plan = tool.state()["placement"]
+    assert plan["zone_mm"] == 60.0 and not plan["keep"]
+    picture = cv2.imdecode(np.frombuffer(tool.jpeg(0), np.uint8), cv2.IMREAD_COLOR).astype(int)
+    assert (picture[..., 1] - picture[..., 2] > 60).sum() > 200  # the zone and the ring
+
+    service.pi_status.stats["placement_mm"] = 40.0
+    await feed.still()
+    assert tool.state()["placement"]["zone_mm"] == 40.0
+    service.rig = sim.truth
+    assert tool.state()["placement"] is None  # never one that belongs to another calibration
+    await feed.still()
+    assert tool.state()["placement"]["calibration_id"] == sim.truth.calibration_id
+
+    # Aiming again: the design's guides although there is a calibration.
+    await tool.do("guides", {"on": True})
+    await feed.still()
+    assert tool.state()["design"] and "corners" in tool.state()["cameras"][0]
+    # A calibration for other cameras is not drawn on these.
+    await tool.do("guides", {"on": False})
+    service.rig = design()
+    await feed.still()
+    assert tool.state()["design"] and tool.state()["placement"] is None
 
 
 # ---------------------------------------------------------------------- the web requests

@@ -82,13 +82,17 @@ Each grab runs the strobe at 50 frames a second with one flash per frame, throws
 
 On the simulated rig only `strip` works (the simulated cameras deliver strips; `kestrel-sim calibration-session` renders the full-sensor captures instead).
 
+## Without a control board
+
+`--no-board` (or `controller_port = "none"`) runs the real cameras with no control board, for focusing and aiming on the Setup page. No shots are taken. Run on the Pi 5 on 2026-12-26.
+
 ## Not done yet
 
 - `--backend galaxy` with a control board: Line2 triggers at 488 fps, and the exposure signal back on Line3. What was checked without one is in project notes 10.6. It needs `gxipy` from the Galaxy SDK (`tools/pi-setup/README.md`) and `controller_port` set in `config/capture.toml`.
 - Club crops for a putt: the putter stands over the ball from address, so there is no picture of the ground without it.
 - Anything that leads the ball (a tee, a piece of mat) or a struck object that is not a ball is followed like a ball; the analysis has to reject it.
 - Replay requests from the PC.
-- Setup mode on real cameras: the change between the strip and the full sensor works (under 40 ms), but the Setup page has not been run on them.
+- Setup mode on real cameras: the change between the strip and the full sensor works (under 40 ms), and the live view has run on them. Focusing, the board and the ball check have not been tried.
 - Putting has only met a simulated ball, alone or with the simulator's putter following it.
 - Running on the Pi. The release bundle, the launcher and an update from the PC have been tried on 64-bit ARM Linux in a container, not on a Pi (project notes 10.16). The bundle does not hold the simulated rig, which needs OpenCV; to check that the Pi keeps up before the cameras are connected, use a source tree there.
 - A lost reply from the control board is not asked for again. The link is to be a bare UART (`controller_baud`, 921 600 unless changed), which has no error checking of its own.

@@ -58,10 +58,12 @@ The films need the capture daemon (`kestrel-capture`, on the Pi or on simulated 
 
 | Step | What you do | What the page does |
 |---|---|---|
-| Live view | Aim, focus, check the lighting | Draws the capture strip, target line and rest point; shows sharpness (turn the focus ring until it peaks), brightness, clipping and evenness. Click a picture for full size |
+| Live view | Aim, focus, check the lighting | Draws the capture strip, target line, rest point and ready zone; shows sharpness in the blue box at the ball's spot (turn the focus ring until it peaks), brightness, clipping and evenness. Click a picture to move the box there and see it full size. With no calibration it draws guides from the design and, with the board on the laser cross, says how far off the aim is |
 | 1 · Board views | Hold the board up, tilted and raised, somewhere new each time | Finds the board, takes each view by itself once it is still, marks where it has not been seen yet |
 | 2 · Board on the mat | Lay the board on the laser cross and line; take the room view; solve | Solves, shows the errors against 0.3 px, and installs on this PC and the Pi when you say so |
-| 3 · Ball check | Take the empty mat, put a ball on the cross, measure | Height against 21.3 mm, position, and the distance between two balls |
+| 3 · Ball check | Take the empty mat, put a ball on the cross, measure | Height against 21.3 mm, position, and the distance between two balls. A map of how much ball flight each spot on the mat would give, and the best spot |
+
+The aiming guides use the design's geometry: set `height_mm` under `[placement]` in `config/analysis.toml` to the real height of the lenses. The geometry is in `placement.py`.
 
 After a bump, only step 2 is needed: take the room view and choose **Solve the room only**. The calibration that was in use is kept in `config/calibration-history/`. The pictures go to `captures/calibration/<date-time>/`, in the format `kestrel-calibrate` reads, so a session can be solved again from the command line.
 

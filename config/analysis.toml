@@ -42,10 +42,33 @@ new_view_px = 40.0           # "new": at least this far from where they were in 
 average = 3                  # stills averaged into each picture that is kept
 change_dn = 12               # a reduced picture changing by more than this: the scene changed
 coverage_grid = [6, 4]       # columns, rows: where on the sensor the board has been seen
+focus_box_px = 240           # sharpness is measured in a square this wide, in sensor pixels
 clipped_dn = 250             # a pixel at or above this counts as clipped
 clipped_warn_pct = 1.0       # warn when more of the picture than this is clipped
 dim_dn = 60.0                # warn when the brightest part of the picture is below this
 install_timeout_s = 15.0     # how long the Pi has to confirm a calibration sent to it
+
+[placement]
+# Aiming the cameras and choosing the ball's spot, on the Setup page.
+# The unit as designed: used for the aiming guides shown before there is a calibration,
+# and for nothing that is measured. Set height_mm to the real height of the lenses.
+height_mm = 2700.0           # lens above the mat
+baseline_mm = 300.0          # between the cameras, across the target line
+downrange_mm = 450.0         # the cameras are this far ahead of the ball
+pitch_deg = 6.0              # and lean back toward it by this much
+aim_ok_mm = 25.0             # good enough: the board appears this close to the guide,
+aim_ok_deg = 1.0             #   turned no more than this,
+height_ok_mm = 100.0         #   and the lenses are this close to height_mm
+# Which spots suit a ball: the whole ready zone in view, and room behind it for the club.
+club_room_mm = 250.0         # mat in view behind the ball
+zone_mm = 60.0               # only for a unit too old to report its own placement_mm
+launch_deg = [8.0, 30.0]     # a spot is judged by the worst of these launches,
+direction_deg = [-6.0, 6.0]  #   in each of these directions
+max_flight_mm = 1500.0       # no flight is followed further than this
+fast_mps = 80.0              # a very fast drive, for how many frames its ball is seen in
+frame_period_us = 2050.0     # as [timing] period_us in capture.toml
+flight_slack_mm = 20.0       # flights this close in length are as good as each other
+keep_within_mm = 25.0        # a better spot this near is not worth moving to
 
 [update]
 # Software updates, both started from the Setup page's health panel and never by

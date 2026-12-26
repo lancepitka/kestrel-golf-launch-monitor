@@ -5,12 +5,14 @@ The capture daemon on the Pi is put into setup mode, where it sends a still of t
 full sensor from each camera a few times a second. Everything that looks at those
 pictures happens here:
 
-    live     the two pictures, with how sharp, how bright and how evenly lit they are
+    live     the two pictures, with how sharp they are at the ball's spot, how bright and
+             how evenly lit. With no calibration, guides for aiming the cameras.
     views    the calibration board held up: is it found, has it been seen there before,
              is it still. Each view taken goes into a session folder in the format
              `kestrel-calibrate` reads.
     room     the board flat on the mat, for the room frame
-    check    the empty mat, then balls on it: where the calibration says they are
+    check    the empty mat, then balls on it: where the calibration says they are, and
+             the best spot on the mat for the ball (placement.py)
 
 then the solve (kestrel.calibration), and installing the result on this PC and on
 the Pi. A session folder is kept, so a calibration can always be solved again later
@@ -24,6 +26,7 @@ the service's event loop.
 import asyncio
 import contextlib
 import logging
+import math
 import os
 import threading
 import time
@@ -39,11 +42,12 @@ import numpy as np
 from kestrel.calibration import calibrate as calibrate_module
 from kestrel.calibration import config as calibration_config
 from kestrel.calibration.board import BoardFinder, BoardView
+from kestrel.calibration.model import StereoRig
 from kestrel.calibration.session import CameraInfo, Session, SessionInfo, write_image
 from kestrel.calibration.solve import CalibrationFailed, nominal_matrix
 from kestrel.protocol import calibfile, messages
 
-from . import ballcheck
+from . import ballcheck, placement
 from .config import AnalysisConfig, SetupConfig
 from .update import UpdateRefused
 
@@ -53,6 +57,7 @@ STEPS = ("live", "views", "room", "check")
 ACTIONS = (
     "start", "stop", "step", "auto", "new_session", "take_view", "undo_view", "take_room",
     "solve", "install", "push", "take_mat", "measure", "set_origin",
+    "focus", "guides", "swap_guides",
     "update_unit", "check_app", "update_app",
 )  # fmt: skip
 
@@ -62,6 +67,8 @@ _WAIT = (60, 170, 240)
 _BAD = (90, 100, 235)
 _LINE = (200, 200, 60)
 _DIM = (150, 140, 120)
+_FOCUS = (230, 166, 90)
+_AREA = (200, 120, 190)
 
 
 class SetupRefused(Exception):
@@ -80,6 +87,8 @@ class CameraLook:
     tilt_deg: float | None = None  # the board's tilt away from facing the camera
     # Which way it leans, in the picture: 0 right, 1 down, 2 left, 3 up.
     tilt_way: int | None = None
+    focus: tuple[int, int, int, int] | None = None  # x, y, w, h: where sharpness is measured
+    aim: placement.Aim | None = None  # the board on the ball's spot, against the design
 
 
 @dataclass(eq=False)
@@ -87,6 +96,9 @@ class Look:
     sequence: int
     step: str
     cameras: list[CameraLook]
+    rig: StereoRig | None = None  # what is drawn on the pictures: the calibration, or
+    design: bool = False  # the unit as designed, for aiming
+    left: int | None = None  # which camera the board shows to be left of the target line
     at: float = field(default_factory=time.monotonic)
 
     @property
@@ -118,15 +130,53 @@ def thumbnail(image: np.ndarray) -> np.ndarray:
     return cv2.resize(image, size, interpolation=cv2.INTER_AREA).astype(np.int16)
 
 
-def picture_stats(image: np.ndarray, cfg: SetupConfig) -> dict[str, Any]:
-    """How bright, how even and how sharp a picture is."""
+def focus_box(
+    point: tuple[float, float], size: int, image_size: tuple[int, int]
+) -> tuple[int, int, int, int]:
+    """The square round a point where sharpness is measured: x, y, w, h, inside the picture."""
+    w, h = min(size, image_size[0]), min(size, image_size[1])
+    x = int(np.clip(round(point[0] - w / 2), 0, image_size[0] - w))
+    y = int(np.clip(round(point[1] - h / 2), 0, image_size[1] - h))
+    return x, y, w, h
+
+
+def sharpness_of(patch: np.ndarray, before: np.ndarray) -> float:
+    """Edge strength against brightness: goes up as the lens comes into focus, and hardly
+    changes with the exposure. Only its changes mean anything. At the sensor's full size:
+    the last of the focusing shows in the finest detail.
+
+    BEFORE is the same part of the still before. The edges of the two are multiplied, so
+    that only what is in both counts. In one picture alone the sensor's noise is edges
+    too: on the first real pictures, far out of focus, it was over 80 % of the number.
+    If the picture moves between the two
+    the number drops, and comes back once it is still.
+    """
+    total = 0.0
+    for dx, dy in ((1, 0), (0, 1)):
+        now = cv2.Sobel(patch, cv2.CV_32F, dx, dy, ksize=3)
+        then = cv2.Sobel(before, cv2.CV_32F, dx, dy, ksize=3)
+        total += float(np.mean(now * then))
+    level = (float(patch.mean()) + 4.0) * (float(before.mean()) + 4.0)
+    return 1000.0 * max(total, 0.0) / level
+
+
+def picture_stats(
+    image: np.ndarray,
+    cfg: SetupConfig,
+    box: tuple[int, int, int, int],
+    before: np.ndarray | None = None,
+    *,
+    strobe: bool = True,
+) -> dict[str, Any]:
+    """How bright and how even a picture is, and how sharp it is in BOX, for which the
+    still BEFORE it is needed too (None: there is none yet, and so no sharpness)."""
     small = cv2.resize(image, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
-    gx = cv2.Sobel(small, cv2.CV_32F, 1, 0, ksize=3)
-    gy = cv2.Sobel(small, cv2.CV_32F, 0, 1, ksize=3)
     mean = float(small.mean())
-    # Edge strength against brightness: goes up as the lens comes into focus, and
-    # does not change with the exposure. Only its changes mean anything.
-    sharpness = 1000.0 * float(np.mean(gx * gx + gy * gy)) / (mean + 4.0) ** 2
+    x, y, w, h = box
+    part = slice(y, y + h), slice(x, x + w)
+    sharpness = None
+    if before is not None and before.shape == image.shape:
+        sharpness = round(sharpness_of(image[part], before[part]), 1)
     columns, rows = cfg.coverage_grid
     levels = cv2.resize(small, (columns, rows), interpolation=cv2.INTER_AREA)
     brightest = float(np.percentile(small, 99.9))
@@ -135,12 +185,16 @@ def picture_stats(image: np.ndarray, cfg: SetupConfig) -> dict[str, Any]:
     if clipped_pct > cfg.clipped_warn_pct:
         warnings.append(f"{clipped_pct:.0f} % of the picture is clipped: too bright")
     if brightest < cfg.dim_dn:
-        warnings.append("the picture is dim: is the strobe on and aimed at the mat?")
+        warnings.append(
+            "the picture is dim: is the strobe on and aimed at the mat?"
+            if strobe
+            else "the picture is dim: more light is needed"
+        )
     return {
         "mean": round(mean, 1),
         "brightest": round(brightest),
         "clipped_pct": round(clipped_pct, 2),
-        "sharpness": round(sharpness, 1),
+        "sharpness": sharpness,
         "levels": [[int(v) for v in row] for row in levels],
         "warnings": warnings,
     }
@@ -182,6 +236,11 @@ class SetupTool:
         self._still = 0  # stills in a row in which the board has not moved
         self._hint = ""
         self._mats: dict[str, np.ndarray] | None = None  # the empty mat, by camera serial
+        # Where in each picture sharpness is measured; None: at the ball's spot.
+        self._focus: list[tuple[float, float] | None] = [None, None]
+        self.guides = False  # the design's guides wanted although there is a calibration
+        self._left = 0  # which camera of the unit the guides take to be the left one
+        self._plan: tuple[StereoRig, float, dict[str, Any]] | None = None
         self._ball_marks: list[list[tuple[float, float, float]]] = [[], []]  # u, v, radius
         self._pending: tuple[messages.Still, bytes] | None = None
         self._examining: asyncio.Task | None = None
@@ -286,7 +345,13 @@ class SetupTool:
     def _examine(self, message: messages.Still, payload: bytes, step: str) -> Look:
         """In a thread: unpack a still and find what this step looks for."""
         cameras = []
-        for cam in message.cameras:
+        last = self.look
+        before = {c.serial: c.image for c in last.cameras} if last is not None else {}
+        sizes = [(cam.width, cam.height) for cam in message.cameras]
+        rig, design = self._drawn_rig([cam.serial for cam in message.cameras], sizes)
+        if rig is not None and not design:
+            self._make_plan(rig)
+        for index, cam in enumerate(message.cameras):
             if cam.length == 0 or cam.length != cam.width * cam.height:
                 cameras.append(CameraLook(serial=cam.serial, image=None))
                 continue
@@ -294,12 +359,128 @@ class SetupTool:
                 cam.height, cam.width
             )
             look = CameraLook(serial=cam.serial, image=image, thumb=thumbnail(image))
-            look.stats = picture_stats(image, self.setup)
-            if step in ("views", "room"):
+            look.focus = self._focus_box(index, cam.serial, (cam.width, cam.height), rig)
+            look.stats = picture_stats(
+                image,
+                self.setup,
+                look.focus,
+                before.get(cam.serial),
+                strobe=not (self.service.pi_stats or {}).get("no_board"),
+            )
+            if step in ("views", "room") or (step == "live" and design):
                 look.board = self.finder.find(image, origin=(0, cam.offset_y))
                 look.tilt_deg, look.tilt_way = self._tilt(look.board, (cam.width, cam.height))
             cameras.append(look)
-        return Look(sequence=message.sequence, step=step, cameras=cameras)
+        out = Look(sequence=message.sequence, step=step, cameras=cameras, rig=rig, design=design)
+        if step == "live" and design:
+            self._read_aim(out, sizes)
+        return out
+
+    # ------------------------------------------------------------------ aiming and placing
+
+    def _drawn_rig(
+        self, serials: list[str], sizes: list[tuple[int, int]]
+    ) -> tuple[StereoRig | None, bool]:
+        """What to draw on the pictures: the calibration in use if it is for these cameras,
+        otherwise (or when asked for) the unit as designed. True: it is the design."""
+        rig = self.service.rig
+        if (
+            rig is not None
+            and not self.guides
+            and sorted(c.serial for c in rig.cameras) == sorted(serials)
+        ):
+            return rig, False
+        return self._design(serials, sizes, self._left), True
+
+    def _design(
+        self, serials: list[str], sizes: list[tuple[int, int]], left: int
+    ) -> StereoRig | None:
+        if len(serials) != 2 or len(set(serials)) != 2 or min(min(size) for size in sizes) < 1:
+            return None
+        return placement.design_rig(
+            self.cfg.placement,
+            self.calibrate_cfg.lens,
+            (serials[left], serials[1 - left]),
+            sizes[left],
+            self.cfg_strip_height(),
+        )
+
+    def _focus_box(
+        self, index: int, serial: str, size: tuple[int, int], rig: StereoRig | None
+    ) -> tuple[int, int, int, int]:
+        point = self._focus[index] if index < len(self._focus) else None
+        if point is None:
+            point = (size[0] / 2, size[1] / 2)
+            cam = None
+            if rig is not None:
+                cam = next((c for c in rig.cameras if c.serial == serial), None)
+            if cam is not None:
+                u, v = cam.project(np.zeros((1, 3)))[0]
+                if 0 <= u < size[0] and 0 <= v < size[1]:
+                    point = (float(u), float(v))
+        return focus_box(point, self.setup.focus_box_px, size)
+
+    def _read_aim(self, look: Look, sizes: list[tuple[int, int]]) -> None:
+        """How far the board on the ball's spot appears from where the design has it. Seen
+        by both cameras it also tells which is the left one: taken the wrong way round,
+        it seems to lie far to one side in each picture."""
+        if look.rig is None or not any(self._sees(look)):
+            return
+        both = all(self._sees(look))
+        readings = {}
+        for left in (0, 1) if both else (self._left,):
+            rig = self._design(look.serials, sizes, left)
+            by_serial = {c.serial: c for c in rig.cameras}
+            readings[left] = (
+                rig,
+                [
+                    placement.read_aim(
+                        by_serial[c.serial],
+                        c.board,
+                        self.finder.object_points,
+                        self.calibrate_cfg.board,
+                    )
+                    if c.board is not None and len(c.board) >= self._min_corners
+                    else None
+                    for c in look.cameras
+                ],
+            )
+        left = self._left
+        if both and all(None not in aims for _, aims in readings.values()):
+            left = min(readings, key=lambda k: sum(abs(a.left_mm) for a in readings[k][1]))
+            look.left = left
+        look.rig, aims = readings[left]
+        for camera, aim in zip(look.cameras, aims, strict=True):
+            camera.aim = aim
+
+    @property
+    def zone_mm(self) -> float:
+        """How far from the rest point the unit accepts a ball."""
+        value = (self.service.pi_stats or {}).get("placement_mm")
+        usable = isinstance(value, (int, float)) and math.isfinite(value) and value > 0
+        return float(value) if usable else self.cfg.placement.zone_mm
+
+    def _make_plan(self, rig: StereoRig) -> None:
+        zone = self.zone_mm
+        held = self._plan
+        if held is None or held[0] is not rig or held[1] != zone:
+            self._plan = rig, zone, placement.plan(rig, self.cfg.placement, zone)
+
+    def _current_plan(self) -> dict[str, Any] | None:
+        held = self._plan
+        return held[2] if held is not None and held[0] is self.service.rig else None
+
+    def _aim_state(self, aim: placement.Aim) -> dict[str, Any]:
+        cfg = self.cfg.placement
+        return {
+            "downrange_mm": round(aim.downrange_mm),
+            "left_mm": round(aim.left_mm),
+            "turn_deg": round(aim.turn_deg, 1),
+            "height_mm": round(aim.height_mm),
+            "place_ok": math.hypot(aim.downrange_mm, aim.left_mm) <= cfg.aim_ok_mm,
+            "turn_ok": abs(aim.turn_deg) <= cfg.aim_ok_deg,
+            "height_ok": abs(aim.height_mm - cfg.height_mm) <= cfg.height_ok_mm,
+        }
 
     def _tilt(self, board: BoardView, size: tuple[int, int]) -> tuple[float | None, int | None]:
         """How far the board leans away from facing the camera, and which way."""
@@ -328,6 +509,8 @@ class SetupTool:
         """In the event loop: a still has been examined."""
         previous = self.look
         self.look = look
+        if look.left is not None:
+            self._left = look.left
         self._stills_seen += 1
         self._forget_jpegs()
         if look.step != self.step or any(c.image is None for c in look.cameras):
@@ -606,6 +789,24 @@ class SetupTool:
             self._reset_check()
         if self.active:
             self._tell_pi()
+
+    async def _do_focus(self, args: dict) -> None:
+        """Measure sharpness round a point of one camera's picture, or, with no point, at
+        the ball's spot again in both."""
+        if "camera" not in args:
+            self._focus = [None, None]
+            return
+        camera, x, y = args.get("camera"), args.get("x"), args.get("y")
+        numbers = all(type(v) in (int, float) and math.isfinite(v) for v in (x, y))
+        if type(camera) is not int or camera not in (0, 1) or not numbers:
+            raise SetupRefused("that is not a point in a picture")
+        self._focus[camera] = (float(x), float(y))
+
+    async def _do_guides(self, args: dict) -> None:
+        self.guides = bool(args.get("on"))
+
+    async def _do_swap_guides(self, args: dict) -> None:
+        self._left = 1 - self._left
 
     async def _do_auto(self, args: dict) -> None:
         self.auto = bool(args.get("on"))
@@ -963,19 +1164,28 @@ class SetupTool:
     def _draw(self, canvas: np.ndarray, look: Look, camera: int, place, factor: float) -> None:
         shot = look.cameras[camera]
         height, width = shot.image.shape
-        rig = self.service.rig
+        rig = look.rig
         cam = None
-        if rig is not None:
+        if rig is not None and (not look.design or look.step == "live"):
             cam = next((c for c in rig.cameras if c.serial == shot.serial), None)
         if cam is not None:
+            line_colour = _WAIT if look.design else _LINE
             # The capture strip, the target line on the mat, and where the ball rests.
             x, y, w, h = cam.strip_rect
             corners = place([[x, y], [x + w - 1, y], [x + w - 1, y + h - 1], [x, y + h - 1]])
             cv2.polylines(canvas, [corners], True, _DIM, 1, cv2.LINE_AA)
             along = np.column_stack([np.linspace(-400, 900, 27), np.zeros(27), np.zeros(27)])
-            cv2.polylines(canvas, [place(cam.project(along))], False, _LINE, 1, cv2.LINE_AA)
+            cv2.polylines(canvas, [place(cam.project(along))], False, line_colour, 1, cv2.LINE_AA)
             rest = place(cam.project(np.array([[0.0, 0.0, 0.0]])))[0]
-            cv2.drawMarker(canvas, tuple(int(v) for v in rest), _LINE, cv2.MARKER_CROSS, 22, 1)
+            cv2.drawMarker(
+                canvas, tuple(int(v) for v in rest), line_colour, cv2.MARKER_CROSS, 22, 1
+            )
+            if look.step in ("live", "check"):
+                self._draw_placement(canvas, cam, look.design, place, factor)
+        if look.step == "live" and shot.focus is not None:
+            x, y, w, h = shot.focus
+            a, b = place([[x, y], [x + w - 1, y + h - 1]])
+            cv2.rectangle(canvas, tuple(map(int, a)), tuple(map(int, b)), _FOCUS, 1)
         if look.step == "views" and self.session is not None:
             # Parts of the picture where the board has not been seen yet.
             try:
@@ -1010,6 +1220,32 @@ class SetupTool:
                     2,
                     cv2.LINE_AA,
                 )
+
+    def _draw_placement(self, canvas, cam, design: bool, place, factor: float) -> None:
+        """The ready zone and, with a calibration, what both strips see and the best spot."""
+        zone = placement.zone_rect(cam, self.zone_mm)
+        if zone is not None:
+            a, b = place([zone[:2], zone[2:]])
+            colour = _WAIT if design else _GOOD
+            cv2.rectangle(canvas, tuple(map(int, a)), tuple(map(int, b)), colour, 1)
+        plan = None if design else self._current_plan()
+        if plan is None:
+            return
+        area = np.array(plan["overlap"])
+        if len(area):
+            # Along each edge in steps: the lens bends straight lines a little.
+            t = np.linspace(0, 1, 12, endpoint=False)[:, None]
+            edges = np.vstack(
+                [a + t * (b - a) for a, b in zip(area, np.roll(area, -1, 0), strict=True)]
+            )
+            outline = cam.project(np.column_stack([edges, np.zeros(len(edges))]))
+            cv2.polylines(canvas, [place(outline)], True, _AREA, 1, cv2.LINE_AA)
+        best = plan["best"]
+        if best is not None and not plan["keep"]:
+            ball = np.array([[best["x_mm"], best["y_mm"], ballcheck.BALL_RADIUS_MM]])
+            u, v = place(cam.project(ball))[0]
+            radius = cam.K[0, 0] * ballcheck.BALL_RADIUS_MM / cam.to_camera(ball)[0, 2]
+            cv2.circle(canvas, (int(u), int(v)), round(radius * factor), _GOOD, 2, cv2.LINE_AA)
 
     # ------------------------------------------------------------------ what the page shows
 
@@ -1073,6 +1309,10 @@ class SetupTool:
                 if shot.image is not None:
                     entry["size"] = [shot.image.shape[1], shot.image.shape[0]]
                 entry.update(shot.stats)
+                if shot.focus is not None:
+                    entry["focus"] = list(shot.focus)
+                if shot.aim is not None:
+                    entry["aim"] = self._aim_state(shot.aim)
                 if shot.board is not None:
                     entry["corners"] = len(shot.board)
                     entry["markers"] = shot.board.markers
@@ -1130,6 +1370,12 @@ class SetupTool:
             "job": self.job,
             "result": self.result,
             "check": {k: v for k, v in self.check.items() if k != "positions"},
+            "design": look is not None and look.design,
+            "design_height_mm": self.cfg.placement.height_mm,
+            "guides": self.guides,
+            "left": self._left,
+            "focus_picked": any(point is not None for point in self._focus),
+            "placement": self._current_plan(),
             "message": self.message,
             "error": self.error,
         }

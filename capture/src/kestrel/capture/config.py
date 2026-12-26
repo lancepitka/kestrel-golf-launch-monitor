@@ -30,7 +30,7 @@ class HardwareConfig(Section):
     calibration_file: str = "config/calibration.json"
     # Serial port of the control board: /dev/ttyAMA0 on the Pi (the UART on its 40-pin
     # header), or the COM port of a Nucleo's ST-LINK. Any pyserial URL works, such as
-    # socket://127.0.0.1:5380.
+    # socket://127.0.0.1:5380. "none": there is no control board yet ([no_board] below).
     controller_port: str = ""
     controller_baud: int = 921600  # the UART link (project notes 10.5)
     controller_timeout_s: float = 0.5
@@ -64,6 +64,18 @@ class CameraConfig(Section):
     # DeviceLinkThroughputLimit in bytes per second. 0: no limit. (The camera's own is
     # 300 MB/s, too low for 488 fps.) Set one only if both cameras drop frames on the Pi.
     throughput_limit_bps: int = 0
+
+
+class NoBoardConfig(Section):
+    """The cameras with no control board (hardware.controller_port = "none"): no triggers
+    and no strobe, so they run by themselves on the light in the room. For focusing and
+    aiming on the Setup page. No shots are taken."""
+
+    rate_fps: float = 20.0
+    # 0: the camera adjusts it by itself, up to the longest that this rate allows.
+    exposure_us: float = 0.0
+    # Below 0: the camera adjusts it by itself.
+    gain_db: float = -1.0
 
 
 class GrabConfig(Section):
@@ -209,6 +221,7 @@ class CaptureConfig(Section):
     link: LinkConfig = msgspec.field(default_factory=LinkConfig)
     hardware: HardwareConfig = msgspec.field(default_factory=HardwareConfig)
     camera: CameraConfig = msgspec.field(default_factory=CameraConfig)
+    no_board: NoBoardConfig = msgspec.field(default_factory=NoBoardConfig)
     grab: GrabConfig = msgspec.field(default_factory=GrabConfig)
     timing: TimingConfig = msgspec.field(default_factory=TimingConfig)
     ready: ReadyConfig = msgspec.field(default_factory=ReadyConfig)

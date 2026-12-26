@@ -109,7 +109,10 @@ class CaptureDaemon:
         self.rings: tuple[FrameRing, ...] = ()
         self.monitor: BallMonitor | None = None
         self._built_for: calibfile.Calibration | None = None  # what the monitor was built for
-        if calibration is not None:
+        if calibration is not None and hardware.setup_only:
+            # Kept for the PC to compare with its own. Nothing is watched for.
+            self.calibration, self.calibration_id = calibration, calibration.calibration_id
+        elif calibration is not None:
             self._adopt(calibration)
 
         # Setup mode.
@@ -215,6 +218,8 @@ class CaptureDaemon:
     def state(self) -> str:
         if self._setup:
             return messages.STATE_SETUP
+        if self.hardware.setup_only:
+            return messages.STATE_NO_BOARD
         return messages.STATE_CAPTURE if self.monitor is not None else messages.STATE_UNCALIBRATED
 
     # ------------------------------------------------------------------ counters
@@ -257,12 +262,15 @@ class CaptureDaemon:
             "false_alarms": s["false_alarms"],
             "board_packet_errors": s["controller_packet_errors"],
             "firmware": self._firmware,
+            "placement_mm": self.cfg.ready.placement_mm,  # the page draws the ready zone
         }
         fixed = getattr(self.hardware, "fixed_strips", None)
         if fixed:  # cameras that can deliver only these strips: a solve must keep them
             out["fixed_strips"] = dict(fixed)
         board = self._board_status
-        if board is not None:
+        if self.hardware.setup_only:
+            out["no_board"] = True
+        elif board is not None:
             out["board"] = {
                 "state": board.state.name.lower(),
                 "vin_v": round(board.vin_mv / 1000, 2),
@@ -468,6 +476,9 @@ class CaptureDaemon:
     def _end_setup(self) -> None:
         self._stop_triggers()
         self._setup = False
+        if self.hardware.setup_only:
+            log.info("setup mode left: with no control board there is nothing to watch with")
+            return
         if self.calibration is None:
             log.warning("setup mode left with no calibration installed: nothing to watch with")
             return
@@ -514,7 +525,7 @@ class CaptureDaemon:
             calibration.calibration_id,
             f"; the one before it is kept as {kept}" if kept else "",
         )
-        if self._setup:
+        if self._setup or self.hardware.setup_only:
             self.calibration = calibration  # used when setup mode is left
             self.calibration_id = calibration.calibration_id
         else:
@@ -829,14 +840,15 @@ class CaptureDaemon:
             status = await asyncio.to_thread(self.controller.status)
             self._firmware = f"{pong.fw_major}.{pong.fw_minor}.{pong.fw_patch}"
             self._board_status = status
-            log.info(
-                "control board: firmware %d.%d.%d, %.1f V in, %.2f V rail",
-                pong.fw_major,
-                pong.fw_minor,
-                pong.fw_patch,
-                status.vin_mv / 1000,
-                status.v5_mv / 1000,
-            )
+            if not self.hardware.setup_only:
+                log.info(
+                    "control board: firmware %d.%d.%d, %.1f V in, %.2f V rail",
+                    pong.fw_major,
+                    pong.fw_minor,
+                    pong.fw_patch,
+                    status.vin_mv / 1000,
+                    status.v5_mv / 1000,
+                )
             if status.fault_flags:
                 # Starting the daemon is a deliberate act, so begin with a clean slate.
                 log.warning("clearing faults left on the control board: 0x%02X", status.fault_flags)
@@ -855,7 +867,9 @@ class CaptureDaemon:
                 asyncio.create_task(self._dispatch(), name="dispatch"),
                 asyncio.create_task(self._send_stills(), name="stills"),
             ]
-            if self.monitor is None:
+            if self.hardware.setup_only:
+                log.warning("no control board: the Setup page works, and no shots will be taken")
+            elif self.monitor is None:
                 log.warning(
                     "no calibration: no shots will be taken until the Setup page on the PC "
                     "has made one and installed it"
@@ -878,11 +892,12 @@ class CaptureDaemon:
             self.lights.set(OFF)
             with contextlib.suppress(ControllerError):
                 await asyncio.to_thread(self.controller.stop_triggers)
+            # The threads first: a camera stopped while one is reading it fails that read.
+            for thread in self._threads:
+                await asyncio.to_thread(thread.join, 2.0)
             for camera in self.hardware.cameras:
                 with contextlib.suppress(Exception):
                     camera.stop()
-            for thread in self._threads:
-                await asyncio.to_thread(thread.join, 2.0)
             if self._clip is not None:
                 self._clip.cancel()
             for pending in (self._recording, self._clip):

@@ -13,6 +13,7 @@ Imaging's customer downloads page (tools/pi-setup/README.md says how on a Pi 5).
 import contextlib
 import logging
 import sys
+import threading
 import time
 import types
 from dataclasses import dataclass
@@ -20,11 +21,14 @@ from typing import Any
 
 from kestrel.protocol import calibfile
 
-from ..config import CameraConfig, CaptureConfig
+from ..config import CameraConfig, CaptureConfig, NoBoardConfig
 from ..controller import SerialLink
 from ..interfaces import CameraFrame, Hardware
+from .stand_in import StandInBoard
 
 log = logging.getLogger(__name__)
+
+NO_BOARD = "none"  # hardware.controller_port when there is no control board
 
 
 class CameraError(RuntimeError):
@@ -71,7 +75,15 @@ def load_gxipy() -> Any:
     except ImportError as exc:
         raise CameraError(
             "the Daheng camera backend needs the gxipy package, which comes with the Galaxy "
-            f"SDK from VA Imaging's customer downloads page ({exc})"
+            f"SDK from VA Imaging's customer downloads page ({exc}). On a Pi, "
+            "packaging/pi/install-camera-sdk.sh installs it"
+        ) from exc
+    except NameError as exc:
+        # gxipy prints "Cannot find libgxiapi.so", carries on, and trips over it later.
+        raise CameraError(
+            "gxipy is installed but the Galaxy SDK's library does not load. On a Raspberry "
+            "Pi 5 one of its files must be mended first: packaging/pi/install-camera-sdk.sh "
+            f"does that ({exc})"
         ) from exc
     return gxipy
 
@@ -223,6 +235,23 @@ class GalaxyCamera:
             self.features.set(name, value)
         self.height, self.offset_y = height, offset_y
 
+    def run_free(self, cfg: NoBoardConfig) -> None:
+        """Take pictures without triggers, on the light there is. Stopped only."""
+        longest_us = 0.9e6 / cfg.rate_fps
+        self.features.set("TriggerMode", "Off")
+        self.features.set("AcquisitionFrameRateMode", "On")
+        self.features.set("AcquisitionFrameRate", float(cfg.rate_fps))
+        if cfg.exposure_us > 0:
+            self.features.set("ExposureTime", float(min(cfg.exposure_us, longest_us)))
+        else:
+            self.features.set("ExposureTime", float(longest_us))
+            self.features.set("AutoExposureTimeMax", float(longest_us), required=False)
+            self.features.set("ExposureAuto", "Continuous", required=False)
+        if cfg.gain_db >= 0:
+            self.features.set("Gain", float(cfg.gain_db))
+        else:
+            self.features.set("GainAuto", "Continuous", required=False)
+
     def start(self) -> None:
         self._device.stream_on()
         self._streaming = True
@@ -331,14 +360,70 @@ def open_cameras(
     return cameras[0], cameras[1]
 
 
+class _FreeRun:
+    """The trigger train of a unit without a board: no more than whether it is on."""
+
+    def __init__(self) -> None:
+        self._on = threading.Event()
+        self._run = 0
+
+    def start(self) -> None:
+        self._run += 1
+        self._on.set()
+
+    def stop(self) -> None:
+        self._on.clear()
+
+    def state(self) -> tuple[int, int]:
+        return self._run, int(self._on.is_set())
+
+
+class _FreeCamera:
+    """A camera that runs by itself. Its frames count only while the train is on."""
+
+    def __init__(self, camera: GalaxyCamera, train: _FreeRun) -> None:
+        self._camera = camera
+        self._train = train
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._camera, name)
+
+    def read(self, timeout_s: float) -> CameraFrame | None:
+        frame = self._camera.read(timeout_s)
+        return frame if self._train.state()[1] else None
+
+
+def _open_without_board(cfg: CaptureConfig, specs: list[CameraSpec], full_frame: bool) -> Hardware:
+    if not cfg.no_board.rate_fps > 0:
+        raise CameraError("no_board.rate_fps must be above zero")
+    cameras = open_cameras(cfg, specs, full_frame=full_frame)
+    try:
+        for camera in cameras:
+            camera.run_free(cfg.no_board)
+    except Exception:
+        for camera in cameras:
+            camera.close()
+        raise
+    train = _FreeRun()
+    return Hardware(
+        cameras=(_FreeCamera(cameras[0], train), _FreeCamera(cameras[1], train)),
+        controller=StandInBoard(train),
+        description=f"Daheng cameras {cameras[0].serial} and {cameras[1].serial}, "
+        "NO CONTROL BOARD: setup mode only, no shots",
+        setup_only=True,
+    )
+
+
 def open_hardware(
     cfg: CaptureConfig, specs: list[CameraSpec], *, full_frame: bool = False
 ) -> Hardware:
     if not cfg.hardware.controller_port:
         raise CameraError(
             "hardware.controller_port is not set: the control board's serial port, "
-            "for example /dev/ttyAMA0 on the Pi"
+            'for example /dev/ttyAMA0 on the Pi, or "none" if there is no board yet'
         )
+    if cfg.hardware.controller_port == NO_BOARD:
+        return _open_without_board(cfg, specs, full_frame)
     cameras = open_cameras(cfg, specs, full_frame=full_frame)
     try:
         link = SerialLink(cfg.hardware.controller_port, baudrate=cfg.hardware.controller_baud)
