@@ -57,7 +57,11 @@ def open_hardware(
             if calibration is None:  # a new unit: whichever two cameras are connected
                 specs = galaxy.specs_without_calibration(cfg)
                 return galaxy.open_hardware(cfg, specs, full_frame=True)
-            return galaxy.open_hardware(cfg, galaxy.specs_from_calibration(calibration))
+            return galaxy.open_hardware(
+                cfg,
+                galaxy.specs_from_calibration(calibration),
+                full_frame=cfg.hardware.controller_port == galaxy.NO_BOARD,
+            )
         except galaxy.CameraError as exc:
             raise SystemExit(f"kestrel-capture: {exc}") from exc
     raise SystemExit(f"kestrel-capture: unknown hardware backend '{backend}'")
@@ -109,6 +113,11 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--record", action="store_true", help="keep the raw frames around each shot"
     )
+    parser.add_argument(
+        "--no-board",
+        action="store_true",
+        help="real cameras without a control board: for focusing and aiming, no shots",
+    )
     parser.add_argument("--calibration", help="the unit's calibration file")
     parser.add_argument("--listen", help='address the PC connects to: "0.0.0.0" for every network')
     parser.add_argument("--port", type=int, help="port the PC connects to (0: any free one)")
@@ -137,6 +146,8 @@ def main(argv: list[str] | None = None) -> None:
         raise SystemExit(f"kestrel-capture: {exc}") from exc
     if args.backend:
         cfg.hardware.backend = args.backend
+    if args.no_board:
+        cfg.hardware.backend, cfg.hardware.controller_port = "galaxy", "none"
     if args.recording:
         cfg.hardware.backend = "replay"
     if args.record:
