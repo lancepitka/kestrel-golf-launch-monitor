@@ -7,6 +7,7 @@ import logging
 import os
 import sys
 import time
+from pathlib import Path
 
 from kestrel.protocol import calibfile
 from kestrel.protocol.bundle import ShotBundle
@@ -26,42 +27,60 @@ def _logging(verbose: bool) -> None:
     )
 
 
+def _unit_environment(path: str = ".env") -> dict[str, str]:
+    """The KESTREL_* settings from a .env file in the current folder and the environment.
+
+    A real unit's key can stay in .env, which git ignores. A variable that is set in the
+    environment wins over the file. An empty value counts as not set.
+    """
+    found = {}
+    if Path(path).is_file():
+        # utf-8-sig: Notepad may put a byte order mark in front of the first name.
+        for line in Path(path).read_text(encoding="utf-8-sig").splitlines():
+            name, equals, value = line.strip().partition("=")
+            if equals and not name.startswith("#"):
+                found[name.strip()] = value.strip().strip("\"'")
+    found.update({name: value for name, value in os.environ.items() if value})
+    return {name: v for name, v in found.items() if name.startswith("KESTREL_") and v}
+
+
 def service_main(argv: list[str] | None = None) -> None:
     """kestrel-service: receive shots from the Pi, measure them, send them to the simulator."""
     parser = argparse.ArgumentParser(prog="kestrel-service", description=service_main.__doc__)
     parser.add_argument("--config", help="analysis config file (default config/analysis.toml)")
-    # The environment comes between the command line and the config file, so that a real
-    # unit's key can stay in a .env file, out of git: uv run --env-file .env kestrel-service
     parser.add_argument(
         "--calibration",
-        default=os.environ.get("KESTREL_CALIBRATION") or None,
         help="calibration file (default $KESTREL_CALIBRATION, then the config)",
     )
     parser.add_argument(
         "--unit",
         metavar="HOST[:PORT]",
-        default=os.environ.get("KESTREL_UNIT") or None,
         help="the capture unit to connect to (default $KESTREL_UNIT, then the config)",
     )
     parser.add_argument(
         "--key",
-        default=os.environ.get("KESTREL_UNIT_KEY") or None,
         help="the capture unit's pairing key (default $KESTREL_UNIT_KEY, then the config)",
+    )
+    parser.add_argument(
+        "--no-env",
+        action="store_true",
+        help="ignore .env and the KESTREL_* variables: for the simulated rig on this PC",
     )
     parser.add_argument("-v", "--verbose", action="store_true", help="debug logging")
     args = parser.parse_args(argv)
     _logging(args.verbose)
 
     cfg = analysis_config.load(args.config)
-    if args.unit:
-        host, _, port = args.unit.rpartition(":") if args.unit.count(":") == 1 else ("", "", "")
+    env = {} if args.no_env else _unit_environment()
+    unit = args.unit or env.get("KESTREL_UNIT")
+    if unit:
+        host, _, port = unit.rpartition(":") if unit.count(":") == 1 else ("", "", "")
         if host and port.isdigit():
             cfg.unit.host, cfg.unit.port = host, int(port)
         else:
-            cfg.unit.host = args.unit
-    if args.key is not None:
-        cfg.unit.key = args.key
-    path = args.calibration or cfg.service.calibration_file
+            cfg.unit.host = unit
+    cfg.unit.key = args.key if args.key is not None else env.get("KESTREL_UNIT_KEY", cfg.unit.key)
+    path = args.calibration or env.get("KESTREL_CALIBRATION") or cfg.service.calibration_file
     rig = calibration = None
     try:
         rig = load_rig(path)

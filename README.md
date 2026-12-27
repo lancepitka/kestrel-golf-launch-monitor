@@ -143,6 +143,8 @@ uv run kestrel-capture --shots 1 --record    # also keep the raw camera frames o
 uv run kestrel-capture --recording captures/raw/<shot id>   # play a recording back through the daemon
 ```
 
+If you have a `.env` file for a real unit ([`analysis/`](analysis/README.md)), start the service with `kestrel-service --no-env` here, or it connects to that unit instead.
+
 With both running, `http://127.0.0.1:5379/setup` is the Setup page: a live view from both cameras, guided calibration with the board, a ball check and a health panel. Start `kestrel-service` and `kestrel-capture --session empty` with no calibration file to calibrate the simulated unit from scratch there.
 
 The folder READMEs have the details: [`capture/`](capture/README.md), [`analysis/`](analysis/README.md), [`calibration/`](calibration/README.md), [`sim/`](sim/README.md), [`tools/`](tools/README.md).

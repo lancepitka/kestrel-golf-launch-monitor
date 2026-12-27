@@ -30,7 +30,7 @@ uv run kestrel-analyse shot.kshot --send  # ...and send the result to OpenGolfSi
 uv run --group package kestrel-app --data captures/appdata   # the installed app, from a source tree
 ```
 
-To connect to a real unit without typing its key each time, copy `.env.example` to `.env` (git ignores it), fill it in, and run `uv run --env-file .env kestrel-service`. Options on the command line win over `.env`, which wins over `config/analysis.toml`. Without `--env-file` the file is not read, so plain `kestrel-service` still connects to the simulated rig.
+To connect to a real unit without typing its key each time, copy `.env.example` to `.env` in the repo root (git ignores it) and fill it in. `kestrel-service` reads it from the folder it is started in. Options on the command line win over `KESTREL_*` environment variables, which win over `.env`, which wins over `config/analysis.toml`. With a `.env` in place, use `kestrel-service --no-env` for the simulated rig.
 
 `kestrel-app` (`app.py`) is what the Windows installer installs: the same service with an icon by the clock, keeping its settings, calibration, captures and log in `%LOCALAPPDATA%\kestrel` and not beside the program. See [`packaging/`](../packaging/README.md).
 

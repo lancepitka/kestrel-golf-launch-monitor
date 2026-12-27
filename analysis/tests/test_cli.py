@@ -1,4 +1,4 @@
-"""kestrel-service's settings: command line, then environment, then the config file."""
+"""kestrel-service's settings: command line, environment, .env, then the config file."""
 
 import pytest
 
@@ -12,6 +12,7 @@ def start(monkeypatch, tmp_path):
     """Run service_main without a service; return what it would have started with."""
     for name in NAMES:
         monkeypatch.delenv(name, raising=False)
+    monkeypatch.chdir(tmp_path)  # away from the developer's own .env
     config = tmp_path / "analysis.toml"
     config.write_text(
         '[unit]\nhost = "from-config"\nkey = "config-key"\n'
@@ -54,3 +55,21 @@ def test_environment_wins_over_config_and_options_over_both(start, monkeypatch):
     }
     seen = start("--unit", "typed", "--key", "typed-key", "--calibration", "typed-missing.json")
     assert (seen["host"], seen["key"], seen["path"]) == ("typed", "typed-key", "typed-missing.json")
+
+
+def test_env_file_is_found_and_can_be_ignored(start, monkeypatch, tmp_path):
+    (tmp_path / ".env").write_text(
+        "\ufeffKESTREL_UNIT=from-file\n# KESTREL_UNIT=comment\n\n"
+        'KESTREL_UNIT_KEY = "file-key"\nKESTREL_CALIBRATION=\n',
+        encoding="utf-8",
+    )
+    seen = start()
+    assert (seen["host"], seen["key"]) == ("from-file", "file-key")
+    assert seen["path"] == "config-missing.json"  # empty in the file: not set
+
+    monkeypatch.setenv("KESTREL_UNIT", "from-env")
+    seen = start()
+    assert (seen["host"], seen["key"]) == ("from-env", "file-key")
+
+    seen = start("--no-env")
+    assert (seen["host"], seen["key"]) == ("from-config", "config-key")
