@@ -30,6 +30,8 @@ uv run kestrel-analyse shot.kshot --send  # ...and send the result to OpenGolfSi
 uv run --group package kestrel-app --data captures/appdata   # the installed app, from a source tree
 ```
 
+To connect to a real unit without typing its key each time, copy `.env.example` to `.env` in the repo root (git ignores it) and fill it in. `kestrel-service` reads it from the folder it is started in. Options on the command line win over `KESTREL_*` environment variables, which win over `.env`, which wins over `config/analysis.toml`. With a `.env` in place, use `kestrel-service --no-env` for the simulated rig.
+
 `kestrel-app` (`app.py`) is what the Windows installer installs: the same service with an icon by the clock, keeping its settings, calibration, captures and log in `%LOCALAPPDATA%\kestrel` and not beside the program. See [`packaging/`](../packaging/README.md).
 
 Both use the unit's calibration file, by default `config/calibration.json` (`--calibration` overrides). For the simulated rig, write one with `uv run kestrel-sim calibration --out config/calibration.json`. `kestrel-service` also starts without one: no shot can be measured until the Setup page has made a calibration and installed it, or a file has been put in place. A service with no calibration looks for the file again when a capture unit connects and when a shot arrives, so that needs no restart. A calibration that is in use is replaced only through the Setup page.
