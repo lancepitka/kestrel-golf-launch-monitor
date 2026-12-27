@@ -4,6 +4,7 @@ import argparse
 import asyncio
 import contextlib
 import logging
+import os
 import sys
 import time
 
@@ -29,13 +30,24 @@ def service_main(argv: list[str] | None = None) -> None:
     """kestrel-service: receive shots from the Pi, measure them, send them to the simulator."""
     parser = argparse.ArgumentParser(prog="kestrel-service", description=service_main.__doc__)
     parser.add_argument("--config", help="analysis config file (default config/analysis.toml)")
-    parser.add_argument("--calibration", help="calibration file (default from the config)")
+    # The environment comes between the command line and the config file, so that a real
+    # unit's key can stay in a .env file, out of git: uv run --env-file .env kestrel-service
+    parser.add_argument(
+        "--calibration",
+        default=os.environ.get("KESTREL_CALIBRATION") or None,
+        help="calibration file (default $KESTREL_CALIBRATION, then the config)",
+    )
     parser.add_argument(
         "--unit",
         metavar="HOST[:PORT]",
-        help="the capture unit to connect to (default from the config)",
+        default=os.environ.get("KESTREL_UNIT") or None,
+        help="the capture unit to connect to (default $KESTREL_UNIT, then the config)",
     )
-    parser.add_argument("--key", help="the capture unit's pairing key (default from the config)")
+    parser.add_argument(
+        "--key",
+        default=os.environ.get("KESTREL_UNIT_KEY") or None,
+        help="the capture unit's pairing key (default $KESTREL_UNIT_KEY, then the config)",
+    )
     parser.add_argument("-v", "--verbose", action="store_true", help="debug logging")
     args = parser.parse_args(argv)
     _logging(args.verbose)
