@@ -1,6 +1,6 @@
 # kestrel — DIY overhead golf launch monitor: project notes
 
-Last updated: 2026-12-26.
+Last updated: 2026-12-28.
 Purpose of this file: a single, current summary of the design so a person or an AI agent can pick up the work. It states what is **decided**, what is **open**, and what still needs **verifying**. Where this file and an older note disagree, this file wins.
 
 Companion sources (claude.ai project "Golf Sim Launch Monitor"):
@@ -47,14 +47,18 @@ Ceiling unit ("kestrel")                                  Floor
 - Cameras **300 mm apart** across the target line, parallel (strip offset about ±258 rows per camera). Height precision about 0.5 mm per 0.1 px of disparity.
 - Lens about 2.7 m above the ball (adjust lens choice for the real ceiling).
 - Camera line **450 mm downrange** of the ball spot; unit pitched **6°** (downrange edge up) so the cameras look back toward the golfer. View on the mat about −265 to +583 mm relative to the ball, centred about +166 mm.
-- **Camera bar:** 6061-T6 flat bar 3 x 3/8 in, 400 mm long. Holes per "Camera Bar V3.pdf" (A camera spigots Ø28.6 at Y ±150; B camera brackets; C PCB standoffs at X −15/+30, Y ±90; D laser clamp; F Ø12 cable hole at centre; G M8 slots; H Pi M2.5 holes; E M4 tapped edge holes for the enclosure; V alignment notches).
-- **Camera brackets:** unequal angle 40 x 25 x 3, into the camera's side M3 holes about 26 mm up. **Verify** hole positions on the MER2 STEP model before drilling.
+- **Mounting parts as modelled (2026-12-28, `mechanical/`; not yet made):** these replace the camera bar and the angle brackets in the next two items.
+  - *Camera plate:* 420 x 100 x 9.5 mm, one per unit. Two 37 x 34.5 mm camera openings 300 mm apart, Pi holes (58 x 49), a Ø30 cable hole, and 4 x Ø7 holes on a 77.8 mm square (110 mm bolt circle) for the ceiling mount.
+  - *Camera bracket:* 40 x 40 x 30 mm, bent from 2 mm sheet, one per camera.
+  - *LED mount:* bent from 2 mm sheet, 10 mm wide, two per unit, 140 mm apart. They carry the three LED boards: the middle one square to the plate, the outer two tilted 7° outward along the target line.
+- **Camera bar (superseded by the camera plate):** 6061-T6 flat bar 3 x 3/8 in, 400 mm long. Holes per "Camera Bar V3.pdf" (A camera spigots Ø28.6 at Y ±150; B camera brackets; C PCB standoffs at X −15/+30, Y ±90; D laser clamp; F Ø12 cable hole at centre; G M8 slots; H Pi M2.5 holes; E M4 tapped edge holes for the enclosure; V alignment notches).
+- **Camera brackets (superseded by the bent bracket):** unequal angle 40 x 25 x 3, into the camera's side M3 holes about 26 mm up. **Verify** hole positions on the MER2 STEP model before drilling.
 - **Mount:** PrimeCables MT-803-BK projector ceiling mount ($36.95; yaw 360°, tilt and swivel ±25°, 15 kg). Mount plate 6 x 1/4 in 6061, 180 mm long, on 4 x 60 mm M8 spacers with M8 x 80 bolts. Tilt hinge across the target line, shortest drop, blue threadlocker on every joint, steel safety cable to a joist. Check driver follow-through clearance.
 - **Laser:** green 520 nm cross-line, Class 2, under the bar at X −30, about 9° from vertical (3° more than the bar) so the cross lands on the ball spot.
 
 ## 5. Strobe and lighting (decided)
 - **LEDs:** 42 x ams OSRAM SFH 4554 (JLCPCB C2900380; 860 nm peak, 850 nm centroid, 5 mm, ±10°), 6 strings of 7, through-hole, on three LED boards of two strings each (`PCB/LEDStrips`, 2026-12-22; until then 35 LEDs, 5 strings, clustered at the centre of the control PCB). Changed 2026-12-24 from the Vishay TSHG6200, which JLCPCB had almost none of; the footprint, polarity and resistors stay the same. Its intensity runs from 280 to 1120 mW/sr at 100 mA (550 typical), and each pack is one brightness group, so order all 42 together. Not the SFH 4550, whose beam is much narrower.
-- **Aiming plate (designed for the earlier single board of 5 strings; how the three LED boards are placed and aimed is open, 15):** 3D-printed PETG, about 8 mm thick, 5 mm below the PCB; angled holes set the aim relative to the PCB. Strings 1–2 straight down (0°), strings 3–4 bent 7° downrange, string 5 bent 7–8° uprange. The 6° mount tilt is already accounted for. LED legs aligned across the target line. Decided 2026-12-09: **PCB stays 200 x 56 mm**; spreading LEDs across the line would not widen coverage. If the ends of the view are dim on the first camera test, reprint the plate with the end groups at 9–10°.
+- **Aiming plate (designed for the earlier single board of 5 strings; the three LED boards are now held and aimed by the LED mounts, section 4):** 3D-printed PETG, about 8 mm thick, 5 mm below the PCB; angled holes set the aim relative to the PCB. Strings 1–2 straight down (0°), strings 3–4 bent 7° downrange, string 5 bent 7–8° uprange. The 6° mount tilt is already accounted for. LED legs aligned across the target line. Decided 2026-12-09: **PCB stays 200 x 56 mm**; spreading LEDs across the line would not widen coverage. If the ends of the view are dim on the first camera test, reprint the plate with the end groups at 9–10°.
 - **IR window:** 3 mm IR-pass acrylic, colour 3143 (passes above about 750 nm), 54 x 74 mm, glued inside the bottom panel. Lenses look through open holes, not the window.
 - **Double flash:** two 20 µs flashes per frame, 1.2 ms apart, inside a 1.3 ms exposure. Gaps alternate 1.2 / 0.85 ms (effective sampling about 1 ms, unambiguous spin). About 2% LED duty. TIM1 sets the frame period and triggers; TIM8 one-pulse mode with RCR = 1 makes the two flashes. Slow shots (chips, putts) can fall back to one flash per frame.
 - **Current:** about 0.56 A per string, about 3.4 A total with 6 strings (estimated 2026-12-24 from the SFH 4554's typical forward-voltage curve with 8.2 Ω; not measured). The earlier 0.85–0.9 A and 5.3 A were too high for the TSHG6200 too: its datasheet curve gives about 0.68 A and 4.1 A. The SFH 4554 is rated for 1 A pulses, and its pulse graph allows that at 20 µs, 2% duty. Its light output flattens above about 0.4 A, so lower resistors would gain little. Brightness is set by pulse width.
@@ -484,7 +488,8 @@ Status 2026-12-12: built and tested in simulation: the repo skeleton, protocol s
 - [ ] **Board in the enclosure:** check that the 100.2 mm board (the 35.2 mm extension past the Pi's SD-card end) fits under the bar beside the Pi, and that the cables reach J1, J3–J10 on their edges (J9 and J10's wires leave over the Pi's USB ports).
 - [x] **Buck converter placement** (reworked 2026-12-23): the switch node was a 39 mm trace round U2; it is now a pour of about 6 mm between L1 and U2 (section 6).
 - [ ] **Before ordering the PCB (review of 2026-12-22):** ~~check L1's footprint and Y1's capacitors~~ (both fine, checked against the datasheets 2026-12-23, see `pcb-schematic-connections.md`); give J5 a part number; wire SWO (PB3 to J5 pin 8) if wanted.
-- [ ] **LED boards:** where the three boards go and how they are aimed (the aiming plate of section 5 was for one board of 5 strings), and the cable lengths to J6–J8.
+- [ ] **LED boards:** where they go and how they are aimed is modelled (2026-12-28, the LED mounts in section 4). Still open: check the 7° tilt on the first camera test, and the cable lengths to J6–J8.
+- [ ] **Before ordering the mounting parts (2026-12-28, `mechanical/`):** settle the material (the STEP files say steel for all three; section 4 had 6061 for the bar); check the plate's Ø7 ceiling-mount holes, which are too small for the M8 bolts of section 4, against the real mount; decide where the laser goes, as the plate has no hole for its clamp; and check that Enclosure V2, drawn for the 76 mm wide, 400 mm bar, still fits a 420 x 100 mm plate.
 - [ ] **Strobe protection (2026-12-22):** the firmware's timing limits end a flash, and COMP1's 7.5 A trip ends one that draws too much; there is no pulse limiter. The 1 kΩ between the shunt and PB1 is in (R46, 2026-12-22). Check on the bench: the trip level, whether the flash's leading edge trips it (then add TIM8 OC5 blanking), the self-test's 1 A trip, and a real flash's ADC reading against 211 counts (about 3.4 A, estimated for the SFH 4554), and whether the 7.5 A trip, now over twice the normal current, should come down. Keep the bench supply limited on the first runs (section 11).
 - [x] **Software for the laser and the LED strips, now on the Pi (built 2026-12-22):** the capture daemon drives them (`capture/src/kestrel/capture/lights.py`, `[lights]` in `config/capture.toml`): red while no ball is ready, green once one is; the laser on until a ball is ready, and in setup mode for laying the board on the cross. LASER is out of the controller protocol (version 2), the simulated board and the board client. Checked against a fake libgpiod and sysfs, and the strips and laser pins by hand on the Pi with `kestrel-mcu`; not yet run in the daemon on the Pi with strips connected.
 - [ ] What the strips show is a first guess: red = not ready, green = ready. A shot in flight, a fault and setup mode could have their own patterns (blinking, both colours) once the strips are on the unit.
@@ -544,7 +549,8 @@ Status 2026-12-12: built and tested in simulation: the repo skeleton, protocol s
 ## 16. File inventory (latest versions)
 | File | What it is |
 |---|---|
-| Camera Bar V3.pdf / .dxf / cut only.dxf | Bar drawing, 1:1 drilling template, edge holes, mount plate, mounting stack |
+| `mechanical/` (in the repo) | Camera plate, camera bracket and LED mount: STEP, Fusion files, flat patterns and renders (2026-12-28) |
+| Camera Bar V3.pdf / .dxf / cut only.dxf (superseded by the camera plate) | Bar drawing, 1:1 drilling template, edge holes, mount plate, mounting stack |
 | Mount Plate V1.dxf | Mount plate cut file |
 | Enclosure V2 drawing.pdf / panels.dxf | Slim acrylic enclosure, kestrel logo on ENGRAVE layer, jack hole in end A |
 | ChArUco Calibration Board 640x320.pdf + Print Shop Spec | Calibration board |

@@ -9,6 +9,12 @@
 
 kestrel is a ceiling-mounted stereo camera launch monitor for a home golf simulator, aimed at the high-end overhead units at a fraction of their price. It reports ball speed, launch angle, direction, spin rate and spin axis, plus club speed and path, and sends each shot to a golf simulator: OpenGolfSim first, GSPro later. It sits overhead, so it works for right- and left-handed golfers.
 
+<p align="center">
+  <a href="mechanical/"><img alt="Render of the kestrel unit from below: two cameras on a metal plate, with the Raspberry Pi, control board and infrared LED boards between them" src="mechanical/assembly.png" width="800"></a>
+  <br>
+  <em>The ceiling unit, seen from below. A design render: the unit has not been built yet.</em>
+</p>
+
 **Status:** design and early prototyping. The control PCB is in layout. The capture daemon and the analysis (ball speed, launch angles, spin, and club speed and path without stickers on the club) run end to end against a simulated rig, because no hardware has been built yet. Simulated shots have been sent through it into the real OpenGolfSim app, and a replay page shows each shot's numbers and a slow-motion clip of impact. The calibration tools, and a Setup page that walks through calibration with a live view from both cameras, are tested on rendered views of the board. The code for the real cameras (Daheng gxipy) and a GSPro output are written but have never met the real thing. Nothing has been checked on a real camera frame. Firmware has not started.
 
 ## Why kestrel
@@ -102,7 +108,7 @@ Ceiling unit ("kestrel")                                  Floor
 | [`tests/`](tests/) | End-to-end tests that span components |
 | [`packaging/`](packaging/) | Building a release: the Pi's bundle and setup script, the Windows app and its installer |
 | [`site/`](site/) | The project website: one static page, published to GitHub Pages |
-| [`mechanical/`](mechanical/) | Camera bar, mount plate, enclosure and calibration board drawings |
+| [`mechanical/`](mechanical/) | Camera plate, camera bracket and LED mount: STEP and Fusion files, flat patterns and renders |
 | [`assets/brand/`](assets/brand/) | Logo files |
 
 ## Software setup
