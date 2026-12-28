@@ -50,6 +50,8 @@ EXTRAS = {
     "launcher.py": "capture/src/kestrel/capture/launcher.py",
     "pi/kestrel-capture.service": "packaging/pi/kestrel-capture.service",
     "pi/provision.sh": "packaging/pi/provision.sh",
+    "pi/install-camera-sdk.sh": "packaging/pi/install-camera-sdk.sh",
+    "pi/realign_library.py": "tools/pi-setup/realign_library.py",
     "LICENSE": "LICENSE",
 }
 VERSIONED = (

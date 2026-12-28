@@ -269,12 +269,41 @@ class SetupConfig(Section):
     # something was put down, taken away or moved: the averaging starts again.
     change_dn: int = 12
     coverage_grid: tuple[int, int] = (6, 4)  # columns, rows: where the board has been seen
+    # The live view's sharpness is measured in a square this wide, in sensor pixels, round
+    # the ball's spot or the point clicked in the picture. A ball is about 73 across.
+    focus_box_px: int = 240
     # Exposure warnings on the live view.
     clipped_dn: int = 250  # a pixel at or above this counts as clipped
     clipped_warn_pct: float = 1.0
     dim_dn: float = 60.0  # the brightest part of the picture should be above this
     # How long to wait for the Pi to confirm a calibration it was sent.
     install_timeout_s: float = 15.0
+
+
+class PlacementConfig(Section):
+    """Aiming the cameras and choosing the ball's spot, on the Setup page (placement.py)."""
+
+    # The unit as designed (project notes section 4). Used for the aiming guides shown
+    # before there is a calibration, and for nothing that is measured.
+    height_mm: float = 2700.0  # lens above the mat: set this to the real one
+    baseline_mm: float = 300.0  # between the cameras, across the target line
+    downrange_mm: float = 450.0  # the cameras are this far ahead of the ball
+    pitch_deg: float = 6.0  # and lean back toward it by this much
+    aim_ok_mm: float = 25.0  # the board on the ball's spot appears within this of the guide
+    aim_ok_deg: float = 1.0
+    height_ok_mm: float = 100.0
+    # Which spots suit a ball. The whole ready zone must be in view, and this much of the
+    # mat behind the ball, where the club comes in.
+    club_room_mm: float = 250.0
+    zone_mm: float = 60.0  # the ready zone, if the unit does not say what its own is
+    # Launches a spot is judged by: every pair of these. The worst of them counts.
+    launch_deg: tuple[float, ...] = (8.0, 30.0)
+    direction_deg: tuple[float, ...] = (-6.0, 6.0)
+    max_flight_mm: float = 1500.0  # no flight is followed further than this
+    fast_mps: float = 80.0  # a very fast drive, for how many frames its ball is seen in
+    frame_period_us: float = 2050.0  # as [timing] period_us in capture.toml
+    flight_slack_mm: float = 20.0  # flights this close in length are as good as each other
+    keep_within_mm: float = 25.0  # a better spot this near is not worth moving to
 
 
 class ClubConfig(Section):
@@ -350,6 +379,7 @@ class AnalysisConfig(Section):
     unit: UnitConfig = msgspec.field(default_factory=UnitConfig)
     viewer: ViewerConfig = msgspec.field(default_factory=ViewerConfig)
     setup: SetupConfig = msgspec.field(default_factory=SetupConfig)
+    placement: PlacementConfig = msgspec.field(default_factory=PlacementConfig)
     update: UpdateConfig = msgspec.field(default_factory=UpdateConfig)
     ball: BallDetectConfig = msgspec.field(default_factory=BallDetectConfig)
     stereo: StereoConfig = msgspec.field(default_factory=StereoConfig)

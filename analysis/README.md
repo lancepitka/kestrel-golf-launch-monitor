@@ -30,6 +30,8 @@ uv run kestrel-analyse shot.kshot --send  # ...and send the result to OpenGolfSi
 uv run --group package kestrel-app --data captures/appdata   # the installed app, from a source tree
 ```
 
+To connect to a real unit without typing its key each time, copy `.env.example` to `.env` in the repo root (git ignores it) and fill it in. `kestrel-service` reads it from the folder it is started in. Options on the command line win over `KESTREL_*` environment variables, which win over `.env`, which wins over `config/analysis.toml`. With a `.env` in place, use `kestrel-service --no-env` for the simulated rig.
+
 `kestrel-app` (`app.py`) is what the Windows installer installs: the same service with an icon by the clock, keeping its settings, calibration, captures and log in `%LOCALAPPDATA%\kestrel` and not beside the program. See [`packaging/`](../packaging/README.md).
 
 Both use the unit's calibration file, by default `config/calibration.json` (`--calibration` overrides). For the simulated rig, write one with `uv run kestrel-sim calibration --out config/calibration.json`. `kestrel-service` also starts without one: no shot can be measured until the Setup page has made a calibration and installed it, or a file has been put in place. A service with no calibration looks for the file again when a capture unit connects and when a shot arrives, so that needs no restart. A calibration that is in use is replaced only through the Setup page.
@@ -58,10 +60,12 @@ The films need the capture daemon (`kestrel-capture`, on the Pi or on simulated 
 
 | Step | What you do | What the page does |
 |---|---|---|
-| Live view | Aim, focus, check the lighting | Draws the capture strip, target line and rest point; shows sharpness (turn the focus ring until it peaks), brightness, clipping and evenness. Click a picture for full size |
+| Live view | Aim, focus, check the lighting | Draws the capture strip, target line, rest point and ready zone; shows sharpness in the blue box at the ball's spot (turn the focus ring until it peaks), brightness, clipping and evenness. Click a picture to move the box there and see it full size. With no calibration it draws guides from the design and, with the board on the laser cross, says how far off the aim is |
 | 1 · Board views | Hold the board up, tilted and raised, somewhere new each time | Finds the board, takes each view by itself once it is still, marks where it has not been seen yet |
 | 2 · Board on the mat | Lay the board on the laser cross and line; take the room view; solve | Solves, shows the errors against 0.3 px, and installs on this PC and the Pi when you say so |
-| 3 · Ball check | Take the empty mat, put a ball on the cross, measure | Height against 21.3 mm, position, and the distance between two balls |
+| 3 · Ball check | Take the empty mat, put a ball on the cross, measure | Height against 21.3 mm, position, and the distance between two balls. A map of how much ball flight each spot on the mat would give, and the best spot |
+
+The aiming guides use the design's geometry: set `height_mm` under `[placement]` in `config/analysis.toml` to the real height of the lenses. The geometry is in `placement.py`.
 
 After a bump, only step 2 is needed: take the room view and choose **Solve the room only**. The calibration that was in use is kept in `config/calibration-history/`. The pictures go to `captures/calibration/<date-time>/`, in the format `kestrel-calibrate` reads, so a session can be solved again from the command line.
 

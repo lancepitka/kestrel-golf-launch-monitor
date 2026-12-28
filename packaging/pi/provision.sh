@@ -17,7 +17,8 @@
 #
 # Not here, because they cannot be given away or are safer done by hand:
 #   - the camera maker's SDK (Galaxy SDK for ARM64 Linux, with its Python package gxipy),
-#     from VA Imaging's customer downloads page: see tools/pi-setup/README.md
+#     from VA Imaging's customer downloads page: pi/install-camera-sdk.sh installs it,
+#     mended for the Pi 5
 #   - the EEPROM (PSU_MAX_CURRENT=5000, BOOT_UART=0), the control board's GPIO lines
 #     and kestrel-mcu: tools/pi-setup/setup.sh, from the repository
 #
@@ -177,7 +178,7 @@ fi
 if [ "$changed" -eq 1 ]; then
     say "restart the Pi for the boot settings to take effect"
 fi
-say "still to do: tools/pi-setup/setup.sh (the EEPROM and the control board's lines), the CPU governor, and the camera SDK (see the top of this file)"
+say "still to do: tools/pi-setup/setup.sh (the EEPROM and the control board's lines), the CPU governor, and the camera SDK (install-camera-sdk.sh, beside this script)"
 echo
 say "in the kestrel app on the PC, under [unit] in config/analysis.toml:"
 say "    host = \"$(hostname).local\"    (or this unit's fixed address)"

@@ -60,6 +60,9 @@ class Hardware:
     cameras: tuple[FrameSource, FrameSource]
     controller: ByteLink
     description: str = ""
+    # There is no control board: the cameras run by themselves on whatever light there is.
+    # Good for setup mode, never for shots.
+    setup_only: bool = False
 
     def close(self) -> None:
         for camera in self.cameras:

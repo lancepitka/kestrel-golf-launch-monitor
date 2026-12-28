@@ -54,6 +54,9 @@
   figcaption .name { grid-column: 1 / -1; font-weight: 600; }
   figcaption .k { color: var(--dim); font-size: 12px; }
   figcaption .warn { grid-column: 1 / -1; color: var(--wait); }
+  figcaption .aim { grid-column: 1 / -1; }
+  .map { display: block; width: 100%; max-width: 900px; margin: 8px 0; background: var(--bg);
+         border: 1px solid var(--line); border-radius: 5px; }
   .meter { height: 5px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 3px; }
   .meter div { height: 100%; background: var(--accent); width: 0; }
   nav { display: flex; gap: 6px; flex-wrap: wrap; margin: 16px 0 0; }
@@ -120,6 +123,7 @@ const el = (tag, attrs = {}, ...kids) => {
 let state = null, reachable = false, writable = false, failure = "";
 const zoom = [null, null];        // per camera: the sensor point shown at full size
 const best = [0, 0];              // per camera: the highest sharpness seen
+const bestAt = ["", ""];          // and where in the picture it was measured
 const loading = [false, false], shown = [0, 0];
 
 const STEPS = [
@@ -130,8 +134,8 @@ const STEPS = [
 ];
 const TEXT = {
   live: [
-    "Aim, focus and check the lighting. The grey box is each camera's capture strip, the line is the target line and the cross is where the ball rests, drawn from the calibration in use.",
-    "Click a picture to see it at full size around that point, and click again to go back. Turn the lens's focus ring until the sharpness number is as high as it goes.",
+    "To focus: lay something with fine detail, such as the calibration board, flat on the ball's spot and leave it still. Turn the lens's focus ring until the sharpness number is as high as it goes. It is measured only inside the blue box, and drops while the picture shakes: let go of the ring to read it.",
+    "Click a picture to move the blue box there and see that part at full size. Click again to go back.",
   ],
   views: [
     "Hold the calibration board up under the unit: tilted 20 to 40 degrees, raised 20 to 40 cm, somewhere different each time. Prop it on something so that it stays still.",
@@ -143,6 +147,7 @@ const TEXT = {
   ],
   check: [
     "A ball on the mat should read 21.3 mm above it. First take a picture of the empty mat, then put a ball on the laser cross and measure. A second ball a measured distance away checks lengths. Balls must lie inside the grey boxes.",
+    "The map shows how much of a ball's flight both cameras would see from each spot on the mat. To use another spot: put one ball there, measure it, move the rest point under it, install, and turn the laser so that its cross lands there.",
   ],
 };
 
@@ -222,7 +227,7 @@ function software() {
 
 function health() {
   const pi = state.pi, cal = state.calibration, stats = pi.stats || {};
-  const names = {capture: "Watching for shots", setup: "Setup mode", uncalibrated: "No calibration"};
+  const names = {capture: "Watching for shots", setup: "Setup mode", uncalibrated: "No calibration", no_board: "Setup only"};
   const unit = !pi.connected ? [line("Not connected", "big bad"),
       line("Looking for it at " + pi.address),
       pi.problem ? line(pi.problem, "dim") : null,
@@ -237,7 +242,9 @@ function health() {
     line("Camera " + i + ": " + c.serial + " · rows " + c.rows[0] + " to " + (c.rows[0] + c.rows[1] - 1) +
          " · " + c.lost + " lost", c.lost ? "wait" : ""));
   const board = stats.board;
-  const boardLines = !board ? [line(pi.connected ? "No report yet" : "–", "dim")]
+  const boardLines = stats.no_board ? [line("There is none", "big wait"),
+      line("The cameras run on the light in the room. No shots are taken.", "dim")]
+    : !board ? [line(pi.connected ? "No report yet" : "–", "dim")]
     : [line(board.vin_v.toFixed(1) + " V in · " + board.v5_v.toFixed(2) + " V rail"),
        line(board.temperature_c.toFixed(0) + " °C · firmware " + (stats.firmware || "?")),
        board.faults.length ? line("Fault: " + board.faults.join(", "), "bad") : line("No faults", "good")];
@@ -276,6 +283,8 @@ function pictures() {
           const r = img.getBoundingClientRect();
           zoom[i] = [Math.round((e.clientX - r.left) / r.width * cam.size[0]),
                      Math.round((e.clientY - r.top) / r.height * cam.size[1])];
+          if (state.step === "live" && writable)
+            act("focus", {camera: i, x: zoom[i][0], y: zoom[i][1]});
         }
         shown[i] = 0; refresh(i);
       };
@@ -302,22 +311,38 @@ function pictures() {
       cap.replaceChildren(el("span", {class: "name"}, "Camera " + i + (cam ? " · " + cam.serial : "")));
       return;
     }
-    best[i] = Math.max(best[i], cam.sharpness);
+    // Numbers from different parts of the picture cannot be compared.
+    const at = (cam.focus || []).join();
+    if (at !== bestAt[i]) { bestAt[i] = at; best[i] = 0; }
+    const sharpness = cam.sharpness ?? 0;      // none until there are two stills to compare
+    best[i] = Math.max(best[i], sharpness);
     const levels = cam.levels.flat(), low = Math.min(...levels), high = Math.max(...levels);
     const even = high > 0 ? Math.round(100 * low / high) : 0;
     const kv = (k, v, cls = "") => el("span", {}, el("span", {class: "k"}, k + " "), el("span", {class: cls}, v));
-    const sharp = el("span", {}, kv("Sharpness", cam.sharpness.toFixed(1) + " (best " + best[i].toFixed(1) + ")",
-                                     cam.sharpness >= 0.97 * best[i] ? "good" : ""),
-                     el("div", {class: "meter"}, el("div", {style: "width:" + Math.round(100 * cam.sharpness / (best[i] || 1)) + "%"})));
+    const sharp = el("span", {}, kv("Sharpness", sharpness.toFixed(1) + " (best " + best[i].toFixed(1) + ")",
+                                     sharpness > 0 && sharpness >= 0.97 * best[i] ? "good" : ""),
+                     el("div", {class: "meter"}, el("div", {style: "width:" + Math.round(100 * sharpness / (best[i] || 1)) + "%"})));
     cap.replaceChildren(...[
       el("span", {class: "name"}, "Camera " + i + " · " + cam.serial + (zoom[i] ? " · full size" : "")),
       sharp, kv("Brightest", cam.brightest), kv("Clipped", cam.clipped_pct.toFixed(1) + " %"),
       kv("Darkest part", even + " % of the brightest", even < 40 ? "wait" : ""),
+      cam.aim ? aimLine(cam.aim) : null,
       cam.corners != null ? kv("Board corners", cam.corners + (cam.tilt_deg != null ? " · tilted " + cam.tilt_deg.toFixed(0) + "°" : ""),
                                cam.corners >= state.min_corners ? "good" : "wait") : null,
       ...cam.warnings.map((w) => el("span", {class: "warn"}, w))].filter(Boolean));
   });
   [0, 1].forEach(refresh);
+}
+
+// Where the board on the ball's spot appears, against the design.
+function aimLine(a) {
+  const way = (n, plus, minus) => Math.abs(n) + " mm " + (n >= 0 ? plus : minus);
+  return el("span", {class: "aim"},
+    el("span", {class: a.place_ok ? "good" : "wait"}, "Board seen " + way(a.downrange_mm, "downrange", "back") +
+       " and " + way(a.left_mm, "left", "right") + " of the cross"),
+    el("span", {class: a.turn_ok ? "good" : "wait"}, " · turned " + Math.abs(a.turn_deg).toFixed(1) + "°" +
+       (a.turn_ok ? "" : a.turn_deg > 0 ? " to the left" : " to the right")),
+    el("span", {class: a.height_ok ? "good" : "wait"}, " · lens " + (a.height_mm / 1000).toFixed(2) + " m up"));
 }
 
 function refresh(i) {
@@ -335,6 +360,77 @@ function grid(cells) {
   return box;
 }
 
+// The mat from above, as in the pictures: downrange to the right, left of the target
+// line up. Kept until the plan changes: the page is drawn again with every still.
+let mapFor = "", mapNode = null;
+function spotMap(p) {
+  const key = JSON.stringify(p);
+  if (key === mapFor) return mapNode;
+  const NS = "http://www.w3.org/2000/svg";
+  const make = (tag, attrs, text) => {
+    const n = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    if (text) { const t = document.createElementNS(NS, "title"); t.textContent = text; n.append(t); }
+    return n;
+  };
+  const xs = p.overlap.map((q) => q[0]), ys = p.overlap.map((q) => q[1]);
+  const x0 = Math.min(...xs, -80) - 10, x1 = Math.max(...xs, 80) + 10;
+  const y0 = Math.min(...ys, -80) - 10, y1 = Math.max(...ys, 80) + 10;
+  const svg = make("svg", {class: "map", role: "img", "aria-label": "Ball spots on the mat, from above",
+                           viewBox: [x0, -y1, x1 - x0, y1 - y0].join(" ")});
+  const most = Math.max(1, ...p.cells.flat().filter((v) => v > 0));
+  const c = p.cell_mm;
+  p.cells.forEach((row, r) => row.forEach((v, k) => {
+    if (!v) return;
+    const x = p.xs[k], y = p.ys[r], ok = v > 0;
+    svg.append(make("rect", {x: x - c / 2 + 1, y: -y - c / 2 + 1, width: c - 2, height: c - 2,
+      fill: ok ? "var(--good)" : "var(--line)", "fill-opacity": ok ? (0.15 + 0.75 * (v / most) ** 2).toFixed(2) : 1},
+      x + " mm downrange, " + y + " mm left: " + Math.abs(v) + " mm of flight in view" +
+      (ok ? "" : ", but too near the edge for the ready zone or the club")));
+  }));
+  svg.append(make("polygon", {points: p.overlap.map((q) => q[0] + "," + -q[1]).join(" "),
+                              fill: "none", stroke: "#be78c8", "stroke-width": 2}));
+  svg.append(make("line", {x1: x0, x2: x1, y1: 0, y2: 0, stroke: "var(--dim)", "stroke-width": 1}));
+  const z = p.zone_mm;
+  svg.append(make("rect", {x: -z, y: -z, width: 2 * z, height: 2 * z, fill: "none",
+                           stroke: "var(--text)", "stroke-width": 2, "stroke-dasharray": "7 5"}, "The ready zone"));
+  svg.append(make("path", {d: "M-14 0H14M0 -14V14", stroke: "var(--text)", "stroke-width": 3}));
+  if (p.best && !p.keep)
+    svg.append(make("circle", {cx: p.best.x_mm, cy: -p.best.y_mm, r: 21.3, fill: "none",
+                               stroke: "var(--accent)", "stroke-width": 5}, "The best spot"));
+  mapFor = key;
+  mapNode = svg;
+  return svg;
+}
+
+function placementRows(p) {
+  if (!p) return [];
+  const seen = (s) => "at least " + s.flight_mm + " mm of flight, " + s.frames +
+    (s.frames === 1 ? " frame" : " frames") + " at " + p.fast_mps + " m/s";
+  const rows = [el("div", {class: "row"}, el("strong", {}, "Where the ball goes"))];
+  const now = p.now, best = p.best;
+  rows.push(el("div", {class: now.suitable || p.keep ? "" : "wait"}, "The rest point now: " +
+    (now.flight_mm ? seen(now) : "not in view of both cameras") + (now.suitable || p.keep || !now.flight_mm ? "" :
+    ". Too near the edge for the ready zone or the club")));
+  if (!best) {
+    rows.push(el("div", {class: "bad"}, "No spot has both the ready zone and " + p.club_room_mm +
+      " mm behind the ball in view of both cameras. Aim the cameras again."));
+  } else if (p.keep) {
+    rows.push(el("div", {class: "good"}, "No spot is enough better to be worth moving to: leave it."));
+  } else {
+    const way = (n, plus, minus) => Math.abs(n).toFixed(0) + " mm " + (n >= 0 ? plus : minus);
+    rows.push(el("div", {class: "wait"}, "Best spot (the ring): " + way(best.x_mm, "downrange", "back") +
+      " and " + way(best.y_mm, "to the left", "to the right") + ": " + seen(best)));
+  }
+  if (p.overlap.length) {
+    rows.push(spotMap(p));
+    rows.push(el("div", {class: "dim"}, "From above, downrange to the right. Greener: more of the flight is seen. " +
+      "Grey: in view, but too near the edge. Purple: what both cameras see. Dashed: the ready zone, " +
+      p.zone_mm + " mm each way from the rest point (the cross)."));
+  }
+  return rows;
+}
+
 function controls() {
   const s = state, session = s.session, on = s.active;
   const views = session ? session.views.length : 0;
@@ -342,7 +438,28 @@ function controls() {
   if (!on) { return [el("p", {class: "dim"}, "Start setup mode to see the cameras. No shots are taken while it is on.")]; }
   if (s.step === "live") {
     rows.push(el("div", {class: "row"},
-      el("button", {onclick: () => { best[0] = best[1] = 0; render(); }}, "Forget the best sharpness")));
+      el("button", {onclick: () => { best[0] = best[1] = 0; render(); }}, "Forget the best sharpness"),
+      button("Measure sharpness at the ball's spot", "focus", {}, {disabled: !s.focus_picked}),
+      s.calibration.id ? el("label", {}, el("input", {type: "checkbox", checked: s.guides, disabled: !writable,
+        onclick: (e) => act("guides", {on: e.target.checked})}), " Aim again: show the design's guides") : null));
+    if ((s.pi.stats || {}).no_board)
+      rows.push(el("p", {class: "wait"}, "There is no control board, so the cameras set their own exposure on the light in the room. " +
+        "Good for focusing and aiming. Check the focus again once the strobe is running."));
+    if (s.design) {
+      rows.push(el("p", {}, "Orange guides: where things should appear when the unit hangs as designed, with the lenses " +
+        (s.design_height_mm / 1000).toFixed(2) + " m above the mat (height_mm under [placement] in config/analysis.toml). " +
+        "The cross is the ball's spot, the square round it the ready zone, the line the target line and the grey box the capture strip."));
+      rows.push(el("p", {}, "The cameras cannot see the laser. Lay the calibration board flat on the mat, its centre on the laser cross " +
+        "and its long centre line on the laser line. Then tilt and turn the unit until the board's centre is on the cross in both pictures. " +
+        "The numbers under the pictures say how far off it is."));
+      rows.push(el("div", {class: "row"},
+        el("span", {}, "Camera " + s.left + " is taken to be left of the target line, facing the target."),
+        button("It is the other one", "swap_guides", {}),
+        el("span", {class: "dim"}, "Set by itself when both cameras see the board. Otherwise cover a lens to find out.")));
+    } else if (s.placement) {
+      rows.push(el("p", {class: "dim"}, "Grey box: the capture strip. Purple: the mat both cameras see. Green square: the ready zone, " +
+        "where a ball's centre must be. Green ring, if there is one: a better spot for the ball (see step 3)."));
+    }
   } else if (s.step === "views") {
     rows.push(el("div", {class: "row"},
       el("strong", {}, views + " of " + s.views_wanted + " views"),
@@ -397,7 +514,8 @@ function controls() {
     rows.push(el("div", {class: "row"},
       button("Move the rest point under this ball", "set_origin", {},
              {disabled: balls.length !== 1,
-              title: "For a board that was not centred on the laser cross: one ball, on the cross"})));
+              title: "One ball, on the laser cross or on the spot you have chosen"})));
+    rows.push(...placementRows(s.placement));
   }
   return rows;
 }
@@ -444,6 +562,7 @@ function render() {
   dot.className = !pi.connected ? "" : !state.active && pi.state === "capture" ? "good" : "wait";
   status.textContent = !pi.connected ? "Capture unit not connected"
     : state.active ? (pi.state === "setup" ? "Setup mode: no shots are taken" : "Starting setup mode…")
+    : pi.state === "no_board" ? "No control board: setup mode only"
     : pi.state === "uncalibrated" ? "No calibration yet" : "Watching for shots";
   $("viewonly").hidden = writable;
   toggle.textContent = state.active ? "Back to golf" : "Start setup mode";

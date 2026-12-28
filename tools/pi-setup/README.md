@@ -165,15 +165,14 @@ Checked on the Pi with no board:
 
 ## The camera SDK on a Pi 5
 
-Tried on 2026-12-23 with the Galaxy SDK 2.4.2507 for ARM64 (from VA Imaging's customer downloads page) on Debian 13. Daheng's own installer works for the files, but it also allows every program real-time priority, enlarges the network buffers and adds a service, none of which kestrel needs. The parts that are needed, from the unpacked `Galaxy_camera` folder:
+Tried on 2026-12-23 with the Galaxy SDK 2.4.2507 for ARM64 (from VA Imaging's customer downloads page) on Debian 13. Daheng's own installer works for the files, but it also allows every program real-time priority, enlarges the network buffers and adds a service, none of which kestrel needs. `packaging/pi/install-camera-sdk.sh` (also in the release bundle, as `pi/install-camera-sdk.sh`) installs only the parts that are needed, with the repair below:
 
 ```
-python3 realign_library.py lib/armv8/liblog4cplus_gx.so /tmp/liblog4cplus_gx.so
-sudo install -m 755 lib/armv8/libgxiapi.so lib/armv8/GxU3VTL.cti /tmp/liblog4cplus_gx.so /usr/lib/
-sudo install -D -m 644 config/log4cplus.properties /etc/Galaxy/cfg/log4cplus.properties
-sudo install -d -m 775 -g plugdev /var/log/Galaxy
-sudo cp -r <the Python SDK>/api/gxipy /usr/local/lib/python3.13/dist-packages/
+sudo packaging/pi/install-camera-sdk.sh Galaxy_camera.run <the unpacked Python SDK>
+sudo systemctl restart kestrel-capture
 ```
+
+It takes the `.run` file or the `Galaxy_camera` folder unpacked from it. It needs doing once; new kestrel releases leave the SDK alone. Run on the Pi 5 from the unpacked folder on 2026-12-26; not yet from the `.run` file.
 
 - **`realign_library.py`** is needed because the Pi 5's standard kernel uses 16 KB memory pages and that library is laid out for 4 KB: without it nothing in the SDK loads, and gxipy says only "Cannot find libgxiapi.so". The other way is Raspberry Pi's 4 KB kernel (`kernel=kernel8.img` in `config.txt`), not tried.
 - The cameras can be opened without root once `packaging/pi/provision.sh` has written its udev rule.

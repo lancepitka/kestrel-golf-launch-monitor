@@ -30,6 +30,7 @@ MODES = (MODE_DOUBLE, MODE_SINGLE, MODE_PUTT)
 # What the capture daemon is doing (Status.state).
 STATE_CAPTURE = "capture"  # watching the mat for shots
 STATE_SETUP = "setup"  # setup mode: sending stills of the full sensor, no shots
+STATE_NO_BOARD = "no_board"  # it has no control board: setup mode only
 STATE_UNCALIBRATED = "uncalibrated"  # it has no calibration file: setup mode only
 
 # Where the capture unit is with a software update (UpdateReport.state).
@@ -133,7 +134,7 @@ class Status(_Msg, kw_only=True, tag="status"):
     dropped_frames: int = 0
     controller_faults: int = 0  # kestrel.protocol.controller.Fault bits
     mode: str = MODE_DOUBLE
-    state: str = STATE_CAPTURE  # STATE_CAPTURE, STATE_SETUP or STATE_UNCALIBRATED
+    state: str = STATE_CAPTURE  # one of STATE_... above
     calibration_id: str = ""  # the calibration the daemon is using now; "" if none
     error: str = ""  # why the last setup request or calibration could not be acted on
     # Counters and readings for the Setup page's health panel: free-form, for people.

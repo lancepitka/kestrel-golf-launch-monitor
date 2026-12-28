@@ -5,16 +5,21 @@ that the backend drives that API as intended. They cannot show that a real camer
 accepts the feature names and values: that needs the camera (see the module's notes).
 """
 
+import asyncio
 import gc
+import logging
 import sys
+import time
 import types
 
 import numpy as np
 import pytest
 
+from kestrel.capture import cli
+from kestrel.capture import daemon as daemon_module
 from kestrel.capture.backends import galaxy
 from kestrel.capture.config import CaptureConfig
-from kestrel.protocol import calibfile
+from kestrel.protocol import calibfile, messages
 
 SUCCESS, INCOMPLETE = 0, 1
 
@@ -362,3 +367,119 @@ def test_without_the_sdk_the_message_says_where_to_get_it(monkeypatch):
     monkeypatch.setitem(sys.modules, "gxipy", None)  # makes `import gxipy` fail
     with pytest.raises(galaxy.CameraError, match="Galaxy SDK"):
         galaxy.open_cameras(CaptureConfig(), specs())
+
+
+# ---------------------------------------------------------------------- no control board
+
+
+class LiveStream(FakeStream):
+    """Delivers a frame every few ms. Like the SDK, a read fails if the camera is stopped
+    while it waits."""
+
+    def __init__(self, device):
+        super().__init__()
+        self.device, self.count = device, 0
+
+    def get_image(self, timeout=1000):
+        time.sleep(0.01)
+        if self.device.calls[-1:] != ["stream_on"]:
+            raise RuntimeError("DataStream.get_image: std::exception")
+        self.count += 1
+        shape = (self.device.control.values["Height"], 1440)
+        return FakeImage(self.count, self.count * 50_000_000, shape=shape)
+
+
+class FakeLink:
+    """The PC, as far as the daemon can tell."""
+
+    connected = True
+
+    def __init__(self, cfg, hello, *, on_message, on_connect):
+        self.sent = []
+
+    async def run(self):
+        await asyncio.Event().wait()
+
+    async def send(self, message, payload=b""):
+        self.sent.append(message)
+        return True
+
+
+@pytest.mark.parametrize("calibrated", [False, True])
+def test_with_no_control_board_there_is_setup_mode_and_nothing_else(
+    gx, monkeypatch, caplog, tmp_path, calibrated
+):
+    caplog.set_level(logging.INFO)
+    for device in gx.values():
+        device.data_stream = [LiveStream(device)]
+    monkeypatch.setattr(daemon_module, "PcLink", FakeLink)
+    monkeypatch.setattr(galaxy, "SerialLink", None)  # no serial port is opened
+    cfg = CaptureConfig()
+    cfg.hardware.backend, cfg.hardware.controller_port = "galaxy", "none"
+    cfg.hardware.calibration_file = str(tmp_path / "calibration.json")
+    cfg.link.status_interval_s = 0.05
+    known = calibration() if calibrated else None
+    hardware = cli.open_hardware(cfg, None, known)
+    values = gx["CAM-A"].control.values
+    assert values["TriggerMode"] == "Off" and values["AcquisitionFrameRate"] == 20.0
+    assert values["ExposureAuto"] == "Continuous" and values["GainAuto"] == "Continuous"
+    assert values["AutoExposureTimeMax"] == pytest.approx(45_000) and values["Height"] == 1080
+    daemon = daemon_module.CaptureDaemon(cfg, hardware, known)
+
+    async def until(condition):
+        while not condition():
+            await asyncio.sleep(0.01)
+
+    async def session():
+        running = asyncio.create_task(daemon.run())
+        await until(lambda: daemon.link is not None and daemon.link.sent)
+        status = daemon.link.sent[-1]
+        assert status.state == messages.STATE_NO_BOARD and not status.ready
+        assert status.stats["no_board"] and "board" not in status.stats
+        assert status.calibration_id == ("test" if calibrated else "")
+        assert sum(daemon.stills.frames) == 0
+
+        await daemon._on_message(messages.Setup(active=True, rate_hz=20.0, expecting="live"))
+
+        def stills():
+            return [m for m in daemon.link.sent if isinstance(m, messages.Still)]
+
+        await until(lambda: len(stills()) >= 3)
+        assert daemon.state == messages.STATE_SETUP
+        assert [(c.width, c.height) for c in stills()[-1].cameras] == [(1440, 1080)] * 2
+
+        # A calibration can be made and kept, and still nothing is watched for.
+        text = calibfile.dumps(calibration())
+        await daemon._on_message(messages.InstallCalibration(calibration_id="test", document=text))
+        await daemon._on_message(messages.Setup(active=False))
+        assert daemon.setup_error == "" and daemon.calibration_id == "test"
+        assert daemon.state == messages.STATE_NO_BOARD and daemon.monitor is None
+        assert (tmp_path / "calibration.json").is_file()
+        await daemon._on_message(messages.SetMode(club="PT"))
+        assert not any(daemon.frames_received)
+        daemon.stop()
+        await running
+
+    asyncio.run(asyncio.wait_for(session(), 30))
+    hardware.close()
+    assert not [r for r in caplog.records if r.levelno >= logging.ERROR]
+    assert gx["CAM-A"].calls[-2:] == ["stream_off", "close_device"]
+
+
+def test_a_fixed_exposure_and_gain_without_a_board(gx):
+    cfg = CaptureConfig()
+    cfg.hardware.controller_port = "none"
+    cfg.no_board.exposure_us, cfg.no_board.gain_db = 80_000.0, 3.0
+    galaxy.open_hardware(cfg, specs(), full_frame=True)
+    values = gx["CAM-B"].control.values
+    assert values["ExposureTime"] == pytest.approx(45_000)  # as long as 20 a second allow
+    assert values["Gain"] == 3.0
+    assert values["ExposureAuto"] == "Off" and values["GainAuto"] == "Off"
+
+
+def test_an_sdk_that_does_not_load_is_told_from_one_that_is_missing(tmp_path, monkeypatch):
+    (tmp_path / "gxipy.py").write_text("dll.GXInitLib\n")  # as gxipy fails with no library
+    monkeypatch.syspath_prepend(str(tmp_path))
+    monkeypatch.delitem(sys.modules, "gxipy", raising=False)
+    with pytest.raises(galaxy.CameraError, match="does not load.*install-camera-sdk"):
+        galaxy.load_gxipy()
