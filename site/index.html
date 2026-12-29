@@ -44,7 +44,7 @@
       <h1>A launch monitor that watches from the ceiling.</h1>
       <p class="lead">kestrel is a stereo camera launch monitor you can build for a home golf simulator. It is aimed at the high-end overhead units, at a fraction of their price: about $1,900&nbsp;CAD in parts. Two high-speed cameras and an infrared strobe look down at the ball, so it measures right- and left-handed golfers from the same spot, with nothing beside the ball.</p>
       <div class="notice" role="note">
-        <strong>Where it stands.</strong> The software runs end to end on a simulated rig, and simulated shots have been played into OpenGolfSim. No hardware has been built yet, so no figure on this page comes from a real camera.
+        <strong>Where it stands.</strong> The software runs end to end on a simulated rig, and simulated shots have been played into OpenGolfSim. Both real cameras have run on the Raspberry Pi at full speed, but the unit has not been built and no real shot has been measured. The accuracy figures on this page are targets or simulated results.
       </div>
     </div>
 
@@ -283,7 +283,7 @@
     <ol class="steps">
       <li>
         <h3>Freeze</h3>
-        <p>A control board fires both cameras and a ring of infrared LEDs together, 488 times a second. Each frame gets two flashes, 20 millionths of a second long and 1.2&nbsp;ms apart, so a moving ball appears twice in one picture.</p>
+        <p>A control board fires both cameras and a bank of infrared LEDs together, 488 times a second. Each frame gets two flashes, 20 millionths of a second long and 1.2&nbsp;ms apart, so a moving ball appears twice in one picture.</p>
       </li>
       <li>
         <h3>Capture</h3>
@@ -351,7 +351,7 @@
       <img src="img/replay-page.webp" alt="The replay page. A top row shows ball speed 100.1 mph, launch 14.9 degrees, direction 3.6 degrees right, spin 3,236 rpm, spin axis 7.9 degrees left and carry 111 yards. A second row shows club speed 71.3 mph, smash factor 1.40, path 0.3 degrees right, face 4.4 degrees right marked as estimated, and attack about 1 degree down. Below is a frame of the impact clip, 2.1 ms after impact." width="1680" height="1080" loading="lazy">
       <figcaption>The replay page after a simulated shot: the numbers, and the impact clip looping about 49 times slower than life.</figcaption>
     </figure>
-    <p class="fine">These pictures are rendered by the project's simulator. The real cameras have not been connected yet.</p>
+    <p class="fine">These pictures are rendered by the project's simulator. The real cameras have run, but have not filmed a shot yet.</p>
   </section>
 
   <section id="hardware" class="wrap">
@@ -360,7 +360,7 @@
     <dl class="specs">
       <div><dt>Cameras</dt><dd>2 × Daheng MER2-160-227U3M: mono, global shutter, 1440 × 1080. Read as a 1440 × 480 strip at about 488 frames a second.</dd></div>
       <div><dt>Lenses</dt><dd>16 mm C-mount at f/2, each behind an 830 nm band-pass filter that blocks room light.</dd></div>
-      <div><dt>Strobe</dt><dd>35 infrared LEDs at 850 nm. Two 20 µs flashes in every frame, or one for chips and putts.</dd></div>
+      <div><dt>Strobe</dt><dd>42 infrared LEDs at 850 nm, on three boards. Two 20 µs flashes in every frame, or one for chips and putts.</dd></div>
       <div><dt>Control board</dt><dd>A custom STM32G431 board, drawn in KiCad 10. It times the camera triggers and the flashes and enforces the strobe's safety limits.</dd></div>
       <div><dt>Computers</dt><dd>A Raspberry Pi 5 in the unit for capture. Analysis runs on the golf simulator PC.</dd></div>
       <div><dt>Geometry</dt><dd>Cameras 300&nbsp;mm apart across the target line, about 2.7&nbsp;m above the ball and 450&nbsp;mm downrange of it, tilted 6° to look back toward the golfer.</dd></div>
@@ -375,7 +375,7 @@
 
   <section id="software" class="wrap">
     <h2>Software</h2>
-    <p class="section-lead">Written to be tested before any hardware exists. Every hardware boundary has a simulated stand-in, so the same code runs on rendered frames today and on the real cameras later.</p>
+    <p class="section-lead">Written to be tested without the hardware. Every hardware boundary has a simulated stand-in, so the same code runs on rendered frames and on the real cameras.</p>
     <div class="table-scroll">
       <table>
         <thead>
@@ -386,7 +386,7 @@
           <tr><th scope="row">Analysis service</th><td>Golf simulator PC</td><td>Ball detection, stereo, launch, spin, putting and club data. Sends each shot to the simulator and serves the replay page.</td></tr>
           <tr><th scope="row">Calibration tools</th><td>PC</td><td>Solve the two cameras' geometry from pictures of a ChArUco board.</td></tr>
           <tr><th scope="row">Simulated rig</th><td>PC</td><td>Renders what the cameras would see, stands in for the control board, and plays the part of the golf simulators in tests.</td></tr>
-          <tr><th scope="row">Firmware</th><td>STM32G431</td><td>Trigger and strobe timing. Not started; its packet protocol is defined and tested against the simulated board.</td></tr>
+          <tr><th scope="row">Firmware</th><td>STM32G431</td><td>Trigger and strobe timing, and the strobe's safety limits. Written and tested on a PC, but not yet run on the control board.</td></tr>
         </tbody>
       </table>
     </div>
@@ -410,20 +410,21 @@
         </ul>
       </div>
       <div class="card">
-        <h3><span class="dot dot-wait" aria-hidden="true"></span>Written, not yet proven</h3>
+        <h3><span class="dot dot-wait" aria-hidden="true"></span>Partly proven, or waiting for a test</h3>
         <ul>
-          <li>Camera driver for the real cameras</li>
+          <li>Both real cameras on the Raspberry Pi: ten minutes at 487 frames a second with no frames lost, but not yet triggered by the control board</li>
+          <li>Control board and LED boards: designed, not yet tested</li>
+          <li>Firmware for the control board</li>
           <li>Serial link to the control board</li>
           <li>GSPro output</li>
-          <li>Running on the Raspberry Pi</li>
-          <li>Control board, in layout</li>
+          <li>Metal mounting parts: designed, not yet made</li>
         </ul>
       </div>
       <div class="card">
         <h3><span class="dot dot-next" aria-hidden="true"></span>Next</h3>
         <ul>
-          <li>Firmware for the control board</li>
-          <li>First frames from the real cameras</li>
+          <li>Build and test the control board and LED boards</li>
+          <li>First frames under the strobe, triggered by the control board</li>
           <li>Marks on the ball that show up in infrared</li>
           <li>How a real club head looks under the strobe</li>
           <li>Analysis time: 200 to 350&nbsp;ms now, 100&nbsp;ms wanted</li>

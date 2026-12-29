@@ -15,7 +15,7 @@ kestrel is a ceiling-mounted stereo camera launch monitor for a home golf simula
   <em>The ceiling unit, seen from below. A design render: the unit has not been built yet.</em>
 </p>
 
-**Status:** design and early prototyping. The control PCB is in layout. The capture daemon and the analysis (ball speed, launch angles, spin, and club speed and path without stickers on the club) run end to end against a simulated rig, because no hardware has been built yet. Simulated shots have been sent through it into the real OpenGolfSim app, and a replay page shows each shot's numbers and a slow-motion clip of impact. The calibration tools, and a Setup page that walks through calibration with a live view from both cameras, are tested on rendered views of the board. The code for the real cameras (Daheng gxipy) and a GSPro output are written but have never met the real thing. Nothing has been checked on a real camera frame. Firmware has not started.
+**Status:** design and early prototyping. The control PCB and the IR LED board are designed and ready to order, but none have been built and tested. The capture daemon and the analysis (ball speed, launch angles, spin, and club speed and path without stickers on the club) run end to end against a simulated rig, because the unit itself has not been built yet. Simulated shots have been sent through it into the real OpenGolfSim app, and a replay page shows each shot's numbers and a slow-motion clip of impact. The calibration tools, and a Setup page that walks through calibration with a live view from both cameras, are tested on rendered views of the board. Both real cameras (Daheng, through gxipy) have run on the Raspberry Pi 5 for 10 minutes at 487 fps with no frame lost, but without the control board's triggers or strobe, and no real shot has been measured. The firmware is written and its portable code is tested on a PC, but it has not run on the control board. A GSPro output is written but not yet tried on GSPro.
 
 ## Why kestrel
 
@@ -50,7 +50,7 @@ kestrel's figures below are design targets and simulated results, and stay that 
 | Subscription | None | A free tier comes with the unit. Paid tiers are US$199 to US$699 a year, and another maker's simulator needs one. | None: "no recurring software fees" | There is a free tier. Membership is US$199 or US$599 a year, and another maker's simulator needs the US$599 one. Its own courses are US$295 or US$595 a year more. |
 | Published accuracy | Targets of ±0.5 mph, ±0.5° and ±5 % spin, met in simulation only | None published | None published | None published |
 | Design | Open source, hardware and software | Closed | Closed | Closed |
-| Status | In development. No hardware built yet. | On sale | On sale | On sale |
+| Status | In development. No complete unit built yet. | On sale | On sale | On sale |
 
 Prices are regular US prices. ProTee's is its dealers' price, and two of the three were on sale for less when this was written. Subscription prices are from [Uneekor's](https://uneekor.com/golf-simulator-software) and [Foresight's](https://plus.foresightsports.com/) membership pages; both give a trial with a new unit. None of this counts the simulator you play on, which kestrel does not include either: [GSPro's](https://gsprogolf.com/) licence is US$250 a year. kestrel's US figure is at about 1.40 Canadian dollars to the US dollar, and it buys parts: the assembly, the calibration and the support are yours.
 
@@ -97,9 +97,9 @@ Ceiling unit ("kestrel")                                  Floor
 | [`docs/pcb-schematic-connections.md`](docs/pcb-schematic-connections.md) | Control PCB netlist, pin map and layout rules |
 | [`docs/ordering-boards.md`](docs/ordering-boards.md) | How to order both boards, assembled, from JLCPCB |
 | [`PCB/`](PCB/) | KiCad 10 projects for the control PCB and the IR LED boards, with their production files and the custom symbol and footprint libraries |
-| [`firmware/`](firmware/) | STM32G431 firmware (not started) |
+| [`firmware/`](firmware/) | STM32G431 firmware. Written and tested on a PC; not yet run on the control board |
 | [`protocol/`](protocol/) | Message formats shared by all components: Pi ↔ PC, Pi ↔ STM32, calibration file, shot result |
-| [`capture/`](capture/) | Raspberry Pi 5 capture daemon. Runs against the simulated rig; the real camera backend is written but has never met a camera |
+| [`capture/`](capture/) | Raspberry Pi 5 capture daemon. Runs against the simulated rig, and has run both real cameras without a control board |
 | [`analysis/`](analysis/) | Analysis service for the golf sim PC, with the simulator outputs |
 | [`calibration/`](calibration/) | Camera model and the ChArUco calibration tools (`kestrel-calibrate`) |
 | [`sim/`](sim/) | Simulated rig, so the software runs end to end without hardware |
